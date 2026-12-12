@@ -431,7 +431,7 @@ export class Push {
 					req.deviceZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
 				);
 		if (policy.start === policy.end)
-			fail("bad_request", "Quiet hours need different start and end times.");
+			fail("bad_request", "Delivery hours need different start and end times.");
 		if (
 			device &&
 			!device.zone_known &&

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-	PUSH_CATEGORIES,
+	PUSH_DAYS,
 	PUSH_INTERVALS,
 	type PushCategory,
 } from "../../../../src/push/policy.ts";
@@ -14,15 +14,20 @@ import {
 	useDevicePush,
 } from "../../settings/push.ts";
 
+const sections = [
+	["Needs your response", ["questions", "commands", "permissions", "terminal"]],
+	["Activity updates", ["finished", "failed", "limit", "security"]],
+] as const;
+
 const labels: Record<PushCategory, string> = {
-	questions: "Questions and decisions",
-	permissions: "Permission requests",
-	commands: "Command approvals",
-	terminal: "Terminal input",
-	failed: "Failed turns",
-	finished: "Finished turns",
-	limit: "Usage limits",
-	security: "Security events",
+	questions: "Questions from agents",
+	commands: "Shell command approvals",
+	permissions: "Other tool approvals",
+	terminal: "Input needed in a terminal",
+	failed: "Agent turn failed",
+	finished: "Agent turn completed",
+	limit: "Usage limit alerts",
+	security: "Security alerts",
 };
 
 export function OperatorSettings() {
@@ -73,7 +78,7 @@ export function OperatorSettings() {
 			});
 		} catch {
 			setError(
-				"Could not save notification settings. Check the times and try again.",
+				"Could not save settings. Use different start and end times and select at least one day.",
 			);
 		} finally {
 			setBusy(false);
@@ -99,48 +104,13 @@ export function OperatorSettings() {
 						</button>
 					</p>
 				)}
-				{settings && !p && (
+				{settings && !p?.days && (
 					<p>Update the Pulsar daemon to customize these notifications.</p>
 				)}
-				{p && (
+				{settings && p?.days && (
 					<>
-						{PUSH_CATEGORIES.map((k) => (
-							<label key={k} className={row}>
-								{labels[k]}
-								<input
-									type="checkbox"
-									role="switch"
-									aria-checked={p.categories[k]}
-									checked={p.categories[k]}
-									onChange={(e) =>
-										void save({
-											policy: { categories: { [k]: e.target.checked } },
-										})
-									}
-								/>
-							</label>
-						))}
 						<label className={row}>
-							Combine notifications every
-							<select
-								value={p.minutes}
-								onChange={(e) =>
-									void save({
-										policy: {
-											minutes: Number(e.target.value) as typeof p.minutes,
-										},
-									})
-								}
-							>
-								{PUSH_INTERVALS.map((n) => (
-									<option key={n} value={n}>
-										{n} {n === 1 ? "minute" : "minutes"}
-									</option>
-								))}
-							</select>
-						</label>
-						<label className={row}>
-							Quiet hours
+							Limit delivery to a schedule
 							<input
 								type="checkbox"
 								role="switch"
@@ -151,11 +121,46 @@ export function OperatorSettings() {
 								}
 							/>
 						</label>
+						{!p.quiet && (
+							<p className="text-sm text-muted-foreground">
+								Pushes can arrive any day, at any time.
+							</p>
+						)}
 						{p.quiet && (
 							<>
-								{(["start", "end"] as const).map((k) => (
+								<div
+									role="group"
+									aria-label="Delivery days"
+									className="grid grid-cols-7 gap-1 py-2"
+								>
+									{PUSH_DAYS.map((day, i) => {
+										const selected = p.days.includes(i);
+										return (
+											<button
+												type="button"
+												key={day}
+												aria-label={day}
+												aria-pressed={selected}
+												disabled={selected && p.days.length === 1}
+												className={`h-11 rounded-lg text-xs font-medium cursor-pointer ${selected ? "bg-[var(--ds-accent)] text-[var(--ds-accent-ink)]" : "border border-border bg-muted"}`}
+												onClick={() =>
+													void save({
+														policy: {
+															days: selected
+																? p.days.filter((d) => d !== i)
+																: [...p.days, i].sort(),
+														},
+													})
+												}
+											>
+												{day.slice(0, 3)}
+											</button>
+										);
+									})}
+								</div>
+								{(["end", "start"] as const).map((k) => (
 									<label className={row} key={k}>
-										{k === "start" ? "Quiet hours start" : "Quiet hours end"}
+										{k === "end" ? "Send from" : "Send until"}
 										<input
 											type="time"
 											value={p[k]}
@@ -166,6 +171,11 @@ export function OperatorSettings() {
 										/>
 									</label>
 								))}
+								{p.end > p.start && (
+									<p className="text-sm text-muted-foreground">
+										Delivery ends the next day.
+									</p>
+								)}
 								<label className={row}>
 									Time zone
 									<select
@@ -199,6 +209,57 @@ export function OperatorSettings() {
 								</label>
 							</>
 						)}
+						<p className="text-sm text-muted-foreground" aria-live="polite">
+							{due
+								? "Next possible push on " +
+									new Intl.DateTimeFormat(undefined, {
+										timeZone: p.timeZone,
+										timeStyle: "short",
+										dateStyle: "short",
+									}).format(due)
+								: "Delivery is open. Pulsar groups new alerts before sending."}
+						</p>
+						{sections.map(([heading, keys]) => (
+							<section key={heading}>
+								<h4 className="mt-4 mb-1 font-semibold">{heading}</h4>
+								{keys.map((k) => (
+									<label key={k} className={row}>
+										{labels[k]}
+										<input
+											type="checkbox"
+											role="switch"
+											aria-checked={p.categories[k]}
+											checked={p.categories[k]}
+											onChange={(e) =>
+												void save({
+													policy: { categories: { [k]: e.target.checked } },
+												})
+											}
+										/>
+									</label>
+								))}
+							</section>
+						))}
+						<h4 className="mt-4 mb-1 font-semibold">Grouping and privacy</h4>
+						<label className={row}>
+							Combine notifications every
+							<select
+								value={p.minutes}
+								onChange={(e) =>
+									void save({
+										policy: {
+											minutes: Number(e.target.value) as typeof p.minutes,
+										},
+									})
+								}
+							>
+								{PUSH_INTERVALS.map((n) => (
+									<option key={n} value={n}>
+										{n} {n === 1 ? "minute" : "minutes"}
+									</option>
+								))}
+							</select>
+						</label>
 						<label className={row}>
 							Show lock-screen previews
 							<input
@@ -209,16 +270,6 @@ export function OperatorSettings() {
 								onChange={(e) => void save({ previews: e.target.checked })}
 							/>
 						</label>
-						<p>
-							{due
-								? "Next eligible send: " +
-									new Intl.DateTimeFormat(undefined, {
-										timeZone: p.timeZone,
-										timeStyle: "short",
-										dateStyle: "short",
-									}).format(due)
-								: "The next batch starts when an eligible event occurs."}
-						</p>
 					</>
 				)}
 			</fieldset>

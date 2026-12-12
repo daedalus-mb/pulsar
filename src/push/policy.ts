@@ -10,9 +10,21 @@ export const PUSH_CATEGORIES = [
 	"security",
 ] as const;
 export type PushCategory = (typeof PUSH_CATEGORIES)[number];
+export const PUSH_DAYS = [
+	"Monday",
+	"Tuesday",
+	"Wednesday",
+	"Thursday",
+	"Friday",
+	"Saturday",
+	"Sunday",
+] as const;
 export interface PushPolicy {
 	categories: Record<PushCategory, boolean>;
 	minutes: (typeof PUSH_INTERVALS)[number];
+	// Keep quiet-window boundaries on the wire for older clients.
+	// Days are zero-based from Monday and refer to the start of delivery.
+	days: number[];
 	quiet: boolean;
 	start: string;
 	end: string;
@@ -34,8 +46,9 @@ export function defaultPolicy(timeZone: string): PushPolicy {
 		},
 		minutes: 1,
 		quiet: true,
-		start: "09:00",
-		end: "17:00",
+		days: [0, 1, 2, 3, 4],
+		start: "17:00",
+		end: "09:00",
 		timeZone,
 		followDevice: true,
 	};
@@ -50,6 +63,17 @@ export function validZone(zone: string) {
 	}
 }
 
+// The old default blocked the exact hours intended for delivery. Preserve
+// custom quiet windows, including overnight schedules, on all seven days.
+export function normalizePolicy(p: PushPolicy): PushPolicy {
+	if (p.days?.length) return p;
+	if (p.start === "09:00" && p.end === "17:00") {
+		const { start, end, days } = defaultPolicy(p.timeZone);
+		return { ...p, start, end, days };
+	}
+	return { ...p, days: PUSH_DAYS.map((_, i) => i) };
+}
+
 const clocks = new Map<string, Intl.DateTimeFormat>();
 export function isQuiet(p: PushPolicy, at: number) {
 	if (!p.quiet) return false;
@@ -57,6 +81,7 @@ export function isQuiet(p: PushPolicy, at: number) {
 	if (!clock) {
 		clock = new Intl.DateTimeFormat("en-GB", {
 			timeZone: p.timeZone,
+			weekday: "long",
 			hour: "2-digit",
 			minute: "2-digit",
 			hourCycle: "h23",
@@ -64,10 +89,17 @@ export function isQuiet(p: PushPolicy, at: number) {
 		if (clocks.size >= 64) clocks.clear();
 		clocks.set(p.timeZone, clock);
 	}
-	const time = clock.format(at);
-	return p.start < p.end
-		? time >= p.start && time < p.end
-		: time >= p.start || time < p.end;
+	const local = clock.format(at);
+	const time = local.slice(-5);
+	const day = PUSH_DAYS.findIndex((name) => local.startsWith(name));
+	const { end: from, start: until } = p;
+	const overnight = from > until;
+	const inWindow = overnight
+		? time >= from || time < until
+		: time >= from && time < until;
+	// After midnight an overnight window belongs to the preceding day.
+	const owner = overnight && time < until ? (day + 6) % 7 : day;
+	return !inWindow || !p.days.includes(owner);
 }
 
 const quietWindows = new Map<string, { from: number; until: number }>();
@@ -75,7 +107,7 @@ const quietWindows = new Map<string, { from: number; until: number }>();
 // Walk real minutes so a missing or repeated wall-clock hour follows the selected zone.
 export function nextAllowed(p: PushPolicy, at: number) {
 	if (!p.quiet) return at;
-	const key = [p.timeZone, p.start, p.end].join("|");
+	const key = [p.timeZone, p.start, p.end, p.days].join("|");
 	const cached = quietWindows.get(key);
 	if (cached && at >= cached.from && at < cached.until) return cached.until;
 	if (!isQuiet(p, at)) return at;

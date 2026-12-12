@@ -11,7 +11,7 @@ import { withTempDir } from "./helpers.ts";
 
 const MINUTE = 60_000;
 const endpoint = "https://web.push.apple.com/operator";
-const start = Date.parse("2026-07-01T00:00:00Z");
+const start = Date.parse("2026-07-01T12:00:00Z");
 const cleanups = new Set<() => void>();
 
 afterEach(() => {
@@ -156,9 +156,9 @@ test("an interrupted provider call preserves routine activity and enforces the r
 	});
 });
 
-test("the local quiet boundary holds requests, drops quiet activity and sends only unresolved requests at 5 PM", async () => {
-	const due = Date.parse("2026-07-02T00:00:00Z"); // 5 PM on July 1 in Phoenix
-	const quietStart = due - 8 * 60 * MINUTE;
+test("the local quiet boundary holds requests, drops quiet activity and sends only unresolved requests at 9 AM", async () => {
+	const due = Date.parse("2026-07-01T16:00:00Z"); // 9 AM on July 1 in Phoenix
+	const quietStart = due - 16 * 60 * MINUTE;
 	const a = fixture(quietStart - 20000);
 	const policy = defaultPolicy("America/Phoenix");
 	policy.categories.finished = true;
@@ -201,21 +201,21 @@ test("changing the interval or disabling a category applies to the open batch", 
 });
 
 test("unknown device zone holds quiet-enabled delivery until the zone is supplied; quiet hours can be disabled", async () => {
-	const noon = Date.parse("2026-07-01T19:00:00Z"); // noon in Phoenix
-	const a = fixture(noon);
+	const morning = Date.parse("2026-07-01T12:00:00Z"); // 5 AM in Phoenix
+	const a = fixture(morning);
 	const policy = defaultPolicy("UTC");
 	a.subscribe(policy, false);
 	a.state.live = [request("question")];
-	await a.tick(noon);
-	await a.tick(noon + MINUTE);
+	await a.tick(morning);
+	await a.tick(morning + MINUTE);
 	expect(a.state.attempts).toBeEmpty();
 	policy.timeZone = "America/Phoenix";
 	a.setPolicy(policy);
-	await a.tick(noon + 2 * MINUTE);
+	await a.tick(morning + 2 * MINUTE);
 	expect(a.state.attempts).toBeEmpty();
 	policy.quiet = false;
 	a.setPolicy(policy);
-	await a.tick(noon + 3 * MINUTE);
+	await a.tick(morning + 3 * MINUTE);
 	expect(a.state.attempts.map((a) => a.payload)).toMatchObject([
 		{ id: "question" },
 	]);
@@ -227,6 +227,7 @@ test("an overnight quiet schedule survives the repeated hour and releases at the
 	const a = fixture(during);
 	a.subscribe({
 		...defaultPolicy("America/New_York"),
+		days: [6],
 		start: "22:00",
 		end: "02:30",
 	});

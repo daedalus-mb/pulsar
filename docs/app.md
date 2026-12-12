@@ -162,7 +162,7 @@ Use **Settings → Notifications** to turn on operator push for this device. By 
 
 Pulsar combines events for 1, 5, 15, or 30 minutes. The default is one minute. A request that you answer before delivery drops out of the batch. Tap a single request to open it, or tap a group of requests to open **Needs You**. Turn off **Show lock-screen previews** to hide names and message text.
 
-Daily quiet hours run from 9:00 AM to 5:00 PM in the device’s time zone. Change either time, choose a fixed zone, or turn quiet hours off. At the end of quiet hours Pulsar sends one summary of requests that still need an answer. You can open **Needs You** at any time.
+By default, Pulsar sends pushes Monday through Friday from 9 AM to 5 PM in the device’s time zone. Choose delivery days and hours, select a fixed time zone, or turn off the schedule to receive pushes at any time. Overnight delivery starts on each selected day. When delivery resumes, Pulsar summarizes requests that still need an answer. You can open **Needs You** at any time.
 
 ## Diagnostics
 

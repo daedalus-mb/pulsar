@@ -8,6 +8,7 @@ import {
 	defaultPolicy,
 	isQuiet,
 	nextAllowed,
+	normalizePolicy,
 	type PushCategory,
 	type PushPolicy,
 } from "../push/policy.ts";
@@ -26,7 +27,7 @@ export interface Device {
 }
 
 export function policyFor(device: Device): PushPolicy {
-	if (device.policy) return JSON.parse(device.policy);
+	if (device.policy) return normalizePolicy(JSON.parse(device.policy));
 	const policy = defaultPolicy(
 		Intl.DateTimeFormat().resolvedOptions().timeZone,
 	);

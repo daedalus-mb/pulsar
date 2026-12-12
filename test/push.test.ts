@@ -4,7 +4,12 @@ import { statSync } from "node:fs";
 import { join } from "node:path";
 import { DRIVERS } from "../src/harnesses/index.ts";
 import type { PushPayload } from "../src/http/wire.ts";
-import { defaultPolicy, nextAllowed } from "../src/push/policy.ts";
+import {
+	defaultPolicy,
+	isQuiet,
+	nextAllowed,
+	normalizePolicy,
+} from "../src/push/policy.ts";
 import {
 	allowedEndpoint,
 	encryptPayload,
@@ -13,6 +18,7 @@ import {
 } from "../src/push/webpush.ts";
 import type { RpcError } from "../src/rpc.ts";
 import type { Caller, Principal } from "../src/service/caller.ts";
+import { PushSettingsBody } from "../src/transport/http-schemas.ts";
 import { createServiceRig } from "./http-harness.ts";
 import { browser, decrypt } from "./push-crypto.ts";
 
@@ -107,7 +113,7 @@ test("Web Push crypto: RFC 8291 vector, roundtrip, VAPID ES256 & endpoint allowl
 describe("push service", () => {
 	const user: Principal = { kind: "human", login: "me@x", node: "phone" };
 
-	function setup(status = 201, now = Date.UTC(2026, 0, 1, 2)) {
+	function setup(status = 201, now = Date.UTC(2026, 0, 1, 12)) {
 		const sent: {
 			url: string;
 			headers: Record<string, string>;
@@ -247,7 +253,7 @@ describe("push service", () => {
 	});
 
 	test("collects requests from each harness and expires the push before quiet hours", async () => {
-		const rig = setup(201, Date.UTC(2026, 0, 1, 8, 58, 40));
+		const rig = setup(201, Date.UTC(2026, 0, 1, 16, 58, 40));
 		rig.subscribe("phone");
 		for (const { id: harness } of DRIVERS) {
 			const a = rig.seedAgent({ harness });
@@ -360,6 +366,7 @@ describe("push service", () => {
 test("quiet hours use real minutes across daylight saving", () => {
 	const p = {
 		...defaultPolicy("America/New_York"),
+		days: [6],
 		start: "23:00",
 		end: "02:30",
 	};
@@ -369,4 +376,44 @@ test("quiet hours use real minutes across daylight saving", () => {
 	expect(
 		new Date(nextAllowed(p, Date.parse("2026-11-01T05:00Z"))).toISOString(),
 	).toBe("2026-11-01T07:30:00.000Z");
+});
+
+test("delivery uses the selected local weekdays, including across weekends and overnight", () => {
+	const p = defaultPolicy("America/Phoenix");
+	const friday = Date.parse("2026-07-03T16:00Z");
+	const close = friday + 8 * 3600000;
+	expect(isQuiet(p, friday - 1)).toBe(true);
+	expect(isQuiet(p, friday)).toBe(false);
+	expect(isQuiet(p, close - 1)).toBe(false);
+	expect(nextAllowed(p, close)).toBe(Date.parse("2026-07-06T16:00Z"));
+	p.days = [5];
+	expect(nextAllowed(p, close)).toBe(Date.parse("2026-07-04T16:00Z"));
+	p.end = "22:00";
+	p.start = "06:00";
+	expect(isQuiet(p, Date.parse("2026-07-04T10:00Z"))).toBe(true);
+	expect(isQuiet(p, Date.parse("2026-07-05T10:00Z"))).toBe(false);
+	expect(isQuiet(p, Date.parse("2026-07-05T13:00Z"))).toBe(true);
+});
+
+test("legacy defaults switch to weekdays, custom schedules keep their delivery hours", () => {
+	const old = {
+		...defaultPolicy("UTC"),
+		days: [],
+		start: "09:00",
+		end: "17:00",
+	};
+	expect(normalizePolicy(old)).toEqual(defaultPolicy("UTC"));
+	const custom = { ...old, start: "19:00", end: "08:00", quiet: false };
+	expect(normalizePolicy(custom)).toEqual({
+		...custom,
+		days: [0, 1, 2, 3, 4, 5, 6],
+	});
+	expect(normalizePolicy({ ...old, days: [3] })).toEqual({ ...old, days: [3] });
+});
+
+test("delivery days must contain distinct weekdays", () => {
+	const valid = (days: number[]) =>
+		PushSettingsBody.safeParse({ endpoint: "test", policy: { days } }).success;
+	for (const d of [[], [-1], [7], [3, 3], [1.5]]) expect(valid(d)).toBe(false);
+	expect(valid([0, 6])).toBe(true);
 });

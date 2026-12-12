@@ -61,6 +61,7 @@ export function nextDelivery(
 	settings: PushSettings,
 	at: number,
 ): number | null {
+	if (!settings.policy.days) return null;
 	if (settings.nextSendAt !== null) return settings.nextSendAt;
 	return isQuiet(settings.policy, at) ? nextAllowed(settings.policy, at) : null;
 }

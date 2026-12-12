@@ -458,6 +458,12 @@ export const PushSettingsBody = strictObj({
 		minutes: z
 			.union([z.literal(1), z.literal(5), z.literal(15), z.literal(30)])
 			.optional(),
+		days: z
+			.array(z.number().int().min(0).max(6))
+			.min(1)
+			.max(7)
+			.refine((days) => new Set(days).size === days.length)
+			.optional(),
 		quiet: bool.optional(),
 		start: pushTime.optional(),
 		end: pushTime.optional(),

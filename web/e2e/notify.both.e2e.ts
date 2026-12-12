@@ -82,11 +82,22 @@ test("activity toasts open agents and operator push settings persist", async ({
 		name: "Combine notifications every",
 	});
 	await expect(interval).toHaveValue("1");
-	const quiet = page.getByRole("switch", { name: "Quiet hours", exact: true });
-	await expect(quiet).toBeChecked();
-	const start = page.getByLabel("Quiet hours start");
+	const schedule = page.getByRole("switch", {
+		name: "Limit delivery to a schedule",
+		exact: true,
+	});
+	await expect(schedule).toBeChecked();
+	const monday = page.getByRole("button", { name: "Monday", exact: true });
+	const saturday = page.getByRole("button", { name: "Saturday", exact: true });
+	await expect(monday).toHaveAttribute("aria-pressed", "true");
+	await expect(saturday).toHaveAttribute("aria-pressed", "false");
+	await tap(saturday);
+	await expect(saturday).toHaveAttribute("aria-pressed", "true");
+	await tap(monday);
+	await expect(monday).toHaveAttribute("aria-pressed", "false");
+	const start = page.getByLabel("Send from");
 	await expect(start).toHaveValue("09:00");
-	const end = page.getByLabel("Quiet hours end");
+	const end = page.getByLabel("Send until");
 	await expect(end).toHaveValue("17:00");
 	await start.fill("21:00");
 	await expect(start).toHaveValue("21:00");
@@ -97,7 +108,7 @@ test("activity toasts open agents and operator push settings persist", async ({
 	await interval.selectOption("5");
 	await expect(interval).toHaveValue("5");
 	const cmd = page.getByRole("switch", {
-		name: "Command approvals",
+		name: "Shell command approvals",
 		exact: true,
 	});
 	const previews = page.getByRole("switch", {
@@ -111,18 +122,21 @@ test("activity toasts open agents and operator push settings persist", async ({
 	await ready(page);
 	await openPushSettings(page);
 	await expect(zone).toHaveValue("UTC");
+	await expect(monday).toHaveAttribute("aria-pressed", "false");
+	await expect(saturday).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByText("Delivery ends the next day.")).toBeVisible();
 	await expect(start).toHaveValue("21:00");
 	await expect(interval).toHaveValue("5");
 	await expect(end).toHaveValue("06:30");
 	await expect(previews).not.toBeChecked();
 	await expect(cmd).not.toBeChecked();
 	await zone.selectOption("device");
-	await tap(quiet);
+	await tap(schedule);
 	await expect(zone).toBeHidden();
 	await ready(page);
 	await openPushSettings(page);
-	await expect(quiet).not.toBeChecked();
-	await tap(quiet);
+	await expect(schedule).not.toBeChecked();
+	await tap(schedule);
 	await expect(zone).toHaveValue("device");
 	await expect(start).toHaveValue("21:00");
 	await expect(end).toHaveValue("06:30");

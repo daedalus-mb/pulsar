@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Push notifications now default to weekdays from 9 AM to 5 PM. Choose delivery days and hours per device. Settings separate requests for action from activity updates.
 - The mode button now shows YOLO without a redundant Default label. The menu identifies Default as the work mode.
 - Fixed desktop spacing on the home welcome card and group pages: the welcome card now has proper padding, group pages keep their content column centered, agent rows use full height, and Overlapping edits is a styled disclosure instead of raw text.
 - Pulsar discovers loaded Codex threads even before their first Pulsar call and recovers them after a daemon restart.
