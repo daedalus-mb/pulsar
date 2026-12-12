@@ -204,6 +204,7 @@ export type TranscriptSource =
 			kind: "file";
 			path: string;
 			headerLine?: boolean;
+			historyBase?: () => Promise<{ path: string; end: number } | null>;
 			validate?: () => Promise<boolean>;
 			guess?: boolean;
 	  }

@@ -3,7 +3,7 @@ import { freshProcessSnapshot, processStart } from "../processes.ts";
 import { headAsync } from "../util.ts";
 import { codexRolloutIdentity } from "./codex-child-ident.ts";
 import { codexHome } from "./codex-rpc.ts";
-import { CODEX_THREAD_ID } from "./codex-spawn.ts";
+import { CODEX_THREAD_ID, rolloutThreadId } from "./codex-spawn.ts";
 import { piAgentDir } from "./pi-paths.ts";
 import { openFilesSource, readNativeJournal } from "./pi-sessions.ts";
 import { ompWorkerKind } from "./simple-ident.ts";
@@ -38,8 +38,11 @@ export async function standaloneSessions(
 		);
 		if (held.length !== 1) continue;
 		const file = held[0]!;
-		const id = basename(file, ".jsonl").slice(-36);
-		if (!CODEX_THREAD_ID.test(id)) continue;
+		const id =
+			harness === "codex"
+				? rolloutThreadId(file)
+				: basename(file, ".jsonl").slice(-36);
+		if (!id || !CODEX_THREAD_ID.test(id)) continue;
 		const birth = await processStart(pid, "background");
 		if (!birth) continue;
 		if (harness === "codex") {

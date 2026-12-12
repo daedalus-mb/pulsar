@@ -1,5 +1,5 @@
 import { access, readdir } from "node:fs/promises";
-import { isAbsolute, join, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { lazyCrypto } from "../lazy.ts";
 import { pidAlive } from "../processes.ts";
 import { type Action, cliUndo, skillFor } from "../setup/actions.ts";
@@ -34,6 +34,7 @@ import {
 	codexHome,
 	codexRpc,
 } from "./codex-rpc.ts";
+import { rolloutThreadId } from "./codex-spawn.ts";
 import { codexStatuses } from "./codex-status.ts";
 import { replyTerminal, terminalPermission } from "./codex-terminal.ts";
 import { codexThreadHistory } from "./codex-thread-history.ts";
@@ -50,7 +51,7 @@ import type {
 	ServerPrompt,
 } from "./types.ts";
 
-const codexFiles = new BoundedMap<string, string>(500);
+const codexFiles = new BoundedMap<string, { path: string; at: number }>(500);
 const codexMisses = new TtlMissCache<string, number>(60_000, 1000);
 export const codexMissRetry = { ms: 2000 };
 
@@ -62,12 +63,13 @@ export async function codexRolloutAsync(
 	const cached = codexFiles.get(cacheKey);
 	if (
 		cached &&
-		(await access(cached).then(
+		Date.now() - cached.at < 5000 &&
+		(await access(cached.path).then(
 			() => true,
 			() => false,
 		))
 	)
-		return cached;
+		return cached.path;
 	const missedAt = codexMisses.get(cacheKey);
 	if (missedAt !== undefined && Date.now() - missedAt < codexMissRetry.ms)
 		return null;
@@ -75,7 +77,7 @@ export async function codexRolloutAsync(
 		? indexedRollout(threadId)
 		: null;
 	if (indexed && (await statAsync(indexed))) {
-		codexFiles.set(cacheKey, indexed);
+		codexFiles.set(cacheKey, { path: indexed, at: Date.now() });
 		return indexed;
 	}
 	const newest = async (dir: string, n?: number) =>
@@ -87,11 +89,13 @@ export async function codexRolloutAsync(
 				for (const d of await newest(join(root, y, m)))
 					days.push(join(root, y, m, d));
 		for (const dir of days.slice(0, 31)) {
-			const file = (await readdir(dir)).find((f) =>
-				f.endsWith(`${threadId}.jsonl`),
+			const file = (await newest(dir)).find((f) =>
+				CODEX_THREAD_ID.test(threadId)
+					? rolloutThreadId(f) === threadId
+					: f.endsWith(`${threadId}.jsonl`),
 			);
 			if (file) {
-				codexFiles.set(cacheKey, join(dir, file));
+				codexFiles.set(cacheKey, { path: join(dir, file), at: Date.now() });
 				codexMisses.delete(cacheKey);
 				return join(dir, file);
 			}
@@ -204,6 +208,35 @@ const codexWatch = () => {
 	return watch;
 };
 
+// A continuation inherits only the prefix before the fork point, never
+// subsequent writes from the original writer or another thread.
+async function historyBase(path: string, id: string) {
+	try {
+		const header = JSON.parse(
+			(await headAsync(path, 1024 * 1024)).split("\n", 1)[0]!,
+		).payload;
+		const base = header?.history_base;
+		const end = base?.end_byte_offset;
+		if (
+			header?.id !== id ||
+			base?.thread_id !== id ||
+			!Number.isSafeInteger(end) ||
+			end <= 0
+		)
+			return null;
+		const dir = dirname(path);
+		const files = (await readdir(dir)).filter((f) =>
+			f.endsWith(`-${id}.jsonl`),
+		);
+		if (files.length !== 1) return null;
+		const file = join(dir, files[0]!);
+		if (((await statAsync(file))?.size ?? 0) < end) return null;
+		return { path: file, end };
+	} catch {
+		return null;
+	}
+}
+
 function indexedRollout(id: string): string | null {
 	try {
 		return withReadOnlyDb(join(codexHome(), "state_5.sqlite"), (db) => {
@@ -216,7 +249,7 @@ function indexedRollout(id: string): string | null {
 			return typeof file === "string" &&
 				file === resolve(file) &&
 				file.startsWith(`${join(codexHome(), "sessions")}${sep}`) &&
-				file.endsWith(`-${id}.jsonl`)
+				rolloutThreadId(file) === id
 				? file
 				: null;
 		});
@@ -382,7 +415,16 @@ export const codex: HarnessDriver = {
 			const file = agent.sessionId
 				? await codexRolloutAsync(agent.sessionId)
 				: null;
-			if (file) return { kind: "file", path: file };
+			if (file) {
+				const id = agent.sessionId!;
+				return {
+					kind: "file",
+					path: file,
+					...(file.includes(`-${id}_`)
+						? { historyBase: () => historyBase(file, id) }
+						: {}),
+				};
+			}
 			const id = agent.sessionId;
 			if (
 				!id ||

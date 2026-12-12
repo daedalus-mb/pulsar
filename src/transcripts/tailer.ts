@@ -693,13 +693,34 @@ export class TranscriptTailer {
 			this.images.urls(agentId, page.events);
 			return page;
 		}
-		return this.readFile(
+		const base = resolved.source.historyBase;
+		if (base && cursor?.startsWith("base:")) {
+			const prefix = await base();
+			const offset = cursor.slice(5);
+			if (!prefix || !/^\d+$/.test(offset) || Number(offset) > prefix.end)
+				throw new RangeError("bad history cursor");
+			const older = await this.readFile(
+				agentId,
+				resolved,
+				prefix.path,
+				false,
+				offset,
+			);
+			if (older.cursor) older.cursor = `base:${older.cursor}`;
+			return older;
+		}
+		const page = await this.readFile(
 			agentId,
 			resolved,
 			resolved.source.path,
 			resolved.source.headerLine,
 			cursor,
 		);
+		if (base && !page.cursor) {
+			const prefix = await base();
+			if (prefix) page.cursor = `base:${prefix.end}`;
+		}
+		return page;
 	}
 
 	async image(agentId: string, imageId: string): Promise<ImageResult> {
@@ -711,7 +732,8 @@ export class TranscriptTailer {
 		if (
 			!at ||
 			resolved?.source.kind !== "file" ||
-			resolved.source.path !== at.path
+			(resolved.source.path !== at.path &&
+				(await resolved.source.historyBase?.())?.path !== at.path)
 		)
 			return missing;
 		const st = await statOrNull(at.path);

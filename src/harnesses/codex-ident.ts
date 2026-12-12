@@ -5,7 +5,7 @@ import { execLsof, processTable } from "../processes.ts";
 import { autoTags, isAutoTag } from "../tags.ts";
 import type { Registration } from "../types.ts";
 import { BoundedMap, headAsync, parseJsonSafe } from "../util.ts";
-import { CODEX_THREAD_ID } from "./codex-spawn.ts";
+import { CODEX_THREAD_ID, rolloutThreadId } from "./codex-spawn.ts";
 import type { HarnessIdent } from "./types.ts";
 
 export { CODEX_THREAD_ID } from "./codex-spawn.ts";
@@ -32,10 +32,7 @@ export async function codexThreadIds(
 	for (const line of out.split("\n")) {
 		if (!line.startsWith("n") || !/rollout-.*\.jsonl$/.test(line)) continue;
 		const file = line.slice(1);
-		const id =
-			/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/.exec(
-				file,
-			)?.[1];
+		const id = rolloutThreadId(file);
 		if (!id) continue;
 		try {
 			const head = await headAsync(file, 8192);

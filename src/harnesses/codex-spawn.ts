@@ -24,3 +24,13 @@ export function codexSpawnRecipient(
 	if (typeof id === "string" && CODEX_THREAD_ID.test(id)) return id;
 	return codexTaskAddress(result?.task_name);
 }
+
+// Paginated rollouts append a writer UUID after the thread UUID.
+export function rolloutThreadId(file: string) {
+	const match = /-([a-f0-9-]{36})(?:_([a-f0-9-]{36}))?\.jsonl$/i.exec(file);
+	return match &&
+		CODEX_THREAD_ID.test(match[1]!) &&
+		(!match[2] || CODEX_THREAD_ID.test(match[2]))
+		? match[1]
+		: undefined;
+}

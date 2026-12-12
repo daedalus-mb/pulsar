@@ -127,3 +127,60 @@ test("nativeResume verifies session ids, parent ancestry, and directories across
 			},
 		);
 	}));
+
+test("Codex writer changes preserve only the inherited prefix and never register the writer as a thread", () =>
+	withTempDir("pulsar-writer-", async (root) =>
+		withEnv({ CODEX_HOME: root }, async () => {
+			const dir = join(root, "sessions/2026/12/11");
+			const first = join(dir, `rollout-01-${id}.jsonl`);
+			const live = join(dir, `rollout-02-${id}_${other}.jsonl`);
+			const message = (text: string) => ({
+				type: "response_item",
+				payload: {
+					type: "message",
+					role: "user",
+					content: [{ type: "input_text", text }],
+				},
+			});
+			const before = message("before");
+			const end = Buffer.byteLength(JSON.stringify(before)) + 1;
+			write(first, before, message("discarded"));
+			write(
+				live,
+				{
+					type: "session_meta",
+					payload: {
+						id,
+						history_base: { thread_id: id, end_byte_offset: end },
+					},
+				},
+				message("current"),
+			);
+			const db = new DatabaseSync(join(root, "state_5.sqlite"));
+			db.exec(
+				"CREATE TABLE threads(id TEXT, rollout_path TEXT, archived INTEGER)",
+			);
+			db.prepare("INSERT INTO threads VALUES(?,?,0)").run(id, live);
+			db.close();
+			const { codexRolloutAsync } = await import("../src/harnesses/codex.ts");
+			expect(await codexRolloutAsync(other)).toBeNull();
+			const transcript = driverFor("codex")!.transcript!;
+			const source = await transcript.locate({
+				harness: "codex",
+				sessionId: id,
+				cwd: root,
+				pid: null,
+			});
+			expect(source).toMatchObject({ path: live });
+			const { TranscriptTailer } = await import("../src/transcripts/tailer.ts");
+			const tailer = new TranscriptTailer({
+				resolve: () => ({ source: source!, parse: transcript.parse! }),
+			});
+			const page = await tailer.read(id);
+			expect(page?.events.map((x) => x.text)).toEqual(["current"]);
+			expect(
+				(await tailer.read(id, page!.cursor))?.events.map((x) => x.text),
+			).toEqual(["before"]);
+			expect(tailer.read(id, `base:${end + 1}`)).rejects.toThrow();
+		}),
+	));
