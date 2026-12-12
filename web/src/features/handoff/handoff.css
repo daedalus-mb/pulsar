@@ -4,32 +4,66 @@
 	grid-template-columns: minmax(0, 1fr);
 	padding-bottom: calc(24px + var(--sab, 0px));
 	overflow-wrap: anywhere;
-	> section, .handoff-source {
+	> section,
+	.handoff-source {
 		@apply min-w-0 grid gap-3 p-4 rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-surface)];
 		grid-template-columns: minmax(0, 1fr);
 	}
 	.handoff-source {
 		@apply gap-1 text-sm text-[var(--ds-text-2)];
 		background: var(--ds-primary-soft);
-		strong { @apply text-lg text-[var(--ds-text)]; }
+		strong {
+			@apply text-lg text-[var(--ds-text)];
+		}
 	}
-	p, h2 { @apply m-0; }
-	h2, label[for=handoff-text] { @apply text-base font-semibold; }
-	label { @apply grid gap-2 text-sm font-medium; }
-	textarea, select, input {
+	p,
+	h2 {
+		@apply m-0;
+	}
+	h2,
+	label[for="handoff-text"] {
+		@apply text-base font-semibold;
+	}
+	label {
+		@apply grid gap-2 text-sm font-medium;
+	}
+	textarea,
+	select,
+	input {
 		@apply w-full min-w-0 min-h-11 px-3 py-2 rounded-xl border border-[var(--ds-border-strong)] text-base bg-[var(--ds-bg)] text-[var(--ds-text)];
-		&:focus-visible { outline: 2px solid var(--ds-focus); }
+		&:focus-visible {
+			outline: 2px solid var(--ds-focus);
+		}
 	}
-	textarea { @apply leading-relaxed resize-y; }
-	.handoff-hint, p { @apply text-sm text-[var(--ds-text-2)]; }
-	a { @apply text-[var(--ds-link)] font-medium; }
-	button { @apply min-h-11 h-auto whitespace-normal; }
-	button.primary { @apply rounded-xl px-4 bg-[var(--ds-primary)] text-[var(--ds-on-primary)]; }
-	[role=status] { @apply p-3 rounded-xl bg-[var(--ds-surface-2)]; }
-	[role=alert] { @apply text-[var(--ds-danger-text)]; }
+	textarea {
+		@apply leading-relaxed resize-y;
+	}
+	.handoff-hint,
+	p {
+		@apply text-sm text-[var(--ds-text-2)];
+	}
+	a {
+		@apply text-[var(--ds-link)] font-medium;
+	}
+	button {
+		@apply min-h-11 h-auto whitespace-normal;
+	}
+	button.primary {
+		@apply rounded-xl px-4 bg-[var(--ds-primary)] text-[var(--ds-on-primary)];
+	}
+	[role="status"] {
+		@apply p-3 rounded-xl bg-[var(--ds-surface-2)];
+	}
+	[role="alert"] {
+		@apply text-[var(--ds-danger-text)];
+	}
 	@media (max-width: 480px) {
 		@apply gap-3 p-3;
-		> section { @apply p-3; }
-		button { @apply w-full; }
+		> section {
+			@apply p-3;
+		}
+		button {
+			@apply w-full;
+		}
 	}
 }
