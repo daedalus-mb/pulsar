@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { agentAddr, parseAddress, selectAddr } from "../address.ts";
 import { FED_PROTOCOL } from "../federation/protocol.ts";
 import { driverFor } from "../harnesses/index.ts";
@@ -529,6 +529,18 @@ export class AppApi {
 					? selectAddr(`id=${ids.join("|")}`)
 					: `select:ids:${ids.length}`
 			: normalizeSendTarget(to!);
+		// Direct web sends can be replayed after a browser or daemon restart.
+		// Reuse the mailbox's persisted confirmation check, scoped to this host
+		// and principal. A client cannot choose another sender's message ID.
+		const confirmedId =
+			input.clientId && ids?.length === 1
+				? `m_${createHash("sha256")
+						.update(
+							JSON.stringify([this.machine().id, p.login, input.clientId]),
+						)
+						.digest("hex")
+						.slice(0, 32)}`
+				: undefined;
 		const r = await this.mailbox.send(
 			sender,
 			{
@@ -540,6 +552,7 @@ export class AppApi {
 				expectReply: Boolean(input.expectReply),
 			},
 			targets,
+			confirmedId,
 		);
 		const totals: Partial<Record<ReceiptState, number>> = {};
 		for (const rc of r.receipts) totals[rc.state] = (totals[rc.state] ?? 0) + 1;

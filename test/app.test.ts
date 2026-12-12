@@ -199,6 +199,16 @@ describe("app messaging, ACLs, idempotency, needs-you & wakeability", () => {
 			]);
 			if (one.dryRun || two.dryRun) throw new Error("send");
 			expect(two.message.id).toBe(one.message.id);
+			// A lost HTTP response can be retried after the daemon loses its memory cache.
+			// biome-ignore lint/complexity/useLiteralKeys: simulate a restart without changing the public API
+			t.service.app["sent"].clear();
+			const replay = await t.service.app.send(USER, req);
+			expect(!replay.dryRun && replay.message.id).toBe(one.message.id);
+			// biome-ignore lint/complexity/useLiteralKeys: simulate a restart without changing the public API
+			t.service.app["sent"].clear();
+			await expect(
+				t.service.app.send(USER, { ...req, body: "different" }),
+			).rejects.toMatchObject({ code: "forbidden" });
 			await expect(
 				t.service.app.send(USER, {
 					to: "agent:nobody-here",
