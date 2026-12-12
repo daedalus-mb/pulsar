@@ -179,7 +179,21 @@ test("browser bar colour and installed status bar match theme", async ({
 	await page.goto(
 		`/#/a/${encodeURIComponent(await agentId(request, "name=codex@apparish"))}`,
 	);
-	await expect(edge).toHaveCSS("background-color", "rgb(9, 11, 18)");
+	const header = page.getByTestId("agent-bar").last();
+	await expect(header).toBeVisible();
+	const checkEdge = async (color: string) => {
+		await expect(edge).toHaveCSS("background-color", color);
+		await expect(edge).toHaveCSS("background-image", "none");
+		await expect(header).toHaveCSS("background-color", color);
+		await expect(header).toHaveCSS("backdrop-filter", "none");
+	};
+	await checkEdge("rgb(9, 11, 18)");
+	await page.emulateMedia({ colorScheme: "light" });
+	await scrollConversationUp(
+		page.locator(".p-agent-body .ds-scroller > div:first-child").last(),
+		"top",
+	);
+	await checkEdge("rgb(238, 240, 245)");
 });
 
 test.describe("notch and home indicator", () => {

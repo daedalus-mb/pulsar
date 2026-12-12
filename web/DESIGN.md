@@ -305,7 +305,7 @@ gesture in WebKit with the iPhone 13 mini profile.
 - **Icon:** `public/icon.svg` is the master. `bun web/scripts/icons.ts`
   renders `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` and a
   maskable 512. The PNGs are committed.
-- **Status bar**. The installed iOS app requests `black-translucent` so the background extends under system indicators. Keep controls below the safe inset and ensure contrast for white system text.
+- **Status bar**. The installed iOS app requests `black-translucent` so the background extends under system indicators. Match the header’s solid background across the safe inset and leave status indicator shading to iOS.
 - **theme-color:** `#F2F2F7` light and `#000000` dark on the phone, the same
   as `--m-bg`. The desktop keeps its own colors.
 
