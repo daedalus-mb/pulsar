@@ -102,6 +102,8 @@ describe("AgentControl & manage_agent", () => {
 			const auth = await t.enroll();
 			const lead = t.connect("lead", "/tmp/work");
 
+			expect(t.store.getAgentControlPolicy()).toBe("auto-owned");
+			t.store.setAgentControlPolicy("confirm");
 			const pendingAllow = t.control.execute(lead.caller, {
 				action: "spawn",
 				cwd: "/tmp/work",

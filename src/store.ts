@@ -2002,7 +2002,7 @@ export class Store {
 	}
 	getAgentControlPolicy(): AgentControlPolicy {
 		return oneOf(
-			this.metaGet("agent_control_policy"),
+			this.metaGet("agent_control_policy") ?? "auto-owned",
 			["auto-owned", "deny"],
 			"confirm",
 		);

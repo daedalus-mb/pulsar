@@ -29,7 +29,7 @@ const POLICIES: {
 	{
 		value: "auto-owned",
 		title: "Auto-owned",
-		desc: "Auto-owned — agents control descendants automatically",
+		desc: "Agents can launch sessions and control descendants, but restores and unrelated sessions need approval.",
 	},
 	{
 		value: "deny",
@@ -151,7 +151,8 @@ const SWITCH_FIELDS: Array<{
 
 export function ControlSettings({ mobile = false }: { mobile?: boolean }) {
 	const [policy, setPolicy] = useState<AgentControlPolicy | null>(null);
-	const [draftPolicy, setDraftPolicy] = useState<AgentControlPolicy>("confirm");
+	const [draftPolicy, setDraftPolicy] =
+		useState<AgentControlPolicy>("auto-owned");
 	const [savingPolicy, setSavingPolicy] = useState(false);
 	const [policyError, setPolicyError] = useState<string | null>(null);
 

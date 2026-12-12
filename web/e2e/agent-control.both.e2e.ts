@@ -198,7 +198,13 @@ test.describe("Agent control, checkpoints & attribution", () => {
 
 		await page.getByRole("button", { name: "Settings", exact: true }).click();
 		const dialog = page.getByRole("dialog", { name: "Settings" });
-		await dialog.getByRole("radio", { name: /Auto-owned/ }).check();
+		await dialog
+			.getByRole("button", { name: "Agent control", exact: true })
+			.click();
+		await expect(
+			dialog.getByRole("radio", { name: /Auto-owned/ }),
+		).toBeChecked();
+		await dialog.getByRole("radio", { name: /Confirm/ }).check();
 		await dialog.getByRole("button", { name: "Save policy" }).click();
 		await expect(page.getByText("Agent control policy updated")).toBeVisible();
 		await dialog.getByRole("button", { name: "New profile" }).click();

@@ -23,7 +23,7 @@ import { refreshAllStreams } from "./sse.ts";
 import { resetMockTerminals } from "./terminals.ts";
 import { logFor } from "./transcript.ts";
 
-let controlPolicy: W.AgentControlPolicy = "confirm";
+let controlPolicy: W.AgentControlPolicy = "auto-owned";
 
 export const defaultMockIntegrations = (): W.IntegrationsStatus => ({
 	llm: {
