@@ -31,7 +31,7 @@ describe("web update gating", () => {
 		expect(isBusy({ ...idle, dictating: true }, false)).toBe(true);
 		expect(
 			isBusy({ ...idle, typedAgo: 0, focusedField: true, dialog: true }, true),
-		).toBe(false);
+		).toBe(true);
 		for (const k of ["unsaved", "files", "inFlight"] as const)
 			expect([
 				isBusy({ ...idle, [k]: true }, false),

@@ -19,7 +19,7 @@ export const RETRY_MS = 5000;
 
 export function isBusy(a: Activity, hidden: boolean): boolean {
 	if (a.unsaved || a.files || a.inFlight) return true;
-	if (hidden) return false;
+	if (hidden) return true;
 	return a.dialog || a.focusedField || a.dictating || a.typedAgo < TYPING_MS;
 }
 
@@ -105,13 +105,21 @@ async function fetchBuild(build: string) {
 	const reg = await navigator.serviceWorker
 		?.getRegistration()
 		.catch(() => undefined);
-	if (!reg || typeof caches === "undefined") return;
-	const ready = (async () => {
-		await reg.update().catch(() => {});
-		while (!(await caches.has(`pulsar-shell-${build}`).catch(() => true)))
-			await wait(250);
-	})();
-	await Promise.race([ready, wait(8000)]);
+	if (!reg || typeof caches === "undefined") return true;
+	// install creates the cache first and writes "/" only after all chunks.
+	// A suspended iOS app must not navigate into a half-installed shell.
+	const deadline = Date.now() + 15000;
+	void reg.update().catch(() => {});
+	do {
+		if (
+			await caches
+				.match("/", { cacheName: `pulsar-shell-${build}` })
+				.catch(() => undefined)
+		)
+			return true;
+		await wait(250);
+	} while (Date.now() < deadline && !document.hidden);
+	return false;
 }
 
 async function bypassShell() {
@@ -128,19 +136,38 @@ async function bypassShell() {
 let applying = false;
 
 async function apply(build: string, tapped: boolean) {
-	if (applying) return;
-	let kept = false;
-	try {
-		sessionStorage.setItem(TRIED, build);
-		kept = keepDrafts();
-	} catch {}
-	if (!kept && !tapped) return offer(build);
+	if (applying || document.hidden) return;
 	applying = true;
-	await fetchBuild(build);
-	if (tapped) await bypassShell();
-	location.reload();
+	try {
+		const ready = await fetchBuild(build);
+		if (document.hidden || (!tapped && (!ready || isBusy(activity(), false)))) {
+			applying = false;
+			if (!document.hidden) {
+				offer(build);
+				setTimeout(recheck, RETRY_MS);
+			}
+			return;
+		}
+		if (tapped) await bypassShell();
+		if (document.hidden) {
+			applying = false;
+			return;
+		}
+		// Save after the download so typing during installation survives.
+		if (!keepDrafts() && !tapped) {
+			applying = false;
+			return offer(build);
+		}
+		sessionStorage.setItem(TRIED, build);
+		location.reload();
+	} catch {
+		applying = false;
+		shownFor = null;
+		offer(build);
+	}
 }
 
+let recheck: () => void = () => {};
 let shownFor: string | null = null;
 
 function offer(build: string) {
@@ -165,7 +192,7 @@ export function startUpdates(served: () => string | null | undefined) {
 	const check = () => {
 		clearTimeout(timer);
 		const build = served();
-		if (applying || !build) return;
+		if (applying || !build || document.hidden) return;
 		const d = decide({
 			own,
 			served: build,
@@ -182,7 +209,9 @@ export function startUpdates(served: () => string | null | undefined) {
 		if (d === "wait") timer = setTimeout(check, RETRY_MS);
 	};
 	document.addEventListener("input", () => (lastInput = Date.now()), true);
+	recheck = check;
 	document.addEventListener("visibilitychange", check);
+	addEventListener("pageshow", check);
 	addEventListener("hashchange", check);
 	check();
 	return check;

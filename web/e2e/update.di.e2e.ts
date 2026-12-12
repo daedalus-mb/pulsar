@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { resetBuild, serve, stageBuild } from "./builds.ts";
+import { DIST, resetBuild, serve, stageBuild } from "./builds.ts";
 import { expect, test } from "./fixtures.ts";
 import { isPhone, mockPost, openComposer } from "./helpers.ts";
 
@@ -82,4 +82,61 @@ test("idle app auto-reloads into new build keeping draft, typing shows Reload pr
 	await page.waitForTimeout(7_000);
 	expect(await marked(page)).toBe(true);
 	expect(loads).toBe(1);
+});
+
+test("a background app waits for the complete shell before updating", async ({
+	page,
+	request,
+}) => {
+	test.slow();
+	await openComposer(page, request, "name=apparish-auth");
+	const next = stageBuild();
+	await mark(page);
+	await page.evaluate(() => {
+		Object.defineProperty(document, "hidden", {
+			configurable: true,
+			value: true,
+		});
+		Object.defineProperty(navigator, "serviceWorker", {
+			configurable: true,
+			value: {
+				getRegistration: async () => ({
+					update: async () => {
+						document.body.dataset.updating = "yes";
+					},
+				}),
+			},
+		});
+		Object.defineProperty(window, "caches", {
+			configurable: true,
+			value: {
+				match: async () =>
+					document.body.dataset.ready === "yes"
+						? new Response("complete")
+						: undefined,
+			},
+		});
+	});
+	await serve(request, { root: next.root, previous: [DIST] });
+	await mockPost(request, "restart");
+	await expect
+		.poll(() => page.evaluate(() => document.body.dataset.updating))
+		.toBeUndefined();
+	await page.evaluate(() => {
+		Object.defineProperty(document, "hidden", {
+			configurable: true,
+			value: false,
+		});
+		document.dispatchEvent(new Event("visibilitychange"));
+	});
+	await expect(page.locator("body")).toHaveAttribute("data-updating", "yes", {
+		timeout: 18000,
+	});
+	expect(await marked(page)).toBe(true);
+	await page.evaluate(() => {
+		document.body.dataset.ready = "yes";
+	});
+	await expect.poll(() => ownBuild(page), { timeout: 20000 }).toBe(next.build);
+	await expect(page.locator(".composer-input").last()).toBeVisible();
+	await page.goto("about:blank");
 });

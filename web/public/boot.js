@@ -24,13 +24,17 @@
 	// Reload with navigations going to the network (not the cached shell),
 	// keeping composer text (src/lib/composer-draft.ts).
 	function reload() {
+		if (document.hidden) {
+			document.addEventListener("visibilitychange", reload, { once: true });
+			return;
+		}
 		try {
 			window.__pulsarKeepDrafts?.();
 		} catch {}
 		const sw = navigator.serviceWorker?.controller;
 		if (!sw) return location.reload();
 		const channel = new MessageChannel();
-		const go = () => location.reload();
+		const go = () => (document.hidden ? reload() : location.reload());
 		const timer = setTimeout(go, 500);
 		channel.port1.onmessage = () => {
 			clearTimeout(timer);
