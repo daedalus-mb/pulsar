@@ -90,7 +90,12 @@ test("session fills viewport, grows composer, and keeps dock pinned on scroll", 
 		.poll(async () => (await dock.boundingBox())!.height)
 		.toBeGreaterThan(initialHeight);
 	await expect.poll(fromEnd).toBeLessThan(2);
-	await input.fill("");
+	const size = page.viewportSize()!;
+	await page.setViewportSize({ ...size, height: size.height - 180 });
+	await expect.poll(fromEnd).toBeLessThan(2);
+	await dock.locator(".send-btn").click();
+	await expect(input).toHaveValue("");
+	await page.setViewportSize(size);
 	await input.blur();
 	let prevDockY = Number.NaN;
 	await expect
@@ -101,6 +106,13 @@ test("session fills viewport, grows composer, and keeps dock pinned on scroll", 
 			return settled;
 		})
 		.toBe(true);
+	// Simulate a reply taller than the automatic near-bottom threshold.
+	await scroller.locator(".ds-column").evaluate((column) => {
+		const reply = document.createElement("pre");
+		reply.textContent = "next reply\n".repeat(20);
+		column.append(reply);
+	});
+	await expect.poll(fromEnd).toBeLessThan(2);
 	const before = await dock.boundingBox();
 	if (mobile) await scrollConversationUp(scroller, "top");
 	else {

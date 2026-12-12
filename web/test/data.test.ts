@@ -295,6 +295,23 @@ describe("LiveSync, patching, mutations & SSE", () => {
 				.events.map((e) => e.id),
 		).toEqual(["1", "real1"]);
 
+		for (const state of ["queued", "held", "sent"] as const) {
+			const clientId = `c_${state}`;
+			const events = () =>
+				client.getQueryData<TranscriptData>(keys.transcript("a"))!.events;
+			const queueExpected = state === "queued";
+			await sendWithRollback(
+				client,
+				{ req: req(clientId, "deferred"), agentId: "a", queueExpected },
+				async () => {
+					if (queueExpected)
+						expect(events().some((e) => e.text === "deferred")).toBe(false);
+					return { ...ok(`m_${state}`), counts: { [state]: 1 } };
+				},
+			);
+			expect(localSend(localId(clientId))).toBeNull();
+			expect(events().some((e) => e.text === "deferred")).toBe(false);
+		}
 		let fail = true;
 		await expect(
 			sendWithRollback(

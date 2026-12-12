@@ -267,6 +267,7 @@ function ComposerImpl({
 		const req = { ...request, clientId: request.clientId ?? newClientId() };
 		const p = sendMessage({
 			req,
+			queueExpected: queueMessage,
 			settledDraft: () => accept(revision),
 			...(target.kind === "agent" ? { agentId: target.agent.id } : {}),
 		});

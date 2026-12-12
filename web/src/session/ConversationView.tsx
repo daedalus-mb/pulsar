@@ -62,20 +62,24 @@ function ConversationScroll() {
 				last = top;
 			});
 		};
-		let height = el.clientHeight;
+		// A send changes both the composer and transcript. The browser can
+		// clamp scrollTop upward while the keyboard closes. Recover the lock
+		// from the previous bottom even if the scroll event arrived first.
+		const end = () => Math.max(0, el.scrollHeight - el.clientHeight);
+		let previousEnd = end();
 		const viewport = new ResizeObserver(() => {
-			const next = el.clientHeight;
-			const atPreviousEnd = state.scrollDifference <= height - next;
-			height = next;
+			const next = end();
+			const wasPinned = el.scrollTop >= Math.min(previousEnd, next) - 2;
+			previousEnd = next;
 			if (
-				state.scrollDifference > 0 &&
-				(state.isAtBottom || atPreviousEnd) &&
-				!reading
-			) {
+				!reading &&
+				wasPinned &&
+				(!state.isAtBottom || state.scrollDifference > 0)
+			)
 				void scrollToBottom("instant");
-			}
 		});
 		viewport.observe(el);
+		if (el.firstElementChild) viewport.observe(el.firstElementChild);
 		const leaveEnd = (event: WheelEvent) => {
 			if (event.deltaY >= 0 || el.scrollHeight <= el.clientHeight) return;
 			let child = event.target instanceof Element ? event.target : null;

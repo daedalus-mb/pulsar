@@ -97,6 +97,7 @@ function inOrder<T>(agentId: string | undefined, run: () => Promise<T>) {
 }
 
 interface SendVars {
+	queueExpected?: boolean;
 	req: SendRequest;
 	agentId?: string;
 	settledDraft?: () => void;
@@ -118,6 +119,7 @@ export async function sendWithRollback(
 		id !== null &&
 		!!req.body &&
 		!req.viaParent &&
+		!vars.queueExpected &&
 		held !== undefined &&
 		held.available !== false;
 	const patchLine = (
@@ -178,7 +180,7 @@ export async function sendWithRollback(
 		}
 	};
 	try {
-		const r = await inOrder(showLine ? vars.agentId : undefined, () =>
+		const r = await inOrder(!req.dryRun ? vars.agentId : undefined, () =>
 			send(req),
 		);
 		if (r.reconfirm || r.drift) drop();
@@ -186,7 +188,16 @@ export async function sendWithRollback(
 			noteSent(r.messageId);
 			vars.settledDraft?.();
 		}
-		if (!(r.reconfirm || r.drift) && showLine && id) {
+		// A receipt can be "sent" while the harness is still waiting for idle
+		// or steering. Only the native transcript knows its eventual position.
+		if (
+			r.messageId &&
+			vars.agentId &&
+			(vars.queueExpected || r.counts.queued || r.counts.held || r.counts.sent)
+		) {
+			drop();
+			void client.invalidateQueries({ queryKey: keys.queue(vars.agentId) });
+		} else if (!(r.reconfirm || r.drift) && showLine && id) {
 			const mid = r.messageId;
 			state("sent");
 			patchLine((e) =>
