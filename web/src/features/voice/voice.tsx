@@ -1,4 +1,4 @@
-import { MicIcon, SquareIcon, Volume2Icon, VolumeXIcon } from "lucide-react";
+import { MicIcon, SquareIcon } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Btn } from "../../components/ui/kit.tsx";
 import { setInputValue } from "../../lib/composer-draft.ts";
@@ -183,12 +183,10 @@ function latestAssistantText(
 function VoiceReplyControlsImpl({
 	events,
 	streamingIds,
-	mobile,
 	agentId,
 }: {
 	events: readonly VoiceTranscriptEvent[];
 	streamingIds: ReadonlySet<string>;
-	mobile: boolean;
 	agentId: string;
 }) {
 	const supported = speechSupported();
@@ -220,54 +218,15 @@ function VoiceReplyControlsImpl({
 		}
 	}, [latest, isLatestStreaming, prefs.autoSpeak, supported]);
 
-	if (!supported) return null;
-
+	if (!supported || !speaking) return null;
 	return (
-		<div
-			className={`flex items-center flex-wrap gap-1.5 ${mobile ? "px-1 pt-0.5 pb-1.5" : "pb-1.5"}`}
-			role="group"
-			aria-label="Voice replies"
+		<Btn
+			cls={`${PILL} ${PILL_SPEAK}`}
+			aria-label="Stop speaking"
+			onClick={() => speechPlayer.stop()}
 		>
-			<Btn
-				cls={`${PILL}${prefs.autoSpeak ? ` ${PILL_ON}` : ""}`}
-				data-voice-tts
-				aria-pressed={prefs.autoSpeak}
-				aria-label={prefs.autoSpeak ? "Auto-speak replies on" : "Speak replies"}
-				onClick={() => {
-					const next = !prefs.autoSpeak;
-					setVoicePrefs({ autoSpeak: next });
-					if (!next) speechPlayer.stop();
-				}}
-			>
-				{prefs.autoSpeak ? (
-					<Volume2Icon aria-hidden="true" />
-				) : (
-					<VolumeXIcon aria-hidden="true" />
-				)}
-				<span>{mobile ? "Auto-speak" : "Speak replies"}</span>
-			</Btn>
-			{speaking ? (
-				<Btn
-					cls={`${PILL} ${PILL_SPEAK}`}
-					aria-label="Stop speaking"
-					onClick={() => speechPlayer.stop()}
-				>
-					<SquareIcon aria-hidden="true" />
-					<span>Stop speaking</span>
-				</Btn>
-			) : (
-				latest && (
-					<Btn
-						cls={PILL}
-						aria-label="Read last reply"
-						onClick={() => speechPlayer.speak(latest.text)}
-					>
-						<Volume2Icon aria-hidden="true" />
-						<span>{mobile ? "Read reply" : "Read last reply"}</span>
-					</Btn>
-				)
-			)}
-		</div>
+			<SquareIcon aria-hidden="true" /> Stop speaking
+		</Btn>
 	);
 }
 
@@ -330,12 +289,12 @@ function VoiceSettingsImpl({ mobile }: { mobile: boolean }) {
 	const rows = (
 		<>
 			{row(
-				"Speak replies aloud",
+				"Read new replies aloud automatically",
 				<input
 					type="checkbox"
 					role="switch"
 					className={mobile ? undefined : "d-switch"}
-					aria-label="Speak replies aloud"
+					aria-label="Read new replies aloud automatically"
 					aria-checked={prefs.autoSpeak}
 					checked={prefs.autoSpeak}
 					onChange={(e) => {

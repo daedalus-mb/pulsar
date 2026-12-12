@@ -21,7 +21,7 @@ export function Ico({
 /** Status or alert paragraph helper. */
 export function Msg({
 	text,
-	cls = "ds-empty text-left p-4 m-0",
+	cls = "ds-empty text-center p-4 m-0",
 	role = "status",
 }: {
 	text: ReactNode;

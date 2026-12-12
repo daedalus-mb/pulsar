@@ -525,7 +525,12 @@ ion-buttons ion-button svg {
 /* ------------------------------------------------------------ empty */
 
 .p-empty {
-	padding: 64px 32px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	padding: clamp(24px, 7dvh, 64px) 24px;
 	text-align: center;
 	color: var(--p-label-2);
 }
@@ -537,7 +542,7 @@ ion-buttons ion-button svg {
 	color: var(--p-label-3);
 	stroke-width: 1.5;
 }
-.p-empty h3 {
+.p-empty :is(h2, h3) {
 	margin: 12px 0 4px;
 	font-size: 1.176rem;
 	line-height: 1.471rem;

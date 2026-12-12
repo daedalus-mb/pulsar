@@ -143,7 +143,7 @@
 .cv-placeholder,
 .cv-empty {
 	padding: 20px 16px;
-	@apply text-[13px];
+	@apply text-[13px] text-center;
 }
 .cv-empty {
 	@apply text-center pt-12;

@@ -17,6 +17,17 @@ export function useMessageMenu(id: string, onCheckpoints?: () => void) {
 		el.classList.add("p-pressed");
 		await showActions({
 			buttons: [
+				...(message.kind === "assistant" && "speechSynthesis" in window
+					? [
+							{
+								text: "Read this reply aloud",
+								handler: () =>
+									void import("../features/voice/speech.ts").then(
+										({ speechPlayer }) => speechPlayer.speak(message.text),
+									),
+							},
+						]
+					: []),
 				{ text: "Copy", handler: () => void copyText(message.text, "Copied") },
 				...(!message.eventId.startsWith("local:")
 					? [

@@ -185,7 +185,10 @@ function ProveSheetImpl({ mobile }: { mobile: boolean }) {
 					</p>
 				)}
 				{step === "busy" && (
-					<p className="prove-help" role="status">
+					<p
+						className="prove-help flex items-center justify-center gap-2"
+						role="status"
+					>
 						<span className="spinner" aria-hidden="true" /> Waiting for your
 						passkey…
 					</p>

@@ -35,6 +35,7 @@ test("usage metrics, pricing edit, empty/error states, session meter, and 320px 
 		await topPage(page)
 			.getByRole("button", { name: "More", exact: true })
 			.click();
+		await page.getByRole("menuitem", { name: "Session…" }).click();
 		await page
 			.getByRole("menuitem", { name: "Session usage", exact: true })
 			.click();

@@ -120,6 +120,40 @@ test("attach, send, @ mention chip, draft persistence, and direct-child file act
 	).toHaveCount(0);
 });
 
+test("paste prioritizes a photo over its caption and accepts item-only clipboard images", async ({
+	page,
+	request,
+}) => {
+	const composer = await openComposer(page, request, "name=apparish-auth");
+	await expect(composer).toHaveAttribute("data-attach", "ready");
+	const field = composer.locator(".composer-input");
+	for (const itemsOnly of [false, true]) {
+		const prevented = await field.evaluate(
+			(el, { itemsOnly, b64 }) => {
+				const image = new File(
+					[Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))],
+					"photo.png",
+					{ type: "image/png" },
+				);
+				const event = new Event("paste", { bubbles: true, cancelable: true });
+				Object.defineProperty(event, "clipboardData", {
+					value: {
+						files: itemsOnly ? [] : [image],
+						items: [{ kind: "file", getAsFile: () => image }],
+						getData: () => "Photo caption",
+					},
+				});
+				return !el.dispatchEvent(event);
+			},
+			{ itemsOnly, b64: PNG.toString("base64") },
+		);
+		expect(prevented).toBe(true);
+		await expect(composer.getByTestId("attachment")).toHaveCount(
+			itemsOnly ? 2 : 1,
+		);
+	}
+});
+
 test("phone + menu OR desktop paste, drag-drop, preview, and unproven upload prompt", async ({
 	page,
 	request,

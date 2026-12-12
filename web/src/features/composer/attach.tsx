@@ -631,6 +631,23 @@ function useDropAndPaste(
 		const paste = (e: ClipboardEvent) => {
 			const data = e.clipboardData;
 			if (!data) return;
+			// WebKit can include a URL or caption with a photo, or expose it
+			// only as a file item. Read synchronously while the paste is active.
+			const images = Array.from(data.files ?? []).filter((f) =>
+				f.type.startsWith("image/"),
+			);
+			if (!images.length) {
+				for (const item of Array.from(data.items ?? [])) {
+					if (item.kind !== "file") continue;
+					const file = item.getAsFile();
+					if (file?.type.startsWith("image/")) images.push(file);
+				}
+			}
+			if (images.length) {
+				e.preventDefault();
+				add(images);
+				return;
+			}
 			const text = data.getData("text/plain");
 			if (text) {
 				if (text.length < LARGE_PASTE) return;
@@ -639,11 +656,6 @@ function useDropAndPaste(
 				add([new File([text], name, { type: "text/plain" })]);
 				void toast(`Large paste attached as ${name}`);
 				return;
-			}
-			const images = [...data.files].filter((f) => f.type.startsWith("image/"));
-			if (images.length) {
-				e.preventDefault();
-				add(images);
 			}
 		};
 		const zEvs = {

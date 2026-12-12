@@ -20,6 +20,11 @@ async function openCtrl(
 ) {
 	if (phone) {
 		await page.getByRole("button", { name: "More" }).last().click();
+		await page
+			.getByRole("menuitem", {
+				name: menuName === "Scripts" ? "Project…" : "Session…",
+			})
+			.click();
 		await page.getByRole("menuitem", { name: menuName }).click();
 		return page.getByTestId(sheetId);
 	}

@@ -31,6 +31,7 @@ export interface MenuItem {
 	active?: boolean;
 	destructive?: boolean;
 	disabled?: boolean;
+	navigate?: boolean;
 }
 
 export function Menu({
@@ -57,10 +58,10 @@ export function Menu({
 	useEffect(() => {
 		if (!open) return;
 		const frame = requestAnimationFrame(() =>
-			enabled()[0]?.focus({ preventScroll: true }),
+			enabled()[0]?.focus({ preventScroll: false }),
 		);
 		return () => cancelAnimationFrame(frame);
-	}, [open]);
+	}, [open, label]);
 	if (!mounted) return null;
 	const close = () => {
 		onClose();
@@ -134,7 +135,7 @@ export function Menu({
 							className={it.destructive ? "p-menu-danger" : undefined}
 							onClick={() => {
 								if (it.disabled) return;
-								close();
+								if (!it.navigate) close();
 								it.onSelect();
 							}}
 						/>

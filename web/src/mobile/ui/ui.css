@@ -303,6 +303,14 @@ ion-content.p-page {
 	--background: var(--ds-bg-sunken);
 }
 
+ion-content.p-page:has(> .p-empty:last-child)::part(scroll) {
+	display: flex;
+	flex-direction: column;
+}
+ion-content.p-page > .p-empty:last-child {
+	flex: 1 0 auto;
+}
+
 /* Android: Ionic's Material mode has no condensing large title, and hides
    the condense header with it. Pages not yet on PageShell keep what else
    that header holds (Home's search field); only the large title goes. */
@@ -682,6 +690,11 @@ html.k-material .k-list-item .p-set-icon svg {
 }
 /* Room for an icon and a label like "Open Pull Request #1402" on one line
    (Konsta's 15rem wraps it). */
+.p-menu > div {
+	max-height: min(66dvh, calc(100dvh - var(--sat, 0px) - var(--sab, 0px) - 96px));
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
 .p-menu {
 	width: min(17.5rem, calc(100vw - 32px));
 }

@@ -12,6 +12,7 @@ async function openIssue(page: Page) {
 			.locator("ion-header.p-agent-header")
 			.getByRole("button", { name: "More" })
 			.click();
+		await page.getByRole("menuitem", { name: "Project…" }).click();
 		await page.getByRole("menuitem", { name: "Issue #1378" }).click();
 		return page.getByTestId("issue-sheet");
 	}

@@ -241,18 +241,10 @@ function SessionViewImpl({
 					bubbleReceipts={agent.hasTranscript && available}
 					header={
 						hasSpeech ? (
-							<Suspense
-								fallback={
-									<div
-										style={{ height: mobile ? 40 : 34 }}
-										aria-hidden="true"
-									/>
-								}
-							>
+							<Suspense fallback={null}>
 								<VoiceReplyControls
 									events={windowed}
 									streamingIds={streaming}
-									mobile={mobile}
 									agentId={agent.id}
 								/>
 							</Suspense>

@@ -200,6 +200,19 @@ function DesktopConversation({
 			return m.kind === "assistant" ? (
 				<>
 					<CopyButton text={m.text} label="Copy message" />
+					{"speechSynthesis" in window && (
+						<button
+							type="button"
+							className="d-btn ghost sm"
+							onClick={() =>
+								void import("../../features/voice/speech.ts").then(
+									({ speechPlayer }) => speechPlayer.speak(m.text),
+								)
+							}
+						>
+							Read aloud
+						</button>
+					)}
 					<CopyButton
 						text={turnLink(id, m.eventId)}
 						label="Copy message link"

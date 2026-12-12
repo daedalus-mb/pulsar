@@ -71,6 +71,11 @@ test("header action breakpoints, iPhone text size, and menu icon sizing", async 
 		.getByRole("menu", { name: "apparish-auth actions" })
 		.getByRole("menuitem");
 	await expect(items.first()).toBeVisible();
+	expect(await items.count()).toBeLessThanOrEqual(6);
+	await expect(items.last()).toBeInViewport();
+	await items.filter({ hasText: "Session…" }).click();
+	await page.getByRole("menuitem", { name: "Back", exact: true }).click();
+	await expect(items.first()).toBeVisible();
 	const sizes = await items.evaluateAll((els) =>
 		els.map((el) => {
 			const cs =

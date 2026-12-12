@@ -1,4 +1,5 @@
 import {
+	ArrowLeftIcon,
 	ArrowUpRightIcon,
 	BookMarkedIcon,
 	BookmarkIcon,
@@ -103,7 +104,15 @@ const MoreMenu = observer(function MoreMenu({ a }: { a: AgentRow | null }) {
 	const gitInMore = useMedia(NARROW_GIT);
 	const findInMore = useMedia(NARROW_FIND);
 	const sharing = useSharing(a);
-	const items: MenuItem[] = [];
+	const [section, setSection] = useState<
+		"Session" | "Project" | "Sharing" | null
+	>(null);
+	const main: MenuItem[] = [];
+	const groups: Record<NonNullable<typeof section>, MenuItem[]> = {
+		Session: [],
+		Project: [],
+		Sharing: [],
+	};
 	const toggleArchive = async (target: AgentRow) => {
 		if (archiving) return;
 		setArchiving(true);
@@ -117,21 +126,21 @@ const MoreMenu = observer(function MoreMenu({ a }: { a: AgentRow | null }) {
 		}
 	};
 	if (sharing?.protect)
-		items.push({
+		groups.Sharing.push({
 			label: "Make sensitive",
 			icon: menuIcon(Share2Icon),
 			disabled: sharing.busy,
 			onSelect: () => void sharing.protect?.(),
 		});
 	if (sharing)
-		items.push({
+		groups.Sharing.push({
 			label: sharing.shared ? "Make personal" : "Share session",
 			icon: menuIcon(Share2Icon),
 			disabled: sharing.busy,
 			onSelect: () => void sharing.change(),
 		});
 	if (a && gitInMore && gitOffered.value.has(a.id))
-		items.push({
+		groups.Project.push({
 			label: "Git",
 			disabled: !gitOffered.value.get(a.id),
 			icon: menuIcon(GitBranchIcon),
@@ -139,52 +148,86 @@ const MoreMenu = observer(function MoreMenu({ a }: { a: AgentRow | null }) {
 		});
 	if (a && !a.archived && !a.id.includes("/sub:")) {
 		if (a.cwd) {
-			items.push({
+			groups.Project.push({
 				label: "Scripts",
 				icon: menuIcon(TerminalIcon),
 				onSelect: () => setControlMode("scripts"),
 			});
-			items.push({
+			groups.Session.push({
 				label: "Checkpoints & rewind",
 				icon: menuIcon(BookmarkIcon),
 				onSelect: () => setControlMode("checkpoints"),
 			});
 		}
-		items.push({
+		groups.Session.push({
 			label: "Fork",
 			icon: menuIcon(GitForkIcon),
 			onSelect: () => setControlMode("fork"),
 		});
 	}
 	if (a && (!a.archived || a.softArchived) && !a.id.includes("/sub:"))
-		items.push({
+		groups.Session.push({
 			label: a.softArchived ? "Unarchive" : "Archive",
 			icon: menuIcon(a.softArchived ? ArrowUpRightIcon : FolderIcon),
 			disabled: archiving,
 			onSelect: () => void toggleArchive(a),
 		});
 	if (a && can("usage") && !a.id.includes("/sub:"))
-		items.push({
+		groups.Session.push({
 			label: "Session usage",
 			icon: menuIcon(ChartColumnIcon),
 			onSelect: () => setUsageId(a.id),
 		});
 	if (a && findInMore)
-		items.push({
+		main.push({
 			label: "Find in Messages",
 			icon: menuIcon(SearchIcon),
 			disabled: !can("search") || !a.hasTranscript,
 			onSelect: () => openFind(a.id, "", null, btn.current),
 		});
 	if (a)
-		for (const b of agentButtons(a, inRepo))
-			items.push({
+		for (const b of agentButtons(a, inRepo)) {
+			const target =
+				b.kind === "stop" || b.kind === "files"
+					? main
+					: ["pr", "repo", "branch", "issue"].includes(b.kind)
+						? groups.Project
+						: groups.Session;
+			target.push({
 				label: b.text,
 				icon: menuIcon(ACTION_ICON[b.kind]),
 				destructive: b.role === "destructive",
 				disabled: b.disabled,
 				onSelect: () => b.handler?.(),
 			});
+		}
+	const groupIcons = {
+		Session: FolderIcon,
+		Project: GitBranchIcon,
+		Sharing: Share2Icon,
+	};
+	for (const name of ["Session", "Project", "Sharing"] as const) {
+		const group = groups[name];
+		if (group.length === 1) main.push(group[0]!);
+		else if (group.length > 1)
+			main.push({
+				label: `${name}…`,
+				icon: menuIcon(groupIcons[name]),
+				navigate: true,
+				onSelect: () => setSection(name),
+			});
+	}
+	const items = section
+		? [
+				{
+					label: "Back",
+					icon: menuIcon(ArrowLeftIcon),
+					navigate: true,
+					onSelect: () => setSection(null),
+				},
+				...groups[section],
+			]
+		: main;
 	return (
 		<>
 			<IonButton
@@ -193,7 +236,10 @@ const MoreMenu = observer(function MoreMenu({ a }: { a: AgentRow | null }) {
 				aria-haspopup="menu"
 				aria-expanded={open}
 				disabled={!a}
-				onClick={() => setOpen(true)}
+				onClick={() => {
+					setSection(null);
+					setOpen(true);
+				}}
 			>
 				<EllipsisIcon aria-hidden="true" />
 			</IonButton>
@@ -216,7 +262,7 @@ const MoreMenu = observer(function MoreMenu({ a }: { a: AgentRow | null }) {
 					onClose={() => setOpen(false)}
 					target={btn}
 					items={items}
-					label={`${a.name} actions`}
+					label={section ?? `${a.name} actions`}
 				/>
 			)}
 		</>

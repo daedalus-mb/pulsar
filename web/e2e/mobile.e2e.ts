@@ -69,6 +69,7 @@ test("mobile home paginates machines, opens group composer, and opens PR out", a
 		};
 	});
 	await page.getByRole("button", { name: "More" }).last().click();
+	await page.getByRole("menuitem", { name: "Project…" }).click();
 	await page.getByRole("menuitem", { name: "Open Pull Request #1402" }).click();
 	expect(
 		await page.evaluate(
