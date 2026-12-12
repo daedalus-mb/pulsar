@@ -33,6 +33,7 @@ import { usePopoverDismiss } from "../../lib/use-dismiss.ts";
 import {
 	catalogFor,
 	chooseMode,
+	modeOptionLabel,
 	modeSummary,
 	noteRecent,
 	recentFor,
@@ -511,7 +512,9 @@ function ModeChipImpl(p: ComposerSlotProps) {
 								<span className="[&_svg]:size-3.5">
 									{x.id === m.current && <CheckIcon aria-hidden="true" />}
 								</span>
-								<span className="mode-label">{x.label}</span>
+								<span className="mode-label">
+									{modeOptionLabel(m, x.label)}
+								</span>
 								{x.hint && (
 									<span className="col-start-2 text-muted-foreground text-[11px]">
 										{x.hint}

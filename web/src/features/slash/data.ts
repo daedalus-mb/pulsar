@@ -105,6 +105,12 @@ export async function toggleYolo(
 	}
 }
 
+export function modeOptionLabel(m: AgentModes, label: string) {
+	return (m.nativeYolo || m.yolo) && label === "Default"
+		? "Default work mode"
+		: label;
+}
+
 export function modeSummary(m: AgentModes) {
 	const mode = m.modes.find((x) => x.id === m.current)?.label ?? m.current;
 	const native = m.permissionPolicy;
@@ -121,7 +127,12 @@ export function modeSummary(m: AgentModes) {
 		)
 			? mode
 			: null;
-	const work = m.collaborationMode ?? current;
+	// Default describes collaboration, even when approvals are bypassed.
+	const collaboration = m.collaborationMode ?? current;
+	const work =
+		(m.nativeYolo || m.yolo) && collaboration?.toLowerCase() === "default"
+			? null
+			: collaboration;
 	const label =
 		[
 			work && (m.live ? work : `${work} (last seen)`),
@@ -175,7 +186,7 @@ export async function chooseMode(agent: AgentRow) {
 			.join(" · "),
 		buttons: [
 			...m.modes.map((x) => ({
-				text: x.id === m.current ? `${x.label} ✓` : x.label,
+				text: modeOptionLabel(m, x.label) + (x.id === m.current ? " ✓" : ""),
 				disabled: !m.canSwitch || x.id === m.current,
 				handler: () => void switchMode(agent, x.id, x.label),
 			})),

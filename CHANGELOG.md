@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The mode button now shows YOLO without a redundant Default label. The menu identifies Default as the work mode.
 - Fixed desktop spacing on the home welcome card and group pages: the welcome card now has proper padding, group pages keep their content column centered, agent rows use full height, and Overlapping edits is a styled disclosure instead of raw text.
 - Pulsar discovers loaded Codex threads even before their first Pulsar call and recovers them after a daemon restart.
 - Session checks now use native session and process information across harnesses. A missed scan no longer reports an active turn as idle.

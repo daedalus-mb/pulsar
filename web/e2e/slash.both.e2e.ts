@@ -165,3 +165,50 @@ test("slash commands run, Send as text sends prose, Prove Human gates unproven, 
 		"run a command in its terminal",
 	);
 });
+
+for (const [current, policyLive, expected] of [
+	["default", true, "Native YOLO"],
+	["plan", false, "Plan · Native YOLO (last seen)"],
+] as const) {
+	test(`mode button distinguishes work mode from permissions for ${expected}`, async ({
+		page,
+		request,
+	}) => {
+		await page.route("**/agents/*/modes", async (route) => {
+			const response = await route.fetch();
+			await route.fulfill({
+				response,
+				json: {
+					...(await response.json()),
+					current,
+					live: true,
+					canSwitch: true,
+					nativeYolo: true,
+					policyLive,
+					yolo: false,
+					modes: [
+						{ id: "default", label: "Default" },
+						{ id: "plan", label: "Plan" },
+					],
+				},
+			});
+		});
+		const composer = await openComposer(page, request, "name=apparish-auth");
+		const chip = composer.getByTestId("mode-chip");
+		await expect(chip).toHaveText(expected);
+		await chip.click();
+		const option = page.getByRole(isPhone() ? "button" : "menuitemradio", {
+			name: /Default work mode/,
+		});
+		await expect(option).toBeVisible();
+		if (isPhone())
+			await expect(option).toHaveText(
+				current === "default" ? "Default work mode ✓" : "Default work mode",
+			);
+		else
+			await expect(option).toHaveAttribute(
+				"aria-checked",
+				String(current === "default"),
+			);
+	});
+}
