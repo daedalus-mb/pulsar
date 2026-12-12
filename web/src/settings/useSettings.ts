@@ -16,14 +16,12 @@ import {
 } from "./push.ts";
 
 export const PUSH_TEXT: Record<PushState, string> = {
-	unavailable:
-		"Could not check notifications. Open Settings again or wait for the connection to return.",
+	unavailable: "Reopen Settings or reconnect to check notifications.",
 	unsupported: "This browser can't receive notifications.",
 	"needs-install":
 		"On iPhone and iPad, add Pulsar to the Home Screen (Share → Add to Home Screen), open it from there, then turn notifications on.",
-	denied:
-		"Notifications are blocked for this site. Allow them in the browser's settings.",
-	off: "Turn on push notifications for this browser. Pulsar will ask you to prove you are human.",
+	denied: "Allow notifications for this site in your browser settings.",
+	off: "Prove you're human to enable push notifications in this browser.",
 	on: "Choose which events reach this device and when.",
 };
 
@@ -65,7 +63,7 @@ export function useSettings() {
 	useEffect(() => {
 		if (expired)
 			showToast(
-				"Push notifications expired on this device. Turn them on to reconnect.",
+				"Turn notifications back on to renew this device’s subscription.",
 				"warn",
 			);
 	}, [expired]);

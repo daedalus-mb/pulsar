@@ -85,7 +85,7 @@ export function useSharing(agent: AgentRow | null) {
 			openDraft({ sensitive: true });
 		} catch {
 			void toast(
-				"Could not switch sessions. Check the agent and its provider history.",
+				"Check the agent and its provider history before switching again.",
 				{ tone: "error" },
 			);
 		} finally {

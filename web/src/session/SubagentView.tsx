@@ -212,7 +212,7 @@ export function SubagentView({
 							: forward
 								? `Delivery is confirmed when ${parentName} receives the forwarding request.`
 								: directFinished
-									? `${sub.name} has finished. This message goes to the parent agent, ${parentName}.`
+									? `Since ${sub.name} finished, your message goes to the parent agent, ${parentName}.`
 									: messaging.note}
 				</p>
 			)}

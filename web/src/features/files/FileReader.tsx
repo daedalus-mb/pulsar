@@ -461,8 +461,8 @@ export function FileReader({
 			</div>
 			<p id={helpId} className="ds-sr">
 				{editing
-					? "Editing file. Press Control or Command with S to save."
-					: "Read-only. Use Up and Down to move by line, Home and End to move to the first or last line, and Control or Command with F or G to find text or go to a line."}
+					? "Press Ctrl+S or Command+S to save edits."
+					: "In read-only mode, use the arrows for lines, Home or End for the edges, and Ctrl or Command with F to search or G to jump."}
 			</p>
 			{conflict && (
 				<div className={ALERT_CLS} role="alert">

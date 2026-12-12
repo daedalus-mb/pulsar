@@ -13,7 +13,7 @@ import { nextAttention } from "./attention.ts";
 import { openAttention } from "./focus.ts";
 
 export const awaitingProvider = (outcome: string) =>
-	outcome.startsWith("Answer submitted. Waiting for provider confirmation.");
+	outcome.startsWith("Waiting for the provider to confirm your answer.");
 export const unconfirmedProvider = (outcome: string) =>
 	outcome.startsWith("Provider did not confirm your answer.");
 
@@ -84,7 +84,7 @@ export const NextRequest = observer(function NextRequest({
 			const item = nextAttention(items, requestId, Date.now());
 			if (item) await openAttention(item, true);
 		} catch {
-			setNotice("Couldn’t check requests. Try again.");
+			setNotice("Try checking requests again.");
 		} finally {
 			setBusy(false);
 		}

@@ -36,7 +36,7 @@ export function StopConfirm({
 		>
 			<div className="d-confirm-body">
 				<h2>Stop {agent.name}?</h2>
-				<p>Ask the agent to stop its current turn. Its session stays open.</p>
+				<p>Stop the current turn and keep the session open.</p>
 			</div>
 			<div className="d-pop-foot">
 				<button type="button" className="d-btn" onClick={onClose}>

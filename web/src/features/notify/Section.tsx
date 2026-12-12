@@ -11,7 +11,7 @@ export function useAgentActivity() {
 			await update(patch);
 			setError("");
 		} catch {
-			setError("Could not save. Try again.");
+			setError("Try saving again.");
 		}
 	};
 	return { error, toggle };

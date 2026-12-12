@@ -163,7 +163,7 @@ test("missing reason supports Retry recovery and unsupported notice", async ({
 	});
 	await open(page, id2);
 	await expect(notice(page)).toHaveText(
-		"No transcript for this agent. You can still message it; replies show here.",
+		"You can still message this agent and see replies here without a transcript.",
 	);
 	await expect(page.locator(".composer-input")).toBeVisible();
 });

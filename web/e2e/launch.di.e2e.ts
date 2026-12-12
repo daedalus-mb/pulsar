@@ -48,7 +48,7 @@ test("start agent locally, handle trust/fail states, and validate machine settin
 		await page.getByRole("option", { name: "New worktree" }).click();
 		await usePath(page, "~/plain-folder");
 		await expect(page.getByTestId("launch-why")).toHaveText(
-			"That folder isn't a git repo. Use Current checkout.",
+			"Use Current checkout for folders outside Git.",
 		);
 		await page.getByTestId("launch-workspace").click();
 		await page.getByRole("option", { name: "Current checkout" }).click();

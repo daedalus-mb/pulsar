@@ -378,7 +378,7 @@ export async function sendFix(agent: AgentRow, body: string): Promise<boolean> {
 		if (r.drift || r.reconfirm) {
 			void toast(`Not sent to ${agent.name}`, {
 				tone: "warning",
-				description: "Who gets it changed. Try again.",
+				description: "Check the new recipients and try again.",
 			});
 			return false;
 		}

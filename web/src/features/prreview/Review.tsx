@@ -432,7 +432,7 @@ export function Thread({
 						<>
 							{stale && (
 								<StaleBanner
-									text="The PR changed. Read this thread before using your reply."
+									text="Read the updated thread before using your reply."
 									action="Use reply on this revision"
 									disabled={!r.head}
 									onUse={() => setReply({ ...reply, head: r.head })}
@@ -591,11 +591,7 @@ export function FileReview({
 	if (file.binary)
 		body = <p className="cv-placeholder">Binary file, not shown.</p>;
 	else if (file.tooLarge)
-		body = (
-			<p className="cv-placeholder">
-				This diff is too large to show. Open it on GitHub.
-			</p>
-		);
+		body = <p className="cv-placeholder">Open this large diff on GitHub.</p>;
 	else if (q.data && patch === null)
 		body = <p className="cv-placeholder">No line changes to show.</p>;
 	else if (parsed)
@@ -708,7 +704,7 @@ export function FileReview({
 				<div className="prv-note ds-warn" role="status">
 					<strong>
 						{note.head !== r.head
-							? "The PR changed. Choose a line for your saved comment."
+							? "Choose a line in the updated PR for your saved comment."
 							: "Choose a line to resume your saved comment."}
 					</strong>
 					<p>{note.text}</p>
@@ -824,7 +820,7 @@ export function ReviewForm({
 		<div className={`prv-form grid gap-3${mobile ? " mobile" : ""}`}>
 			{stale && (
 				<StaleBanner
-					text="The pull request changed. Review the latest code before submitting."
+					text="Review the updated code before submitting."
 					action="Use draft on this revision"
 					disabled={!r.head || busy}
 					onUse={() => {

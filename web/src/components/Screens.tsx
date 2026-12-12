@@ -199,10 +199,7 @@ function NeedsListImpl(_: { mobile: boolean }) {
 						</span>
 						<div>
 							<p className="d-card-title">All clear</p>
-							<p className="d-card-sub">
-								No agent is waiting on you. Approvals and questions show up
-								here.
-							</p>
+							<p className="d-card-sub">No pending approvals or questions.</p>
 						</div>
 					</div>
 				) : (

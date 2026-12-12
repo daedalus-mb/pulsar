@@ -848,7 +848,7 @@ export function RoomWorkspace({
 				{!messages.length ? (
 					<div className="flex flex-col items-center justify-center gap-2 p-6 text-center text-[var(--ds-text-2)]">
 						<MessagesSquareIcon className="size-6" aria-hidden="true" />
-						<p>No messages yet. Post a brief or @mention a member to begin.</p>
+						<p>Post a brief or @mention a member to begin.</p>
 					</div>
 				) : (
 					messages.map((m) => {

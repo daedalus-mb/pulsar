@@ -137,8 +137,7 @@ export function usePromptCard(ap: Approval, autofocus: boolean | undefined) {
 						state: resolved.state,
 					});
 				else setError(err.message);
-			} else if (proved)
-				setError("You're proven. Tap your answer again to sign it.");
+			} else if (proved) setError("Tap your answer again to sign it.");
 			else if (err instanceof Error && err.name !== "NotAllowedError")
 				setError(err.message);
 			else setError("Face ID / Touch ID was cancelled.");

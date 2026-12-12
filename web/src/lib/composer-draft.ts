@@ -118,7 +118,7 @@ export class ComposerDraft {
 					preview: null,
 					state: "failed",
 					progress: 0,
-					error: "Attachment interrupted. Remove it and choose the file again.",
+					error: "Remove the interrupted attachment and choose the file again.",
 					saved: null,
 				}),
 			),
@@ -304,7 +304,7 @@ export function addAgentDraftText(
 	const prior = field?.value ?? draft.text;
 	const value = prior ? `${prior}\n\n${quote}` : quote;
 	if (draft.body(value).length > 64 * 1024)
-		return "This would exceed the message limit. Select fewer lines.";
+		return "Select fewer lines to fit the message limit.";
 	if (field) {
 		setInputValue(field, value);
 	} else {

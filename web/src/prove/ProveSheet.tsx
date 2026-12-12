@@ -26,7 +26,7 @@ const WHY: Record<ProveReason, string> = {
 	control:
 		"To switch an agent's mode or run a command in its terminal, prove you're human.",
 	manual:
-		"Agents can't pass your device's passkey check. Proving you're human lets you approve prompts, stop agents and send as yourself.",
+		"Use your device passkey to approve prompts, stop agents and send as yourself.",
 };
 
 const HOW =
@@ -180,8 +180,8 @@ function ProveSheetImpl({ mobile }: { mobile: boolean }) {
 				<p className="prove-help muted">{HOW}</p>
 				{noPasskeys && (
 					<p className="prove-error" role="note">
-						This browser can't use a device passkey. Use a browser with Face ID,
-						Touch ID, Windows Hello or a device PIN set up.
+						Use a browser with Face ID, Touch ID, Windows Hello or a device PIN
+						for passkeys.
 					</p>
 				)}
 				{step === "busy" && (

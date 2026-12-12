@@ -91,7 +91,7 @@ function SplitResizer({
 			aria-valuemax={100 - MIN_PANE_PCT}
 			aria-valuenow={Math.round(value)}
 			tabIndex={0}
-			title="Drag to resize panes. Double-click to reset."
+			title="Drag to resize panes or double-click to reset."
 			onPointerDown={(e) => {
 				if (e.button !== 0) return;
 				const box = containerRef.current?.getBoundingClientRect();

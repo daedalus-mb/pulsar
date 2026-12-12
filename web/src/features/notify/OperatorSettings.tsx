@@ -78,7 +78,7 @@ export function OperatorSettings() {
 			});
 		} catch {
 			setError(
-				"Could not save settings. Use different start and end times and select at least one day.",
+				"Choose different start and end times and select at least one day.",
 			);
 		} finally {
 			setBusy(false);
@@ -217,7 +217,7 @@ export function OperatorSettings() {
 										timeStyle: "short",
 										dateStyle: "short",
 									}).format(due)
-								: "Delivery is open. Pulsar groups new alerts before sending."}
+								: "Pulsar groups new alerts for delivery."}
 						</p>
 						{sections.map(([heading, keys]) => (
 							<section key={heading}>

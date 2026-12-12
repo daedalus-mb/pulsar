@@ -69,7 +69,7 @@ export default function SearchPage({ params }: PageProps) {
 					<p>
 						{off
 							? "Message search is off on this machine."
-							: "Find what you and your agents wrote. Type a word of 3 letters or more."}
+							: "Search your messages and agent replies with at least three letters."}
 					</p>
 				</div>
 			)}

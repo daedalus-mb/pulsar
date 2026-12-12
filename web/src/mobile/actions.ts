@@ -42,8 +42,7 @@ export async function confirmStop(
 	if (signal?.aborted) return;
 	const closed = showActions({
 		header: `Stop ${a.name}'s turn?`,
-		subHeader:
-			"Ask the agent to stop its current turn. Its session stays open.",
+		subHeader: "Stop the current turn and keep the session open.",
 		buttons: [
 			{
 				text: "Stop Turn",

@@ -303,7 +303,7 @@ function VoiceSettingsImpl({ mobile }: { mobile: boolean }) {
 						if (!checked) speechPlayer.stop();
 					}}
 				/>,
-				"Automatically read new completed agent replies using browser speech synthesis. Saved on this device.",
+				"Read completed replies aloud on this device.",
 			)}
 			{row(
 				mobile ? "Speed" : "Speech speed",

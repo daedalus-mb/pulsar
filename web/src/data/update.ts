@@ -23,7 +23,7 @@ export function isBusy(a: Activity, hidden: boolean): boolean {
 	return a.dialog || a.focusedField || a.dictating || a.typedAgo < TYPING_MS;
 }
 
-export type Decision = "none" | "reload" | "wait" | "toast";
+export type Decision = "none" | "stage" | "wait" | "toast";
 
 export function decide(p: {
 	own: string | null | undefined;
@@ -33,7 +33,7 @@ export function decide(p: {
 }): Decision {
 	if (!p.own || !p.served || p.own === p.served) return "none";
 	if (p.tried === p.served) return "toast";
-	return p.busy ? "wait" : "reload";
+	return p.busy ? "wait" : "stage";
 }
 
 const TRIED = "pulsar:update-tried";
@@ -139,24 +139,37 @@ async function apply(build: string, tapped: boolean) {
 	if (applying || document.hidden) return;
 	applying = true;
 	try {
-		const ready = await fetchBuild(build);
-		if (document.hidden || (!tapped && (!ready || isBusy(activity(), false)))) {
+		// Stage the shell without replacing a document someone may be reading.
+		if (!tapped) {
+			const ready = await fetchBuild(build);
 			applying = false;
-			if (!document.hidden) {
-				offer(build);
+			if (document.hidden) return;
+			if (!ready) {
 				setTimeout(recheck, RETRY_MS);
+				return;
 			}
+			offer(build);
 			return;
 		}
-		if (tapped) await bypassShell();
+		const current = activity();
+		if (
+			current.inFlight ||
+			current.files ||
+			current.dictating ||
+			current.unsaved
+		) {
+			applying = false;
+			return void toast("Finish pending work before reloading.");
+		}
+		await bypassShell();
 		if (document.hidden) {
 			applying = false;
 			return;
 		}
 		// Save after the download so typing during installation survives.
-		if (!keepDrafts() && !tapped) {
+		if (!keepDrafts()) {
 			applying = false;
-			return offer(build);
+			return void toast("Copy unsaved drafts before reloading.");
 		}
 		sessionStorage.setItem(TRIED, build);
 		location.reload();
@@ -175,7 +188,7 @@ function offer(build: string) {
 	shownFor = build;
 	void toast("Pulsar updated", {
 		id: "pulsar-update",
-		duration: Number.POSITIVE_INFINITY,
+		duration: 8000,
 		action: { label: "Reload", onClick: () => void apply(build, true) },
 	});
 }
@@ -188,9 +201,10 @@ export function startUpdates(served: () => string | null | undefined) {
 		?.getAttribute("content");
 	if (started || !own) return () => {};
 	started = true;
-	let timer: ReturnType<typeof setTimeout> | undefined;
+	// Load the notification UI while the currently running build is still served.
+	void import("../components/ToasterHost.tsx").catch(() => {});
+
 	const check = () => {
-		clearTimeout(timer);
 		const build = served();
 		if (applying || !build || document.hidden) return;
 		const d = decide({
@@ -204,9 +218,9 @@ export function startUpdates(served: () => string | null | undefined) {
 			shownFor = null;
 			return;
 		}
-		if (d === "reload") return void apply(build, false);
+		if ((d === "stage" || d === "wait") && shownFor !== build)
+			return void apply(build, false);
 		offer(build);
-		if (d === "wait") timer = setTimeout(check, RETRY_MS);
 	};
 	document.addEventListener("input", () => (lastInput = Date.now()), true);
 	recheck = check;

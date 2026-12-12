@@ -134,8 +134,10 @@ test.describe("Workflows, file editor & multi-forge issues", () => {
 			draft.getByRole("textbox", { name: "First message" }),
 		).toHaveValue(phone ? /JIRA OPS-88:/ : /LINEAR ENG-104:/);
 
-		if (phone) await page.goto(`${localhostBase()}/#/settings`);
-		else {
+		if (phone) {
+			await page.goto(`${localhostBase()}/#/settings`);
+			await page.getByRole("button", { name: "Integrations & AI" }).click();
+		} else {
 			await page.getByRole("button", { name: "Settings", exact: true }).click();
 			await page
 				.getByRole("navigation", { name: "Settings sections" })

@@ -31,7 +31,7 @@ export const FAILURE_COPY: Record<
 		bullets: [
 			"Open the Tailscale app and check that it's connected.",
 			"Use the same Tailscale account as your machines.",
-			"If a laptop served this page, it may be asleep. Open another machine's address.",
+			"If the host is asleep, open another machine's address.",
 		],
 	},
 	"daemon-down": {
@@ -49,7 +49,7 @@ export const FAILURE_COPY: Record<
 	},
 	http: {
 		title: "Something went wrong",
-		body: "Pulsar returned an error. Try again in a moment.",
+		body: "Try Pulsar again in a moment.",
 		moreLabel: "Error details",
 	},
 };
@@ -65,11 +65,11 @@ export const FIRST_RUN_STEPS = [
 	{
 		n: 2,
 		lead: "Restart your agents.",
-		body: "Claude Code, Codex, OpenCode, Google Antigravity, pi, or omp show up here automatically. For Kiro CLI, run pulsar acp kiro.",
+		body: "Most agents appear automatically, but Kiro CLI needs pulsar acp kiro.",
 	},
 	{
 		n: 3,
 		lead: "That's it.",
-		body: "Machines on your Tailscale account join automatically. No codes, no pairing.",
+		body: "Machines on your Tailscale account join automatically.",
 	},
 ] as const;

@@ -46,7 +46,7 @@ export default function Sensitive({
 				await post("/sensitive", body);
 				setLock(false);
 				setError(
-					"Folder restriction removed. Existing sessions remain protected.",
+					"Existing sessions stay protected after you remove the folder restriction.",
 				);
 			} else if (action === "list")
 				setLive(await post<Summary[]>("/sensitive", body));
@@ -59,7 +59,7 @@ export default function Sensitive({
 			}
 		} catch {
 			setError(
-				"Could not complete the request. Verify access, the local workspace and the CLI login.",
+				"Check access, the local workspace and the CLI login before retrying.",
 			);
 		} finally {
 			setBusy(false);

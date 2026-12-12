@@ -984,7 +984,7 @@ function AudienceMapImpl({
 				className="bc-empty mt-2 mb-0 p-[18px] rounded-[var(--ds-radius-lg)] bg-[var(--ds-surface-2)] text-[var(--ds-text-2)] text-center"
 				role="status"
 			>
-				No agents match. Remove a part of the sentence to widen it.
+				Remove part of the search to match more agents.
 			</p>
 		);
 	if (total === undefined || !machineFacet)
@@ -1022,7 +1022,7 @@ function AudienceMapImpl({
 			}))}
 			moreMachines={rest.length + (chosen ? 0 : machineFacet.more)}
 			moreAgents={total - shown.reduce((s, v) => s + v.count, 0)}
-			moreNote="Included. Add a machine to the sentence to look closer."
+			moreNote="Add a machine to narrow the selection."
 		/>
 	);
 }

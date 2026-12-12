@@ -259,7 +259,7 @@ function ComposerImpl({
 		if (!again && draft.checkpoint().revision !== revision) {
 			setPhase("idle");
 			setDry(null);
-			return setError("The draft changed. Check the recipients again.");
+			return setError("Check recipients again after editing the draft.");
 		}
 		setPhase("sending");
 		setError(null);

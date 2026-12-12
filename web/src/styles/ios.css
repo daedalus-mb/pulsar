@@ -131,19 +131,21 @@
 		transform: none;
 	}
 
-	/* The installed iOS app samples fixed chrome at the viewport edge.
-	   Keep an opaque edge even when iOS places the status bar above the
-	   viewport and reports a zero inset. It occupies no layout space. */
+	/* Extend the navigation surface behind the white system indicators. */
 	html[data-ios-standalone] .ios-status-bar {
 		display: block;
 		position: fixed;
 		inset: 0 0 auto;
-		height: max(6px, var(--sat));
+		height: var(--sat);
+		background-image: linear-gradient(#0009, #0007 68%, transparent);
 		background-color: var(--m-bg);
 		z-index: 10;
 		pointer-events: none;
 	}
 
+	html[data-ios-standalone][data-theme="dark"] .ios-status-bar {
+		background-image: none;
+	}
 	button,
 	[role="button"],
 	a,

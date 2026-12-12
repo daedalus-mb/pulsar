@@ -109,7 +109,7 @@ export default function AgentUsage({
 				(providerTotal ? (
 					<p>The provider supplies one cost for the session.</p>
 				) : (
-					<p>Includes recorded subagent usage. Estimates use API rates.</p>
+					<p>Estimates use API rates and include recorded subagent usage.</p>
 				))}
 		</>
 	);

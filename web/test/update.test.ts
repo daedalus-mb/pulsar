@@ -57,13 +57,13 @@ describe("web update gating", () => {
 		expect(sendsPending()).toBe(false);
 
 		const base = { own: "aaa", served: "bbb", tried: null, busy: false };
-		expect(decide(base)).toBe("reload");
+		expect(decide(base)).toBe("stage");
 		expect(decide({ ...base, busy: true })).toBe("wait");
 		expect(decide({ ...base, served: "aaa" })).toBe("none");
 		expect(decide({ ...base, served: undefined })).toBe("none");
 		expect(decide({ ...base, own: null })).toBe("none");
 		expect(decide({ ...base, tried: "bbb" })).toBe("toast");
 		expect(decide({ ...base, tried: "bbb", busy: true })).toBe("toast");
-		expect(decide({ ...base, tried: "bbb", served: "ccc" })).toBe("reload");
+		expect(decide({ ...base, tried: "bbb", served: "ccc" })).toBe("stage");
 	});
 });

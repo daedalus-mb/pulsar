@@ -28,6 +28,9 @@ const tap = (el: ReturnType<Page["locator"]>) =>
 async function openSettings(page: Page, phone: boolean) {
 	if (phone) {
 		await page.evaluate(() => (location.hash = "#/settings"));
+		await page
+			.getByRole("button", { name: "Usage limits", exact: true })
+			.click();
 		const group = page.getByRole("region", { name: "Usage limits" });
 		await expect(group).toBeVisible();
 		return group;

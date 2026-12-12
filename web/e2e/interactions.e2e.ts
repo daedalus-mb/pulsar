@@ -293,9 +293,7 @@ test.describe("interactions", () => {
 		expect((await input).postDataJSON()).toMatchObject({ data: "\x1b[B" });
 		await drawer.getByRole("button", { name: "Enter" }).click();
 		release();
-		await expect(drawer.getByRole("alert")).toContainText(
-			"could not be confirmed",
-		);
+		await expect(drawer.getByRole("alert")).toContainText("unconfirmed input");
 		await expect(drawer.getByRole("button", { name: "Enter" })).toBeDisabled();
 		expect(sends).toBe(1);
 		allow409(errors);

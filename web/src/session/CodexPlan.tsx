@@ -85,8 +85,7 @@ export function CodexPlan({
 			{state !== "sent" && (
 				<>
 					<p className="muted">
-						Codex starts a new turn in this thread. The terminal plan picker may
-						stay open.
+						Codex starts a new turn even if the terminal plan picker stays open.
 					</p>
 					<button
 						type="button"

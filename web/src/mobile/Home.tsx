@@ -584,7 +584,7 @@ const TIPS = {
 	install: {
 		key: "pulsar.installHint",
 		title: "Add Pulsar to your Home Screen",
-		text: "Tap Share, then Add to Home Screen. Pulsar opens full screen and can notify you about approvals.",
+		text: "Tap Share → Add to Home Screen for full-screen access and approval alerts.",
 	},
 } as const;
 

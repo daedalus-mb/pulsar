@@ -30,6 +30,9 @@ async function fakeSubscription(page: Page, endpoint: string) {
 async function openPushSettings(page: Page) {
 	if (isPhone()) {
 		await page.evaluate(() => (location.hash = "#/settings"));
+		await page
+			.getByRole("button", { name: "Notifications", exact: true })
+			.click();
 		return;
 	}
 	await page.getByRole("button", { name: "Settings", exact: true }).click();
@@ -47,6 +50,10 @@ test("activity toasts open agents and operator push settings persist", async ({
 	request,
 }, info) => {
 	await ready(page);
+	if (isPhone())
+		await page.evaluate(() =>
+			document.documentElement.style.setProperty("--sat", "47px"),
+		);
 	const id = await agentId(request, "name=apparish-auth");
 	await mockRealtime(request, {
 		action: "turn",
@@ -56,10 +63,30 @@ test("activity toasts open agents and operator push settings persist", async ({
 	});
 	const card = page.locator("[data-sonner-toast]");
 	await expect(card).toContainText("apparish-auth finished");
+	if (isPhone())
+		await expect
+			.poll(() =>
+				card.evaluate((el) => {
+					const box = el.getBoundingClientRect();
+					const centered = Array.from(
+						el.querySelectorAll("[data-content],[data-button],[data-icon]"),
+					).every((node) => {
+						const r = node.getBoundingClientRect();
+						return Math.abs(r.y + r.height / 2 - box.y - box.height / 2) < 2;
+					});
+					return centered && Math.abs(box.top - 53) < 2;
+				}),
+			)
+			.toBe(true);
 	await tap(card.getByRole("button", { name: "Open agent" }));
 	await expect(page).toHaveURL(new RegExp(`#/a/${encodeURIComponent(id)}$`));
 
 	await page.evaluate(() => (location.hash = "#/"));
+	if (!isPhone())
+		await expect(
+			page.getByRole("heading", { name: "Agent Pool" }),
+		).toBeVisible();
+	await expect(card).toHaveCount(0);
 	await mockRealtime(request, {
 		action: "turn",
 		id,

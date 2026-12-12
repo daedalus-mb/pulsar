@@ -189,3 +189,30 @@ test("composer dock floats above home indicator, rides up with keyboard, and kee
 	expect(s.dockBottom).toBeLessThanOrEqual(vh - 300);
 	expect(s.scrollY).toBe(0);
 });
+
+test("settings push a detail page and give one pulse per tap", async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, "vibrate", {
+			value: () => {
+				document.body.dataset.pulses = String(
+					Number(document.body.dataset.pulses ?? 0) + 1,
+				);
+				return true;
+			},
+		});
+	});
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.setViewportSize({ width: 375, height: 812 });
+	await page.goto("/#/settings");
+	const row = page.getByRole("button", { name: "Agent Control", exact: true });
+	await expect(row).toBeVisible();
+	await expect(page.getByRole("radio", { name: /Auto-owned/ })).toHaveCount(0);
+	await row.tap();
+	await expect(page).toHaveURL(/#\/settings\/control$/);
+	await expect(page.getByRole("radio", { name: /Auto-owned/ })).toBeVisible();
+	await expect(page.locator("body")).toHaveAttribute("data-pulses", "1");
+	await page.getByRole("button", { name: "Back", exact: true }).last().tap();
+	await expect(row).toBeVisible();
+});

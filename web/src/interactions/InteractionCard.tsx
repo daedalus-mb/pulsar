@@ -105,12 +105,11 @@ export default function InteractionCard({
 				)
 			) : expired ? (
 				<p className={mobile ? "m-ap-note" : "muted"}>
-					This expired here. Answer on {a.machine}'s screen.
+					This request expired here, so answer on {a.machine}'s screen.
 				</p>
 			) : !can("approvals") ? (
 				<p className={mobile ? "m-ap-note" : "muted"} role="note">
-					Read only: this Pulsar can't answer from the app yet. Answer on{" "}
-					{a.machine}'s screen.
+					To answer this read-only request, use {a.machine}'s screen.
 				</p>
 			) : null}
 			<PromptFeedback

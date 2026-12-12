@@ -585,7 +585,7 @@ function DraftImpl({
 							? "Preparing worktree"
 							: (refsError ??
 								(refs && !refs.root
-									? "That folder isn't a git repo. Use Current checkout."
+									? "Use Current checkout for folders outside Git."
 									: !base
 										? "Choose a base branch before creating a worktree."
 										: null)));
@@ -925,8 +925,8 @@ function DraftImpl({
 					>
 						<summary className="cursor-pointer">First-turn settings</summary>
 						<p className="muted">
-							Leave blank for the provider default. The provider checks your
-							choices before it receives the first message.
+							Leave blank for the provider default or choose settings to
+							validate before the first message.
 						</p>
 						{(["model", "effort"] as const).map((kind) => (
 							<label

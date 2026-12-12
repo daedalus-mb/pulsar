@@ -15,7 +15,7 @@ const Needs = page<object>(() => import("./NeedsPage.tsx"));
 const Subagent = page<{ id: string }>(() =>
 	import("./AgentPage.tsx").then((m) => ({ default: m.SubagentPage })),
 );
-const Settings = page<object>(() => import("./SettingsPage.tsx"));
+const Settings = page<{ section?: string }>(() => import("./SettingsPage.tsx"));
 const Ids = page<{ ids: string[] }>(() => import("./IdsPage.tsx"));
 const Changes = page<{ id: string; file?: string; cursor?: string }>(
 	() => import("../changes/ChangesPage.tsx"),
@@ -66,7 +66,7 @@ export function PageFor({ route }: { route: Route }) {
 		case "needs":
 			return <Needs />;
 		case "settings":
-			return <Settings />;
+			return <Settings section={route.section} />;
 		case "ids":
 			return <Ids ids={route.ids} />;
 		case "changes":

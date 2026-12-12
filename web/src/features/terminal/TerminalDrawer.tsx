@@ -283,9 +283,7 @@ function TerminalDrawerImpl({
 				if (termIdRef.current === id) {
 					termIdRef.current = null;
 					setStatus("error");
-					setErrorText(
-						"Terminal input could not be confirmed. Check the session before retrying.",
-					);
+					setErrorText("Check the terminal before retrying unconfirmed input.");
 				}
 			});
 	};
@@ -371,9 +369,7 @@ function TerminalDrawerImpl({
 					},
 				});
 				if (!cancelled && !exited)
-					throw Error(
-						"Terminal disconnected. Reconnect to see the current prompt.",
-					);
+					throw Error("Reconnect to see the current terminal prompt.");
 			} catch (err) {
 				if (cancelled) return;
 				termIdRef.current = null;
@@ -491,7 +487,7 @@ function TerminalDrawerImpl({
 					role="separator"
 					className="d-term-resizer"
 					aria-label="Resize terminal"
-					title="Drag to resize terminal. Double-click to reset."
+					title="Drag to resize the terminal or double-click to reset."
 					{...resizeHandlers}
 				/>
 			)}

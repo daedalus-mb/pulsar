@@ -150,7 +150,7 @@ function HandoffReview({
 			sessionStorage.setItem(attemptKey, JSON.stringify(next));
 		} catch {
 			setError(
-				"Could not keep the send for recovery. Try again after freeing browser storage.",
+				"Free browser storage before retrying so Pulsar can recover the handoff.",
 			);
 			return;
 		}
@@ -172,7 +172,7 @@ function HandoffReview({
 			) {
 				clearAttempt(next.id);
 				setError(
-					"The destination changed. Select an available session and review again.",
+					"Select an available destination and review the handoff again.",
 				);
 				return;
 			}
@@ -261,8 +261,7 @@ function HandoffReview({
 					onChange={(e) => setBody(e.currentTarget.value)}
 				/>
 				<p className="handoff-hint">
-					The next agent can inspect this conversation. Add any instructions it
-					needs to continue.
+					Add instructions for the next agent, who can read this conversation.
 				</p>
 				<div className="flex flex-wrap gap-x-4 gap-y-2">
 					<Btn
@@ -270,7 +269,7 @@ function HandoffReview({
 						onClick={() =>
 							void navigator.clipboard.writeText(body).then(
 								() => showToast("Instructions copied"),
-								() => setError("Could not copy. Select the text instead."),
+								() => setError("Select the text to copy it manually."),
 							)
 						}
 					>
@@ -335,14 +334,13 @@ function HandoffReview({
 						)}
 						{sourceBusy && (
 							<p role="status">
-								{source.name} is still working in this folder. Both agents can
-								change the same files.
+								{source.name} is still working here and may edit the same files.
 							</p>
 						)}
 						{target && !target.registered && (
 							<p role="status">
-								This session may not have Pulsar's tools. It can run `pulsar
-								inspect` in a shell instead.
+								Sessions without Pulsar tools can run `pulsar inspect` in a
+								shell.
 							</p>
 						)}
 						<div className="flex flex-wrap gap-x-4 gap-y-2">
@@ -371,8 +369,7 @@ function HandoffReview({
 								(expired ? (
 									<div>
 										<p role="status">
-											The retry window ended. Check whether the handoff arrived
-											before sending again.
+											Check whether the handoff arrived before sending again.
 										</p>
 										<div className="flex flex-wrap gap-x-4 gap-y-2">
 											<a href={hrefFor(conversation(attempt.target))}>
@@ -384,7 +381,7 @@ function HandoffReview({
 													setError("");
 												}}
 											>
-												I checked the destination. Unlock draft
+												Unlock draft after checking destination
 											</Btn>
 										</div>
 									</div>

@@ -13,6 +13,7 @@ import { Btn } from "../components/ui/kit.tsx";
 import { OperatorSettings } from "../features/notify/OperatorSettings.tsx";
 import { clock } from "../lib/format.ts";
 import { shownSettingsSections } from "../lib/registry.tsx";
+import { navigate } from "../lib/router.ts";
 import { observer } from "../lib/signals.ts";
 import { branches, can, hello, nodes } from "../lib/store.ts";
 import { setShowInactive, showInactive } from "../lib/subagents.ts";
@@ -23,7 +24,7 @@ import { isMaterial } from "./platform.ts";
 import { Bar, linkWord } from "./rows.tsx";
 import { showActions } from "./ui/actions.ts";
 import { GroupedList, ListItem } from "./ui/GroupedList.tsx";
-import { TabShell } from "./ui/PageShell.tsx";
+import { PageShell, TabShell } from "./ui/PageShell.tsx";
 import { LinkRow, RowIcon, ToggleRow, ValueRow } from "./ui/rows.tsx";
 
 const ControlSettings = lazy(() =>
@@ -68,7 +69,7 @@ function SkeletonItem() {
 	);
 }
 
-function SettingsPageImpl() {
+function SettingsPageImpl({ section }: { section?: string }) {
 	const {
 		keys: allKeys,
 		push,
@@ -99,6 +100,228 @@ function SettingsPageImpl() {
 			"Sign Out",
 			() => void revoke(x),
 		);
+	const extra = shownSettingsSections(true);
+	const pages = [
+		{
+			id: "push",
+			title: "Notifications",
+			summary: push === "on" ? "On" : push === "off" ? "Off" : "Push alerts",
+			visible: can("push"),
+		},
+		{
+			id: "keys",
+			title: "Proven Devices",
+			summary: keys ? `${keys.length} registered` : "Passkeys",
+			visible: can("approvals"),
+		},
+		{
+			id: "sessions",
+			title: "Signed-In Browsers",
+			summary: sessions ? `${sessions.length} signed in` : "Sessions",
+		},
+		{
+			id: "machines",
+			title: "Machines",
+			summary: String(machines.length),
+			visible: machines.length > 0,
+		},
+		...extra.map((x) => ({
+			id: `x-${x.id}`,
+			title: x.title,
+			summary:
+				x.id === "usage-limits"
+					? "Provider quotas"
+					: x.id === "agent-activity"
+						? "Alerts and sounds"
+						: "",
+		})),
+		{ id: "voice", title: "Voice", summary: "Playback" },
+		{ id: "control", title: "Agent Control", summary: "Policy and profiles" },
+		{
+			id: "integrations",
+			title: "Integrations & AI",
+			summary: "Keys and rules",
+		},
+	].filter((x) => !("visible" in x) || x.visible);
+	const selected = pages.find((x) => x.id === section);
+	if (section) {
+		const Comp =
+			section === "voice"
+				? VoiceSettingsPhone
+				: section === "control"
+					? ControlSettings
+					: section === "integrations"
+						? IntegrationsSection
+						: null;
+		const Body = extra.find((x) => `x-${x.id}` === section)?.phone;
+		return (
+			<PageShell
+				title={selected?.title ?? "Settings"}
+				route={{ view: "settings", section }}
+				className="p-settings"
+				testId="settings-detail"
+				large={false}
+			>
+				{section === "push" && can("push") && (
+					<GroupedList
+						title="Notifications"
+						footer={push ? PUSH_TEXT[push] : undefined}
+					>
+						<ToggleRow
+							icon={
+								<RowIcon tone="red">
+									<BellIcon />
+								</RowIcon>
+							}
+							title="Operator push notifications"
+							checked={push === "on"}
+							disabled={busy || (push !== "on" && push !== "off")}
+							onChange={() => void togglePush()}
+							setting="approval-alerts"
+						/>
+						{push === "on" && <OperatorSettings />}
+					</GroupedList>
+				)}
+				{section === "keys" && can("approvals") && (
+					<GroupedList
+						title="Proven Devices"
+						footer={
+							<>
+								Open Prove Human on a device to register its passkey on {node}.
+							</>
+						}
+					>
+						{keys === null ? (
+							<SkeletonItem />
+						) : keys.length === 0 ? (
+							<ValueRow
+								icon={
+									<RowIcon tone="green">
+										<FingerprintIcon />
+									</RowIcon>
+								}
+								title={
+									<span className="p-li-muted">
+										No device has proven you're human on {node} yet
+									</span>
+								}
+							/>
+						) : (
+							keys.map((k) => (
+								<ValueRow
+									key={k.id}
+									icon={
+										<RowIcon tone="green">
+											<FingerprintIcon />
+										</RowIcon>
+									}
+									title={k.label}
+									sub={
+										<>
+											Added {new Date(k.createdAt).toLocaleDateString()}
+											{k.lastUsedAt ? ` · Used ${clock(k.lastUsedAt)}` : ""}
+										</>
+									}
+									after={
+										<Btn
+											cls="p-set-action is-danger"
+											aria-label={`Remove passkey ${k.label}`}
+											onClick={() => removeKey(k)}
+										>
+											Remove
+										</Btn>
+									}
+								/>
+							))
+						)}
+					</GroupedList>
+				)}
+				{section === "sessions" && (
+					<GroupedList
+						title="Signed-In Browsers"
+						footer="Browsers can act on your behalf for 12 hours on computers or 7 days on phones and tablets."
+					>
+						{sessions === null ? (
+							<SkeletonItem />
+						) : sessions.length === 0 ? (
+							<ValueRow
+								icon={
+									<RowIcon tone="blue">
+										<GlobeIcon />
+									</RowIcon>
+								}
+								title={<span className="p-li-muted">None</span>}
+							/>
+						) : (
+							sessions.map((x) => (
+								<ValueRow
+									key={x.id}
+									icon={
+										<RowIcon tone="blue">
+											<GlobeIcon />
+										</RowIcon>
+									}
+									title={`${x.device}${x.id === h?.session?.id ? " (This Browser)" : ""}`}
+									sub={`${x.node} · Until ${new Date(
+										x.expiresAt,
+									).toLocaleString([], {
+										dateStyle: "medium",
+										timeStyle: "short",
+									})}`}
+									after={
+										<Btn
+											cls="p-set-action is-danger"
+											aria-label={`Sign out ${x.device} on ${x.node}`}
+											onClick={() => signOut(x)}
+										>
+											Sign Out
+										</Btn>
+									}
+								/>
+							))
+						)}
+					</GroupedList>
+				)}
+				{section === "machines" && machines.length > 0 && (
+					<GroupedList
+						title="Machines"
+						footer="Every machine on your Tailscale account that runs Pulsar joins on its own."
+					>
+						{machines.map((n) => {
+							const word = linkWord(n!.link);
+							return (
+								<ValueRow
+									key={n!.id}
+									icon={
+										<RowIcon tone={word ? "gray" : "blue"}>
+											<MonitorIcon />
+										</RowIcon>
+									}
+									title={n!.label}
+									after={
+										n!.link === "local" ? "This Machine" : (word ?? "Connected")
+									}
+								/>
+							);
+						})}
+					</GroupedList>
+				)}
+				{Body && (
+					<GroupedList title={selected?.title}>
+						<Body />
+					</GroupedList>
+				)}
+				{Comp && (
+					<Suspense fallback={<SkeletonItem />}>
+						<div className="p-3">
+							<Comp mobile />
+						</div>
+					</Suspense>
+				)}
+				{!selected && <p className="p-4">This setting is unavailable.</p>}
+			</PageShell>
+		);
+	}
 	return (
 		<TabShell title="Settings" className="p-settings" testId="settings">
 			<GroupedList label="Prove Human">
@@ -108,7 +331,7 @@ function SettingsPageImpl() {
 			<GroupedList
 				title="Appearance"
 				role="radiogroup"
-				footer={`System follows your ${isMaterial ? "phone" : "iPhone"}'s light or dark setting. Saved on this device.`}
+				footer={`System follows your ${isMaterial ? "phone" : "iPhone"}’s appearance.`}
 			>
 				{APPEARANCES.map(([value, label]) => {
 					const on = appearance.value === value;
@@ -132,7 +355,7 @@ function SettingsPageImpl() {
 
 			<GroupedList
 				title="Subagents"
-				footer="Lists normally show running subagents. Turn this on to include idle subagents and those that finished in the last day."
+				footer="Show idle subagents and those that finished in the last day on this device."
 			>
 				<ToggleRow
 					icon={
@@ -147,186 +370,17 @@ function SettingsPageImpl() {
 				/>
 			</GroupedList>
 
-			{can("push") && (
-				<GroupedList
-					title="Notifications"
-					footer={push ? PUSH_TEXT[push] : undefined}
-				>
-					<ToggleRow
-						icon={
-							<RowIcon tone="red">
-								<BellIcon />
-							</RowIcon>
-						}
-						title="Operator push notifications"
-						checked={push === "on"}
-						disabled={busy || (push !== "on" && push !== "off")}
-						onChange={() => void togglePush()}
-						setting="approval-alerts"
+			<GroupedList label="More settings">
+				{pages.map((x) => (
+					<LinkRow
+						key={x.id}
+						title={x.title}
+						label={x.title}
+						after={x.summary}
+						onClick={() => navigate({ view: "settings", section: x.id })}
 					/>
-					{push === "on" && <OperatorSettings />}
-				</GroupedList>
-			)}
-
-			{can("approvals") && (
-				<GroupedList
-					title="Proven Devices"
-					footer={
-						<>
-							Each device that proved you're human on {node} has a passkey here
-							(Face ID or Touch ID). To add one, open Prove Human on that
-							device.
-						</>
-					}
-				>
-					{keys === null ? (
-						<SkeletonItem />
-					) : keys.length === 0 ? (
-						<ValueRow
-							icon={
-								<RowIcon tone="green">
-									<FingerprintIcon />
-								</RowIcon>
-							}
-							title={
-								<span className="p-li-muted">
-									No device has proven you're human on {node} yet
-								</span>
-							}
-						/>
-					) : (
-						keys.map((k) => (
-							<ValueRow
-								key={k.id}
-								icon={
-									<RowIcon tone="green">
-										<FingerprintIcon />
-									</RowIcon>
-								}
-								title={k.label}
-								sub={
-									<>
-										Added {new Date(k.createdAt).toLocaleDateString()}
-										{k.lastUsedAt ? ` · Used ${clock(k.lastUsedAt)}` : ""}
-									</>
-								}
-								after={
-									<Btn
-										cls="p-set-action is-danger"
-										aria-label={`Remove passkey ${k.label}`}
-										onClick={() => removeKey(k)}
-									>
-										Remove
-									</Btn>
-								}
-							/>
-						))
-					)}
-				</GroupedList>
-			)}
-
-			<GroupedList
-				title="Signed-In Browsers"
-				footer="Browsers that proved you're human can send as you, answer prompts, stop agents and remove devices: for 12 hours on a computer, 7 days on a phone or tablet."
-			>
-				{sessions === null ? (
-					<SkeletonItem />
-				) : sessions.length === 0 ? (
-					<ValueRow
-						icon={
-							<RowIcon tone="blue">
-								<GlobeIcon />
-							</RowIcon>
-						}
-						title={<span className="p-li-muted">None</span>}
-					/>
-				) : (
-					sessions.map((x) => (
-						<ValueRow
-							key={x.id}
-							icon={
-								<RowIcon tone="blue">
-									<GlobeIcon />
-								</RowIcon>
-							}
-							title={`${x.device}${x.id === h?.session?.id ? " (This Browser)" : ""}`}
-							sub={`${x.node} · Until ${new Date(x.expiresAt).toLocaleString(
-								[],
-								{
-									dateStyle: "medium",
-									timeStyle: "short",
-								},
-							)}`}
-							after={
-								<Btn
-									cls="p-set-action is-danger"
-									aria-label={`Sign out ${x.device} on ${x.node}`}
-									onClick={() => signOut(x)}
-								>
-									Sign Out
-								</Btn>
-							}
-						/>
-					))
-				)}
+				))}
 			</GroupedList>
-
-			{machines.length > 0 && (
-				<GroupedList
-					title="Machines"
-					footer="Every machine on your Tailscale account that runs Pulsar joins on its own."
-				>
-					{machines.map((n) => {
-						const word = linkWord(n!.link);
-						return (
-							<ValueRow
-								key={n!.id}
-								icon={
-									<RowIcon tone={word ? "gray" : "blue"}>
-										<MonitorIcon />
-									</RowIcon>
-								}
-								title={n!.label}
-								after={
-									n!.link === "local" ? "This Machine" : (word ?? "Connected")
-								}
-							/>
-						);
-					})}
-				</GroupedList>
-			)}
-
-			{shownSettingsSections(true).map((x) => {
-				const Body = x.phone!;
-				return (
-					<GroupedList key={x.id} title={x.title}>
-						<Body />
-					</GroupedList>
-				);
-			})}
-
-			{(
-				[
-					["Voice", "Loading voice settings…", VoiceSettingsPhone],
-					["Agent Control", "Loading control settings…", ControlSettings],
-					["Integrations & AI", "Loading integrations…", IntegrationsSection],
-				] as const
-			).map(([title, fallback, Comp]) => (
-				<GroupedList key={title} title={title}>
-					<Suspense
-						fallback={
-							<ValueRow
-								title={<span className="p-li-muted">{fallback}</span>}
-							/>
-						}
-					>
-						<div className="p-3">
-							<Comp mobile />
-						</div>
-					</Suspense>
-				</GroupedList>
-			))}
-
 			{h && (
 				<GroupedList title="About">
 					<ValueRow

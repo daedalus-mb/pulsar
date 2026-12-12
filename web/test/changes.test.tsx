@@ -134,7 +134,7 @@ describe("changes view", () => {
 		expect(splitPath("a/b/c.ts")).toEqual({ dir: "a/b/", name: "c.ts" });
 		expect(
 			unavailableText({ reason: "unsupported" } as ChangesSummary),
-		).toContain("older pulsar");
+		).toContain("Update Pulsar");
 
 		const { sub, covered } = deriveSubscription([
 			{ key: keys.changes("a1", "worktree"), seq: 1 },

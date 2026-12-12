@@ -105,8 +105,10 @@ test.describe("HITL cards & command guardrails", () => {
 		if (phone) skipWithoutWebAuthn(browserName);
 		await page.setViewportSize(phone ? VIEWPORTS.mini : VIEWPORTS.laptop);
 		await setupPlatformPasskey(page, request, context);
-		if (phone) await page.goto(`${localhostBase()}/#/settings`);
-		else {
+		if (phone) {
+			await page.goto(`${localhostBase()}/#/settings`);
+			await page.getByRole("button", { name: "Integrations & AI" }).click();
+		} else {
 			await page.getByRole("button", { name: "Settings", exact: true }).click();
 			await page
 				.getByRole("navigation", { name: "Settings sections" })

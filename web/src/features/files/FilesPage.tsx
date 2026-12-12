@@ -134,8 +134,8 @@ const UNAVAILABLE: Record<string, string> = {
 	workspace_missing: "The workspace folder is no longer on this machine.",
 	no_cwd: "This agent has no folder.",
 	refused: "Files in .git aren't shown.",
-	unsupported: "That machine runs an older Pulsar. Update it to browse files.",
-	unavailable: "Couldn't read this folder. Try again.",
+	unsupported: "Update Pulsar on that machine to browse files.",
+	unavailable: "Try opening this folder again.",
 };
 
 export const unavailableText = (reason: string | undefined) =>
@@ -417,7 +417,7 @@ export function FileBody({
 			/>
 		);
 	if (content.kind === "binary")
-		return <Msg text={`Binary file (${size}). Not shown.`} />;
+		return <Msg text={`Cannot show binary file (${size}).`} />;
 	if (content.kind === "sensitive" && secret) return secret(onReveal);
 	if (content.kind === "sensitive")
 		return (
@@ -429,7 +429,7 @@ export function FileBody({
 					<strong className="text-[var(--ds-text)]">
 						This file may hold secrets
 					</strong>{" "}
-					(keys, tokens or passwords). Showing it puts them on this screen.
+					such as keys, tokens or passwords that will appear on screen.
 				</p>
 				<Btn cls="ds-btn ds-focus-ring" onClick={onReveal}>
 					Show

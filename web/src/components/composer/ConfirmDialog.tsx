@@ -113,7 +113,7 @@ export function DeepLinkBanner({
 
 export function reconfirmText(r: SendResult) {
 	if (r.reconfirm === "stale_token")
-		return `The confirmation expired. Check the recipients again: ${plural(r.total, "agent")}.`;
+		return `Check the recipients again to renew confirmation for ${plural(r.total, "agent")}.`;
 	if (r.reconfirm === "confirm")
 		return `The daemon wants a confirmation for ${plural(r.total, "agent")}.`;
 	return `The recipients changed by more than 5% since you checked: now ${plural(r.total, "agent")}.`;

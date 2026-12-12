@@ -29,6 +29,7 @@ setupIonicReact({
 	hardwareBackButton: false,
 });
 defineRippleEffect();
+void import("./haptics.ts").then((m) => m.enableHaptics()).catch(() => {});
 document.documentElement.dataset.platform = "phone";
 seatHome();
 document.documentElement.classList.add(mode === "md" ? "k-material" : "k-ios");

@@ -438,8 +438,8 @@ function ComposerTopImpl(p: ComposerSlotProps) {
 					))}
 					{p.viaParent && files.length > 0 && (
 						<small className="basis-full text-[var(--ds-text-3)]">
-							The parent forwards file paths. The child must open each file and
-							may ask you to approve access.
+							The child must open each forwarded path and may need your
+							approval.
 						</small>
 					)}
 					{!p.viaParent &&

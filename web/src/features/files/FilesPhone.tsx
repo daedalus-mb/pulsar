@@ -109,8 +109,8 @@ function FolderList({ agentId, path }: { agentId: string; path: string }) {
 const SecretGate = (onReveal: () => void) => (
 	<Block strong inset className="fv-secret" role="status">
 		<p>
-			<strong>This file may hold secrets</strong> (keys, tokens or passwords).
-			Showing it puts them on this screen.
+			<strong>This file may hold secrets</strong> such as keys, tokens or
+			passwords that will appear on screen.
 		</p>
 		<Button tonal rounded inline className="p-tonal fv-kbtn" onClick={onReveal}>
 			Show

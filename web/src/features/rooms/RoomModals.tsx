@@ -176,8 +176,7 @@ export function RoomModalBody({
 			{mode === "committee" && (
 				<>
 					<p className="ds-muted m-0">
-						Convene a read-only debate across contrasting harnesses. Members
-						analyze tradeoffs without editing files.
+						Compare tradeoffs across harnesses without editing files.
 					</p>
 					<label className="ds-field">
 						Debate topic

@@ -332,7 +332,7 @@ function Bar({
 					className="msr-btn msr-retry"
 					onClick={() => setJumpRetry((r) => r + 1)}
 				>
-					Couldn't load match. Retry
+					Retry loading match
 				</button>
 			)}
 			{status === "error" && (

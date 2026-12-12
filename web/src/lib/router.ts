@@ -15,7 +15,11 @@ const firstHref = bootDepth === null ? (globalThis.location?.href ?? "") : null;
 
 export const route = signal<Route>(first);
 export const stack = signal<Route[]>(
-	first.view === "home" ? [first] : [HOME, first],
+	first.view === "home"
+		? [first]
+		: first.view === "settings" && first.section
+			? [HOME, { view: "settings" }, first]
+			: [HOME, first],
 );
 export const motion = signal<"push" | "pop" | "none">("none");
 
@@ -152,6 +156,17 @@ export function backBy(n: number) {
 
 export function back(opts: { animated?: boolean } | object = {}) {
 	const how = "animated" in opts && opts.animated === false ? "none" : "pop";
+	if (
+		depth === 0 &&
+		route.peek().view === "settings" &&
+		stack.peek().at(-2)?.view === "settings"
+	) {
+		history.replaceState({ depth: 0 }, "", "#/settings");
+		stack.value = [HOME, { view: "settings" }];
+		motion.value = how;
+		route.value = { view: "settings" };
+		return;
+	}
 	if (depth > 0) {
 		pendingPop = how;
 		const sub = (history.state as { sub?: boolean } | null)?.sub;

@@ -24,7 +24,7 @@ const marked = (page: Page) =>
 		)
 		.catch(() => null);
 
-test("idle app auto-reloads into new build keeping draft, typing shows Reload prompt, unreachable avoids loop", async ({
+test("idle app stages a build without replacing the open document, typing shows Reload prompt, unreachable avoids loop", async ({
 	page,
 	request,
 }) => {
@@ -38,17 +38,28 @@ test("idle app auto-reloads into new build keeping draft, typing shows Reload pr
 	const next = stageBuild();
 	await mark(page);
 	await page.waitForTimeout(4_500);
+	const conversation = page.locator(".ds-scroller > div").last();
+	const before = await conversation.evaluate((el) => {
+		el.scrollTop = el.scrollHeight / 3;
+		return el.scrollTop;
+	});
 	await serve(request, { root: next.root });
 	await mockPost(request, "restart");
-	await expect.poll(() => marked(page), { timeout: 20_000 }).toBe(false);
-	await expect.poll(() => ownBuild(page)).toBe(next.build);
+	await expect(page.getByText("Pulsar updated", { exact: true })).toBeVisible({
+		timeout: 20000,
+	});
+	expect(await marked(page)).toBe(true);
+	expect(await ownBuild(page)).not.toBe(next.build);
+	expect(
+		Math.abs((await conversation.evaluate((el) => el.scrollTop)) - before),
+	).toBeLessThan(3);
 	expect(new URL(page.url()).hash).toBe(route);
 	const input = page.locator(".composer").last().locator(".composer-input");
 	await expect(input).toHaveValue("half a thought, not sent yet");
 	const toast = page.locator("[data-sonner-toast]", {
 		hasText: "Pulsar updated",
 	});
-	await expect(toast).toHaveCount(0);
+	await expect(toast).toBeVisible();
 
 	await input.fill("still typ");
 	const next2 = stageBuild();
@@ -76,12 +87,11 @@ test("idle app auto-reloads into new build keeping draft, typing shows Reload pr
 	await page.waitForTimeout(4_500);
 	await serve(request, { webBuild: "0123456789ab" });
 	await mockPost(request, "restart");
-	await expect.poll(() => marked(page), { timeout: 20_000 }).toBe(false);
 	await expect(toast).toBeVisible({ timeout: 20_000 });
 	await mark(page);
 	await page.waitForTimeout(7_000);
 	expect(await marked(page)).toBe(true);
-	expect(loads).toBe(1);
+	expect(loads).toBe(0);
 });
 
 test("a background app waits for the complete shell before updating", async ({
@@ -136,7 +146,10 @@ test("a background app waits for the complete shell before updating", async ({
 	await page.evaluate(() => {
 		document.body.dataset.ready = "yes";
 	});
-	await expect.poll(() => ownBuild(page), { timeout: 20000 }).toBe(next.build);
+	await expect(page.getByText("Pulsar updated", { exact: true })).toBeVisible({
+		timeout: 20000,
+	});
+	expect(await marked(page)).toBe(true);
 	await expect(page.locator(".composer-input").last()).toBeVisible();
 	await page.goto("about:blank");
 });

@@ -92,6 +92,9 @@ test("slots, settings sections, custom pages, and Cmd-K command providers work",
 	).toBeVisible();
 	if (phone) {
 		await page.evaluate(() => (location.hash = "#/settings"));
+		await page
+			.getByRole("button", { name: "E2E section", exact: true })
+			.click();
 		await expect(
 			page.getByRole("region", { name: "E2E section" }),
 		).toContainText("SECTION-PHONE");

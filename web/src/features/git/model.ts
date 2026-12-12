@@ -28,7 +28,7 @@ export function blocked(s: GitStatus | undefined): string | null {
 					? "Git couldn't read the worktree."
 					: "The agent's folder is not a git repo.";
 	if (s.operation)
-		return `A ${s.operation} is in progress. Finish it in the terminal first.`;
+		return `Finish the current ${s.operation} in the terminal first.`;
 	if (s.conflicted) return "Resolve the merge conflicts first.";
 	return null;
 }
@@ -36,8 +36,7 @@ export function blocked(s: GitStatus | undefined): string | null {
 export function commitReason(s: GitStatus | undefined): string | null {
 	const b = blocked(s);
 	if (b) return b;
-	if (s!.dirty === 0)
-		return "Worktree is clean. Make changes before committing.";
+	if (s!.dirty === 0) return "Make changes before committing.";
 	return null;
 }
 
@@ -54,9 +53,9 @@ export function pushReason(s: GitStatus | undefined): string | null {
 	if (!g.branch) return "Detached HEAD: check out a branch before pushing.";
 	if (!g.remote) return "This repo has no remote to push to.";
 	if (g.upstream && g.ahead > 0 && g.behind > 0)
-		return "Branch has diverged from upstream. Rebase or merge first.";
+		return "Rebase or merge the diverged branch first.";
 	if (g.upstream && g.behind > 0)
-		return "Branch is behind upstream. Pull or rebase before pushing.";
+		return "Pull or rebase the outdated branch before pushing.";
 	if (!needsPush(g)) return "Nothing to push.";
 	return null;
 }
@@ -75,7 +74,7 @@ export function prBaseReason(
 	if (g.gh === "logged_out")
 		return `gh isn't logged in on ${on}. Run gh auth login there.`;
 	if (g.onDefault)
-		return "You're on the default branch. Commit on a new branch first.";
+		return "Commit on a new branch instead of the default branch.";
 	if (!g.defaultBranch) return "No default branch to open a PR against.";
 	return null;
 }
@@ -129,7 +128,7 @@ export function quickAction(
 	return {
 		label: "Commit",
 		steps: [],
-		disabled: "Worktree is clean. Make changes before committing.",
+		disabled: "Make changes before committing.",
 	};
 }
 

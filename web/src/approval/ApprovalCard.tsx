@@ -68,8 +68,8 @@ function PermissionCard({ item, mobile, autofocus, inline }: CardProps) {
 		</p>
 	);
 	const expiredMsg =
-		"This request expired. The agent's own prompt decides now.";
-	const readOnlyMsg = `Read only: this Pulsar can't approve from the app yet. Answer on ${a.machine}'s screen.`;
+		"This request expired in Pulsar and now depends on the agent's prompt.";
+	const readOnlyMsg = `Answer on ${a.machine}'s screen because this app only supports viewing the request.`;
 	const feedback = (
 		<PromptFeedback
 			sup={sup}

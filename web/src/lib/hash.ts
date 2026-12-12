@@ -14,7 +14,7 @@ export type Route =
 			mode?: "base" | "worktree";
 			cursor?: string;
 	  }
-	| { view: "settings" }
+	| { view: "settings"; section?: string }
 	| {
 			view: "page";
 			name: string;
@@ -101,7 +101,7 @@ export function parseHash(hash: string): Route {
 				: { view: "home" };
 		}
 		case "settings":
-			return { view: "settings" };
+			return arg ? { view: "settings", section: arg } : { view: "settings" };
 		case "ask":
 			return { view: "home" };
 		default: {
@@ -149,7 +149,7 @@ export function hrefFor(r: Route): string {
 			return `#/changes/${e(r.id)}${query ? `?${query}` : ""}`;
 		}
 		case "settings":
-			return "#/settings";
+			return r.section ? `#/settings/${e(r.section)}` : "#/settings";
 		case "page": {
 			const qs = new URLSearchParams(r.params ?? {}).toString();
 			return `#/${e(r.name)}${r.arg ? `/${e(r.arg)}` : ""}${qs ? `?${qs}` : ""}`;

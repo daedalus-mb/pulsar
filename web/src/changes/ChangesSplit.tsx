@@ -36,7 +36,7 @@ function ResizerImpl() {
 			role="separator"
 			className="cv-resizer"
 			aria-label="Resize changes panel"
-			title="Drag to resize. Double-click to reset."
+			title="Drag to resize or double-click to reset."
 			{...handlers}
 		/>
 	);

@@ -270,14 +270,14 @@ export function HostedAction({
 				{error && <HostedNote tone="issue">{error}</HostedNote>}
 				{receipt?.state === "not-found" && (
 					<HostedNote>
-						No receipt exists on the original machine. You can submit again from
-						that machine when it is connected.
+						You can resubmit from the original machine because it has no
+						receipt.
 					</HostedNote>
 				)}
 				{receipt?.state === "unknown" && (
 					<HostedNote tone="issue">
-						The provider may have accepted this request. Check the provider
-						before starting another task.
+						Check whether the provider accepted this request before starting
+						another run.
 					</HostedNote>
 				)}
 				{receipt?.state === "accepted" && (
@@ -295,7 +295,7 @@ export function HostedAction({
 				{receipt?.state === "rejected" && (
 					<p role="status">
 						{id && receipt.status === 409
-							? "The provider cannot start another run for this task right now. Your prompt is still here."
+							? "Your prompt is saved until the provider can start another run."
 							: `The provider rejected this request (HTTP ${receipt.status}).`}
 					</p>
 				)}

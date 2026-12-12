@@ -27,7 +27,7 @@ function SideResizerImpl() {
 			role="separator"
 			className="d-side-resizer"
 			aria-label="Resize sidebar"
-			title="Drag to resize. Double-click to reset."
+			title="Drag to resize or double-click to reset."
 			{...handlers}
 		/>
 	);

@@ -16,7 +16,7 @@ function ToasterHost({ mobile }: { mobile: boolean }) {
 			swipeDirections={mobile ? ["top", "left", "right"] : undefined}
 			theme="light"
 			mobileOffset={{
-				top: "calc(var(--sat, 0px) + 10px)",
+				top: "max(12px, calc(var(--sat, 0px) + 6px))",
 				left: 16,
 				right: 16,
 			}}

@@ -326,7 +326,7 @@ function ScopeViewImpl({ id, mobile }: { id: string; mobile: boolean }) {
 	if (!n) {
 		return (
 			<div className="scope p-8">
-				<p>This group isn't loaded. Open it from the tree.</p>
+				<p>Open this group from the tree to load it.</p>
 				<Btn cls="btn" onClick={back}>
 					Back
 				</Btn>

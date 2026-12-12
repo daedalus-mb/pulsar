@@ -814,9 +814,9 @@ export function ReasoningRow({
 	) {
 		const note =
 			harness === "claude"
-				? "Claude Code didn't save this thinking. Turn on showThinkingSummaries in Claude Code's settings to see it in Pulsar."
+				? "Enable showThinkingSummaries in Claude Code to save future summaries."
 				: harness === "codex"
-					? "Codex did not save a reasoning summary for this step. Summary availability depends on the model and its settings."
+					? "Codex did not save a summary for this step with the current model and settings."
 					: "The agent did not provide a readable summary for this step.";
 		return (
 			<div className="ev thinking ds-reason is-hidden">

@@ -87,7 +87,7 @@ test("hosted tasks support pagination, details, passkey recovery, and phone offl
 		fixture.failRefresh(true);
 		await page.getByRole("button", { name: "Refresh", exact: true }).click();
 		await expect(
-			page.getByText("Could not refresh hosted agents."),
+			page.getByText("Showing saved tasks with actions paused"),
 		).toBeVisible();
 		fixture.failRefresh(false);
 		await page.getByRole("button", { name: "Refresh", exact: true }).click();

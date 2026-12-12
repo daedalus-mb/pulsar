@@ -41,7 +41,7 @@ export class NeedsProof extends Error {
 export class RemoteNeedsProof extends Error {
 	constructor() {
 		super(
-			"This prompt is on another machine. Open Pulsar on that machine and prove you're human there, then approve it.",
+			"Prove you're human in Pulsar on the other machine to approve this prompt.",
 		);
 	}
 }

@@ -303,9 +303,7 @@ export function ModelSheet({
 					The provider did not report which model used these tokens.
 				</p>
 			) : local ? (
-				<p className="ds-muted">
-					Local · $0. A model on your own hardware costs nothing.
-				</p>
+				<p className="ds-muted">Local models cost $0.</p>
 			) : (
 				<PriceForm model={model} current={price} harness={harness} />
 			)}
@@ -334,8 +332,8 @@ export function PricesSheet({
 	return (
 		<Frame title="Model prices" onClose={onClose}>
 			<p className="ds-muted">
-				Used for every machine's tokens. A price also covers its model's dated
-				and numbered versions.
+				The price applies across machines and includes dated and numbered model
+				versions.
 			</p>
 			{unpriced.length > 0 && (
 				<p className="ds-muted">No price yet: {unpriced.join(", ")}</p>

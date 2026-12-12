@@ -124,8 +124,8 @@ export function ReviewLines({
 				if (recipient && childRoute.unavailable) {
 					setError(
 						childRoute.parent || childRoute.parentError
-							? "The parent session is unavailable. Choose another chat."
-							: "Checking the parent session. Try again in a moment.",
+							? "Choose another chat because the parent session is unavailable."
+							: "Try again after Pulsar checks the parent session.",
 					);
 					return;
 				}
@@ -275,7 +275,7 @@ export function ReviewLines({
 							onHandoff(quote);
 							onClose();
 						} catch {
-							setError("Could not keep the selected quote. Try again.");
+							setError("Select the quote again to retry.");
 						}
 					}}
 				>

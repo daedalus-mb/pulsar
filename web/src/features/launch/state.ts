@@ -230,11 +230,11 @@ export function useLaunchAttempt(key: string) {
 export function launchError(e: unknown, machine: string): string {
 	if (e instanceof ApiError) {
 		if (e.kind === "offline")
-			return "The connection was lost. Check the request status when you reconnect.";
+			return "Check the request status when you reconnect.";
 		if (e.code === "unsupported" || e.status === 404 || e.status === 501)
 			return e.code === "not_found"
 				? e.message
-				: `Pulsar on ${machine} can't start agents. Update it there.`;
+				: `Update Pulsar on ${machine} to start agents.`;
 		if (e.code === "unreachable")
 			return `${machine} can't be reached right now.`;
 		return e.message;

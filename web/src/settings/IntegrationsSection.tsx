@@ -207,8 +207,8 @@ export function IntegrationsSection({ mobile = false }: { mobile?: boolean }) {
 				<div>
 					<div className="d-set-label">Issue Trackers &amp; Forges</div>
 					<p className="d-set-help m-0">
-						Stored on this host only (~/.local/state/pulsar/forges.json). Never
-						written into project repos.
+						Keys stay on this host in ~/.local/state/pulsar/forges.json outside
+						project repositories.
 					</p>
 				</div>
 				<div className="flex flex-wrap gap-2">

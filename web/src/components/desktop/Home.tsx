@@ -281,8 +281,7 @@ function HomeImpl() {
 								<div>
 									<p className="d-card-title">All clear</p>
 									<p className="d-card-sub">
-										No agent is waiting on you. Approvals and questions show up
-										here.
+										No pending approvals or questions.
 									</p>
 								</div>
 							</div>

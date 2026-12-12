@@ -28,7 +28,7 @@ export function useSettings() {
 			queryClient.setQueryData(limitsKey, r);
 			return true;
 		} catch {
-			setError("Could not save. Try again.");
+			setError("Try saving again.");
 			return false;
 		}
 	};

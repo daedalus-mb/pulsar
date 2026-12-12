@@ -62,6 +62,7 @@ const shellModules = new Set([
 	"data",
 	"saved",
 	"outbox",
+	"haptics",
 	"toast",
 	"desktopKeys",
 	"ios-eager",

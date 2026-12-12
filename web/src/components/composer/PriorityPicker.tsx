@@ -2,9 +2,8 @@ import type { Priority } from "../../api/types.ts";
 
 export const PRIORITY_HINT: Record<Priority, string> = {
 	urgent:
-		"Requests mid-turn delivery where supported. Other sessions queue the message.",
-	normal:
-		"Queues for the next turn. Wakes an idle session if it supports push.",
+		"Send during the current turn if supported, or queue for the next turn.",
+	normal: "Queue for the next turn and wake idle sessions that support push.",
 	fyi: "Waits in the inbox without waking the session.",
 };
 

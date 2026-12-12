@@ -87,9 +87,7 @@ function write(e: Entry) {
 	try {
 		localStorage.setItem(key(e), JSON.stringify(e));
 	} catch {
-		throw new Error(
-			"Cannot save this message on this device. Free browser storage and retry.",
-		);
+		throw new Error("Free browser storage to save this message and retry.");
 	}
 }
 function remove(e: Entry) {
@@ -244,9 +242,7 @@ async function deliver(e: Entry, manual: boolean, verified: boolean) {
 			write({
 				...e,
 				error:
-					err instanceof ApiError
-						? err.message
-						: "Could not send. Retry when ready.",
+					err instanceof ApiError ? err.message : "Retry sending when ready.",
 			});
 		}
 	};

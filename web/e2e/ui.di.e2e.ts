@@ -48,6 +48,10 @@ const screens = (phone: boolean): Screen[] => [
 			else {
 				await ready(p);
 				await p.getByRole("button", { name: "Settings" }).first().click();
+				await p
+					.getByRole("navigation", { name: "Settings sections" })
+					.getByRole("button", { name: "Appearance" })
+					.click();
 			}
 			await p.getByRole("radiogroup", { name: "Appearance" }).waitFor();
 		},
@@ -202,7 +206,7 @@ test("UI geometry, sidebar resize, and Appearance persistence", async ({
 	await page.reload();
 	await page.getByRole("button", { name: "Settings" }).first().click();
 	const insetsList = await page
-		.locator(".d-settings .d-set-card > .d-set-row")
+		.locator(".d-settings .d-set-card > .d-set-row:visible")
 		.evaluateAll((rows) =>
 			rows.map((r) =>
 				Math.round(
@@ -226,6 +230,10 @@ test("UI geometry, sidebar resize, and Appearance persistence", async ({
 	for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
 	expect(await side()).toBe(360);
 	await page.getByRole("button", { name: "Settings" }).first().click();
+	await page
+		.getByRole("navigation", { name: "Settings sections" })
+		.getByRole("button", { name: "Appearance" })
+		.click();
 	await page
 		.getByRole("radiogroup", { name: "Appearance" })
 		.getByRole("radio", { name: "Dark" })

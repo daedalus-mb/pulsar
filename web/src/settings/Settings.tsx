@@ -1,11 +1,4 @@
-import {
-	lazy,
-	type ReactNode,
-	Suspense,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import { lazy, type ReactNode, Suspense, useRef, useState } from "react";
 import { showHelp, showQr } from "../components/chrome.tsx";
 import { Layer } from "../components/desktop/Layer.tsx";
 import { Btn } from "../components/ui/kit.tsx";
@@ -51,7 +44,7 @@ const SECTIONS = [
 ] as const;
 
 const SET_SEC =
-	"pt-6 first:pt-0 [&_h3]:mt-0 [&_h3]:mb-1.5 [&_h3]:text-[14px] [&_h3]:font-[650]";
+	"[&_h3]:mt-0 [&_h3]:mb-1.5 [&_h3]:text-[14px] [&_h3]:font-[650]";
 const SET_EMPTY =
 	"m-0 py-3.5 px-4 border border-dashed border-[var(--d-line-strong)] rounded-xl text-[var(--d-fg-2)] text-[13px]";
 
@@ -123,39 +116,10 @@ function SettingsImpl({ onClose }: { onClose: () => void }) {
 		),
 		...extra.map((x) => [`set-x-${x.id}`, x.title] as const),
 	];
-	const jumping = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const pane = useRef<HTMLDivElement>(null);
 	const jump = (id: string) => {
 		setActive(id);
-		if (jumping.current) clearTimeout(jumping.current);
-		jumping.current = setTimeout(() => {
-			jumping.current = null;
-		}, 1000);
-		document
-			.getElementById(id)
-			?.closest("section")
-			?.scrollIntoView({ block: "start", behavior: "smooth" });
-	};
-	useEffect(
-		() => () => {
-			if (jumping.current) clearTimeout(jumping.current);
-		},
-		[],
-	);
-	const onScroll = (e: React.UIEvent<HTMLDivElement>) => {
-		if (jumping.current) return;
-		const box = e.currentTarget;
-		const top = box.getBoundingClientRect().top;
-		let cur: string = shown[0]![0];
-		for (const [id] of shown) {
-			const el = document.getElementById(id);
-			if (el && el.getBoundingClientRect().top - top < 80) cur = id;
-		}
-		if (
-			box.scrollTop > 0 &&
-			box.scrollTop + box.clientHeight >= box.scrollHeight - 2
-		)
-			cur = shown.at(-1)![0];
-		setActive(cur);
+		pane.current?.scrollTo(0, 0);
 	};
 	return (
 		<Layer
@@ -165,7 +129,7 @@ function SettingsImpl({ onClose }: { onClose: () => void }) {
 			className="d-settings !flex-row !w-[min(860px,calc(100vw-64px))] h-[min(600px,calc(100vh-96px))]"
 		>
 			<nav
-				className="w-[200px] flex-none py-4 px-2 bg-[var(--d-side)] border-r border-[var(--d-line)] flex flex-col gap-px [--d-fg-3:color-mix(in_srgb,var(--ds-text-3)_65%,var(--ds-text-2))] [&_.d-nav-item[aria-current='true']]:bg-[var(--d-active)] [&_.d-nav-item[aria-current='true']]:text-[var(--d-fg)]"
+				className="w-[200px] overflow-y-auto flex-none py-4 px-2 bg-[var(--d-side)] border-r border-[var(--d-line)] flex flex-col gap-px [--d-fg-3:color-mix(in_srgb,var(--ds-text-3)_65%,var(--ds-text-2))] [&_.d-nav-item[aria-current='true']]:bg-[var(--d-active)] [&_.d-nav-item[aria-current='true']]:text-[var(--d-fg)]"
 				aria-label="Settings sections"
 			>
 				<p className="mt-0 mb-2 py-1 px-2.5 text-[15px] font-[650]">Settings</p>
@@ -183,9 +147,13 @@ function SettingsImpl({ onClose }: { onClose: () => void }) {
 			<div className="flex-1 min-w-0 flex flex-col pt-11">
 				<div
 					className="d-set-scroll flex-1 min-h-0 overflow-y-auto pt-[52px] px-8 pb-10"
-					onScroll={onScroll}
+					ref={pane}
 				>
-					<section className={SET_SEC} aria-labelledby="set-general">
+					<section
+						hidden={active !== "set-general"}
+						className={SET_SEC}
+						aria-labelledby="set-general"
+					>
 						<h3 id="set-general">General</h3>
 						<ul className="d-card d-set-card">
 							<SetRow label="Served by">
@@ -235,12 +203,16 @@ function SettingsImpl({ onClose }: { onClose: () => void }) {
 							</SetRow>
 						</ul>
 					</section>
-					<section className={SET_SEC} aria-labelledby="set-appearance">
+					<section
+						hidden={active !== "set-appearance"}
+						className={SET_SEC}
+						aria-labelledby="set-appearance"
+					>
 						<h3 id="set-appearance">Appearance</h3>
 						<ul className="d-card d-set-card">
 							<SetRow
 								label="Theme"
-								help="System follows your computer's light or dark setting. Saved on this device."
+								help="System follows this computer's appearance."
 							>
 								<div
 									className="d-seg"
@@ -262,7 +234,7 @@ function SettingsImpl({ onClose }: { onClose: () => void }) {
 							</SetRow>
 							<SetRow
 								label="Show idle and finished subagents"
-								help="Lists normally show running subagents. Turn this on to include idle subagents and those that finished in the last day. Saved on this device."
+								help="Show idle subagents and those that finished in the last day on this device."
 							>
 								<input
 									type="checkbox"
@@ -277,7 +249,11 @@ function SettingsImpl({ onClose }: { onClose: () => void }) {
 							</SetRow>
 						</ul>
 					</section>
-					<section className={SET_SEC} aria-labelledby="set-shortcuts">
+					<section
+						hidden={active !== "set-shortcuts"}
+						className={SET_SEC}
+						aria-labelledby="set-shortcuts"
+					>
 						<h3 id="set-shortcuts">Shortcuts</h3>
 						<ul className="d-card d-set-card">
 							<SetRow
@@ -311,7 +287,11 @@ function SettingsImpl({ onClose }: { onClose: () => void }) {
 						</ul>
 					</section>
 					{can("push") && (
-						<section className={SET_SEC} aria-labelledby="set-push">
+						<section
+							hidden={active !== "set-push"}
+							className={SET_SEC}
+							aria-labelledby="set-push"
+						>
 							<h3 id="set-push">Notifications</h3>
 							<ul className="d-card d-set-card">
 								<SetRow
@@ -334,13 +314,14 @@ function SettingsImpl({ onClose }: { onClose: () => void }) {
 						</section>
 					)}
 					{can("approvals") && (
-						<section className={SET_SEC} aria-labelledby="set-keys">
+						<section
+							hidden={active !== "set-keys"}
+							className={SET_SEC}
+							aria-labelledby="set-keys"
+						>
 							<h3 id="set-keys">Proven devices</h3>
 							<p className="d-set-desc">
-								Each device that proved you're human on {node} has a passkey
-								here (Face ID or Touch ID). To add one, open Prove Human on that
-								device: a phone needs nothing else, a computer needs your
-								approval from a proven device.
+								Use a proven device to approve a new computer on {node}.
 							</p>
 							<ListState
 								items={keys}
@@ -376,12 +357,15 @@ function SettingsImpl({ onClose }: { onClose: () => void }) {
 							/>
 						</section>
 					)}
-					<section className={SET_SEC} aria-labelledby="set-sessions">
+					<section
+						hidden={active !== "set-sessions"}
+						className={SET_SEC}
+						aria-labelledby="set-sessions"
+					>
 						<h3 id="set-sessions">Signed-in browsers</h3>
 						<p className="d-set-desc">
-							Browsers that proved you're human can send as you, answer prompts,
-							stop agents and remove devices: 12 hours on a computer running
-							Pulsar, 7 days on a phone or tablet.
+							Browsers can act on your behalf for 12 hours on computers or 7
+							days on phones and tablets.
 						</p>
 						<ListState
 							items={sessions}
@@ -420,11 +404,14 @@ function SettingsImpl({ onClose }: { onClose: () => void }) {
 							}
 						/>
 					</section>
-					<section className={SET_SEC} aria-labelledby="set-machines">
+					<section
+						hidden={active !== "set-machines"}
+						className={SET_SEC}
+						aria-labelledby="set-machines"
+					>
 						<h3 id="set-machines">Machines</h3>
 						<p className="d-set-desc">
-							Every machine on your Tailscale account that runs Pulsar joins the
-							pool on its own. No codes, no pairing.
+							Machines on your Tailscale account join automatically.
 						</p>
 						<ul className="d-card d-set-card">
 							<SetRow label="In the pool">
@@ -455,27 +442,35 @@ function SettingsImpl({ onClose }: { onClose: () => void }) {
 							["control", "Agent control", ControlSettings],
 							["integrations", "Integrations & AI", IntegrationsSection],
 						] as const
-					).map(([id, title, Comp]) => (
-						<section key={id} className={SET_SEC} aria-labelledby={`set-${id}`}>
-							<h3 id={`set-${id}`}>{title}</h3>
-							<Suspense fallback={<p className="d-set-desc">Loading…</p>}>
-								<Comp />
-							</Suspense>
-						</section>
-					))}
-					{extra.map((x) => {
-						const Body = x.desktop!;
-						return (
+					)
+						.filter(([id]) => active === `set-${id}`)
+						.map(([id, title, Comp]) => (
 							<section
-								key={x.id}
+								key={id}
 								className={SET_SEC}
-								aria-labelledby={`set-x-${x.id}`}
+								aria-labelledby={`set-${id}`}
 							>
-								<h3 id={`set-x-${x.id}`}>{x.title}</h3>
-								<Body close={onClose} />
+								<h3 id={`set-${id}`}>{title}</h3>
+								<Suspense fallback={<p className="d-set-desc">Loading…</p>}>
+									<Comp />
+								</Suspense>
 							</section>
-						);
-					})}
+						))}
+					{extra
+						.filter((x) => active === `set-x-${x.id}`)
+						.map((x) => {
+							const Body = x.desktop!;
+							return (
+								<section
+									key={x.id}
+									className={SET_SEC}
+									aria-labelledby={`set-x-${x.id}`}
+								>
+									<h3 id={`set-x-${x.id}`}>{x.title}</h3>
+									<Body close={onClose} />
+								</section>
+							);
+						})}
 				</div>
 			</div>
 		</Layer>

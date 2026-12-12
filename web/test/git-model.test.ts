@@ -83,14 +83,16 @@ describe("git model", () => {
 		});
 		expect(q({ pr: { ...PR, state: "merged" } }).label).toBe("Create PR");
 
-		expect(q({ behind: 2 }).disabled).toContain("behind upstream");
+		expect(q({ behind: 2 }).disabled).toContain("outdated branch");
 		expect(q({ behind: 2, ahead: 1 }).disabled).toContain("diverged");
-		expect(q({ github: false }).disabled).toContain("Worktree is clean");
+		expect(q({ github: false }).disabled).toContain(
+			"Make changes before committing",
+		);
 		expect(q({ branch: null, github: false }).disabled).toContain(
 			"Detached HEAD",
 		);
 		expect(q({ operation: "rebase", dirty: 3 }).disabled).toContain(
-			"rebase is in progress",
+			"current rebase",
 		);
 		expect(q({ conflicted: 1, dirty: 1 }).disabled).toContain(
 			"merge conflicts",
@@ -103,7 +105,7 @@ describe("git model", () => {
 	});
 
 	test("commitReason, pushReason, prReason, blocked, and drafts", () => {
-		expect(commitReason(st({}))).toContain("Worktree is clean");
+		expect(commitReason(st({}))).toContain("Make changes before committing");
 		expect(commitReason(st({ dirty: 1 }))).toBeNull();
 		expect(pushReason(st({}))).toBe("Nothing to push.");
 		expect(pushReason(st({ remote: null, ahead: 1 }))).toContain("no remote");

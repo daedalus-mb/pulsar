@@ -264,6 +264,10 @@ test("Needs-you badge, finished toggle, and parent/direct messaging", async ({
 	).not.toMatch(/rgba\(0, 0, 0, 0\)/);
 	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	await page
+		.getByRole("navigation", { name: "Settings sections" })
+		.getByRole("button", { name: "Appearance" })
+		.click();
+	await page
 		.getByRole("dialog", { name: "Settings" })
 		.getByRole("switch", { name: "Show idle and finished subagents" })
 		.click();

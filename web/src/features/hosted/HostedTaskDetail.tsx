@@ -72,8 +72,8 @@ export function HostedTaskDetail({
 	);
 	const unavailable =
 		detail?.state === "unavailable" && detail.reason === "source-unreachable"
-			? "This machine is no longer available. Choose another connection or try again."
-			: "Could not load provider details. The task information above is still available.";
+			? "Choose a connected machine or retry this one."
+			: "Only the task information above is available.";
 
 	function load() {
 		setRequested(machine);
@@ -116,8 +116,7 @@ export function HostedTaskDetail({
 			)}
 			{sourceLost && (
 				<HostedNote tone="issue">
-					The selected source is no longer current. Choose a connected machine
-					to load details.
+					Choose a connected machine to load current details.
 				</HostedNote>
 			)}
 			{shown && (query.isError || detail?.state === "unavailable") && (

@@ -365,8 +365,8 @@ export function HostedView() {
 			{query.isError && (
 				<HostedNote tone="issue">
 					{report
-						? "Could not refresh hosted agents. Showing the last results. Task actions are paused until a refresh succeeds."
-						: "Could not load hosted agents. Use Refresh to try again."}
+						? "Showing saved tasks with actions paused until the next successful refresh."
+						: "Refresh to load hosted agents again."}
 				</HostedNote>
 			)}
 			{report &&
@@ -474,9 +474,7 @@ export function HostedView() {
 													: `Load older tasks from ${machine.name}`}
 											</Btn>
 											{pageError === key && (
-												<p role="status">
-													Could not load older tasks. Try again.
-												</p>
+												<p role="status">Try loading older tasks again.</p>
 											)}
 										</div>
 									);

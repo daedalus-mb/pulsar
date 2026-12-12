@@ -177,7 +177,7 @@ function SendView(p: BodyProps & { tool: PulsarTool }) {
 			)}
 			{out?.timedOut && (
 				<p className="ds-tool-note">
-					No reply in time. A later reply reaches the agent as a normal message.
+					Late replies reach the agent as regular messages.
 				</p>
 			)}
 			{out?.terminal && (

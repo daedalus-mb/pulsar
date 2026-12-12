@@ -71,7 +71,7 @@ export function TranscriptMissingNotice({
 				data-transcript-missing={missing}
 			>
 				{subject === "agent"
-					? "No transcript for this agent. You can still message it; replies show here."
+					? "You can still message this agent and see replies here without a transcript."
 					: "No transcript for this subagent."}
 			</div>
 		);

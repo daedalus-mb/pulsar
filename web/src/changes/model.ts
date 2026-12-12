@@ -38,7 +38,7 @@ export function unavailableText(s: ChangesSummary): string {
 		case "git_failed":
 			return "Couldn't run git in this agent's folder.";
 		case "unsupported":
-			return "This agent's machine runs an older pulsar. Update it to see changes.";
+			return "Update Pulsar on the agent's machine to see changes.";
 		case "no_base":
 			return "No default branch (main or master) to compare with.";
 		default:
