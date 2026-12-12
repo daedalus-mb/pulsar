@@ -1,6 +1,7 @@
 import { access, readdir } from "node:fs/promises";
 import { isAbsolute, join, resolve, sep } from "node:path";
 import { lazyCrypto } from "../lazy.ts";
+import { pidAlive } from "../processes.ts";
 import { type Action, cliUndo, skillFor } from "../setup/actions.ts";
 import {
 	exists,
@@ -36,11 +37,18 @@ import {
 import { codexStatuses } from "./codex-status.ts";
 import { replyTerminal, terminalPermission } from "./codex-terminal.ts";
 import { codexThreadHistory } from "./codex-thread-history.ts";
+import { codexHost, lastCodexHostPid } from "./codex-threads.ts";
 import { parseCodex } from "./codex-transcript.ts";
 import { CodexWatch } from "./codex-watch.ts";
 import { listCodexSubagents } from "./more-subagents.ts";
 import { StatCache, TtlMissCache } from "./shared.ts";
-import type { HarnessDriver, ServerPrompt } from "./types.ts";
+import { standaloneSessions } from "./standalone.ts";
+import type {
+	HarnessDriver,
+	LiveStatus,
+	Scanned,
+	ServerPrompt,
+} from "./types.ts";
 
 const codexFiles = new BoundedMap<string, string>(500);
 const codexMisses = new TtlMissCache<string, number>(60_000, 1000);
@@ -215,6 +223,27 @@ function indexedRollout(id: string): string | null {
 	} catch {
 		return null;
 	}
+}
+
+const hostStatus = new BoundedMap<string, { status: string; since: number }>(
+	500,
+);
+
+/** When the app-server's status began: the rollout's time when it agrees. */
+function hostSince(
+	threadId: string,
+	status: "busy" | "idle",
+	rollout: LiveStatus | undefined,
+): number {
+	if (rollout?.status === status) {
+		hostStatus.set(threadId, { status, since: rollout.since });
+		return rollout.since;
+	}
+	const seen = hostStatus.get(threadId);
+	if (seen?.status === status) return seen.since;
+	const since = Date.now();
+	hostStatus.set(threadId, { status, since });
+	return since;
 }
 
 export const codex: HarnessDriver = {
@@ -396,8 +425,17 @@ export const codex: HarnessDriver = {
 		intervalMs: 2000,
 		async pending(agents) {
 			const live = agents.filter((a) => a.sessionId && a.status !== "gone");
+			// Subscribe only while a turn runs or a request waits. An idle
+			// subscription would keep the thread loaded after its TUI quits,
+			// and a loaded thread is how liveness knows the session runs.
 			await codexWatch()
-				.sync(live.map((a) => a.sessionId!))
+				.sync(
+					live
+						.filter(
+							(a) => a.status === "busy" || codexWatch().holds(a.sessionId!),
+						)
+						.map((a) => a.sessionId!),
+				)
 				.catch(() => false);
 			const out: ServerPrompt[] = [];
 			const covered = new Map<string, Set<string>>();
@@ -444,9 +482,87 @@ export const codex: HarnessDriver = {
 
 	names: { intervalMs: 5000, read: (agents) => codexNames(agents) },
 
+	liveness: {
+		sharedHost: (agent) =>
+			(!!agent.sessionId && !CODEX_THREAD_ID.test(agent.sessionId)) ||
+			agent.meta.codexShared === "1" ||
+			(agent.pid !== null && agent.pid === lastCodexHostPid()),
+		async probe(agents) {
+			const out = new Map<string, "alive" | "dead" | "unknown">();
+			const native = agents.filter(
+				(a) => a.sessionId && CODEX_THREAD_ID.test(a.sessionId),
+			);
+			if (!native.length) return out;
+			const host = await codexHost();
+			for (const a of native) {
+				if (!a.sessionId) continue;
+				if (host?.loaded.has(a.sessionId)) out.set(a.id, "alive");
+				else if (host?.pid && a.pid === host.pid) out.set(a.id, "dead");
+				else if (a.pid && a.pid === lastCodexHostPid())
+					out.set(a.id, pidAlive(a.pid) ? "unknown" : "dead");
+			}
+			return out;
+		},
+	},
+
+	scan: {
+		discoveryOnly: true,
+		intervalMs: 5000,
+		async sessions(known) {
+			const [host, standalone] = await Promise.all([
+				codexHost(),
+				standaloneSessions("codex", known),
+			]);
+			const rows: Scanned[] =
+				host?.pid != null
+					? [...host.threads.values()]
+							.filter((t) => !t.parentId)
+							.map((t) => ({
+								harness: "codex",
+								sessionId: t.id,
+								pid: host.pid,
+								cwd: t.cwd,
+								status: t.status,
+								model: t.model,
+								meta: {},
+							}))
+					: [];
+			// Threads outside the shared app-server are judged by liveness, not by absence here.
+			return {
+				sessions: [
+					...rows,
+					...standalone.filter((row) => !host?.loaded.has(row.sessionId)),
+				],
+				partial: true,
+			};
+		},
+	},
+
 	liveStatus: {
 		intervalMs: 3000,
-		read: (agents) => codexStatuses(agents, codexRolloutAsync, codexTurnRuns),
+		async read(agents) {
+			const [host, rollout] = await Promise.all([
+				codexHost(),
+				codexStatuses(agents, codexRolloutAsync, codexTurnRuns),
+			]);
+			if (!host) return rollout;
+			const byId = new Map(rollout.map((r) => [r.agent.id, r]));
+			const out: LiveStatus[] = [];
+			for (const a of agents) {
+				const t = a.sessionId ? host.threads.get(a.sessionId) : undefined;
+				const r = byId.get(a.id);
+				if (!t || t.status === "unknown") {
+					if (r) out.push(r);
+					continue;
+				}
+				out.push({
+					agent: a,
+					status: t.status,
+					since: hostSince(t.id, t.status, r),
+				});
+			}
+			return out;
+		},
 	},
 
 	async sessionLog(agent) {

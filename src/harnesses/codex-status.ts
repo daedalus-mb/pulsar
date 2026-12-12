@@ -92,7 +92,7 @@ async function lineTime(
 }
 
 export interface CodexStatus {
-	status: "busy" | "idle";
+	status: "busy" | "idle" | "unknown";
 	since: number;
 }
 
@@ -131,7 +131,7 @@ export async function codexRolloutStatus(
 	if (t.confirmed?.busy === false)
 		return { status: "idle", since: Math.max(e.at, st.mtimeMs) };
 	if (quiet < STALE_MS) return { status: "busy", since: e.at };
-	return { status: "idle", since: Math.max(e.at, st.mtimeMs) };
+	return { status: "unknown", since: st.mtimeMs + STALE_MS };
 }
 
 export async function codexStatuses(

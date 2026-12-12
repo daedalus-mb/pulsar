@@ -8,7 +8,12 @@ import {
 	antigravityMcpHost,
 } from "../harnesses/antigravity-ident.ts";
 import { readClaudeSession } from "../harnesses/claude-ident.ts";
-import { attachedDriver, DRIVERS, pushFor } from "../harnesses/index.ts";
+import {
+	attachedDriver,
+	DRIVERS,
+	driverFor,
+	pushFor,
+} from "../harnesses/index.ts";
 import {
 	harnessNameOf,
 	NAME_KEY,
@@ -47,6 +52,7 @@ import type {
 import { agentIdOf, type Caller, OPERATOR_ID } from "./caller.ts";
 import type { EventBus } from "./events.ts";
 import { LIMITS } from "./limits.ts";
+import { Liveness } from "./liveness.ts";
 import { NativeHookProofs } from "./native-hook-proofs.ts";
 import {
 	isAddress,
@@ -143,6 +149,8 @@ export class Registry {
 	private readonly events: EventBus;
 	private readonly waiters: Waiters;
 	private readonly nativeHooks: NativeHookProofs;
+	private readonly liveness: Liveness;
+	private readonly scanSeenUntil = new Map<string, number>();
 	private readonly activity = new WeakMap<
 		Agent,
 		{ label: string; resumeKey: string | undefined }
@@ -207,6 +215,13 @@ export class Registry {
 		this.sessions = deps.sessions;
 		this.events = deps.events;
 		this.waiters = deps.waiters;
+		this.liveness = new Liveness({
+			support: (agent) => attachedDriver(agent)?.liveness ?? null,
+			connected: (agent) => this.sessions.forAgent(agent.id).length > 0,
+			scanned: (agent) => (this.scanSeenUntil.get(agent.id) ?? 0) > Date.now(),
+			hostMatches: (agent, args) =>
+				driverFor(agent.harness)?.matchProcess(args) ?? false,
+		});
 		this.nativeHooks = new NativeHookProofs(
 			this.store,
 			(apply) => {
@@ -336,6 +351,8 @@ export class Registry {
 
 	delete(id: string) {
 		if (!this.closed) this.store.releaseName(id);
+		this.liveness.forget(id);
+		this.scanSeenUntil.delete(id);
 		this.agents.delete(id);
 		this.statusAt.delete(id);
 		this.terminalSeen.delete(id);
@@ -1068,7 +1085,9 @@ export class Registry {
 		startedAt: number,
 		tracksPid = false,
 		partial = false,
+		seenFor = 0,
 	) {
+		const excluded = new Set<string>();
 		if (this.discoverySocket) {
 			const foreign = await foreignDiscoveryPids(
 				found
@@ -1076,9 +1095,11 @@ export class Registry {
 					.filter((pid) => pid > 0),
 				this.discoverySocket,
 			);
-			found = found.filter(
-				(row) => !foreign.has(row.pid ?? row.discoveryPid ?? 0),
-			);
+			found = found.filter((row) => {
+				if (!foreign.has(row.pid ?? row.discoveryPid ?? 0)) return true;
+				excluded.add(this.agentId(row.harness, row.sessionId, row.pid));
+				return false;
+			});
 		}
 		const gits = await gitFor(found.map((s) => s.cwd));
 		const provenMcpHosts = new Map<Agent, number>();
@@ -1128,10 +1149,22 @@ export class Registry {
 					continue;
 				}
 			}
+			const current = this.agents.get(
+				this.agentId(s.harness, s.sessionId, s.pid),
+			);
+			if (
+				current?.meta.acp === "1" ||
+				(current &&
+					(current.lastSeen > startedAt ||
+						(this.nativeTurnStatus.get(current)?.at ?? 0) > startedAt))
+			) {
+				seen.add(current.id);
+				continue;
+			}
 			const git = (s.cwd && gits.get(s.cwd)) || NO_GIT;
 			const agent = this.upsert({
 				harness: s.harness,
-				sessionId: s.sessionId,
+				sessionId: s.pidOnly ? null : s.sessionId,
 				pid: s.pid,
 				cwd: s.cwd,
 				project: git.project,
@@ -1143,9 +1176,11 @@ export class Registry {
 				model: s.model ?? undefined,
 			});
 			seen.add(agent.id);
+			if (seenFor) this.scanSeenUntil.set(agent.id, Date.now() + seenFor);
 			if (s.waitingFor !== undefined)
 				this.applyTerminalWait(agent, s.waitingFor);
 		}
+		const missed: Agent[] = [];
 		const byPid = new Map<number, Agent | null>();
 		if (tracksPid)
 			for (const id of seen) {
@@ -1176,6 +1211,10 @@ export class Registry {
 				agent.createdAt >= startedAt
 			)
 				continue;
+			if (excluded.has(agent.id)) {
+				if (!this.sessions.forAgent(agent.id).length) this.markGone(agent);
+				continue;
+			}
 			const current = agent.pid ? byPid.get(agent.pid) : undefined;
 			if (current === null) continue;
 			if (partial && !current) {
@@ -1184,7 +1223,6 @@ export class Registry {
 			}
 			if (
 				current &&
-				agent.harness === "antigravity" &&
 				agent.meta.processStart &&
 				current.meta.processStart &&
 				agent.meta.processStart !== current.meta.processStart
@@ -1209,18 +1247,13 @@ export class Registry {
 							to: current.id,
 						});
 				}
-			} else if (this.sessions.forAgent(agent.id).length === 0)
-				this.markGone(agent);
-			else if (
-				agent.status !== "idle" &&
-				!this.holdIdle(agent, "idle", startedAt)
-			) {
-				const was = agent.status;
-				agent.status = "idle";
-				this.noteStatus(agent, was);
-				this.waiters.resolveIdle(agent);
+			} else if (agent.lastSeen < startedAt) {
+				// A missing row says nothing about the turn. Check the other sources.
+				this.scanSeenUntil.delete(agent.id);
+				missed.push(agent);
 			}
 		}
+		if (missed.length) await this.judgeLiveness(missed);
 	}
 
 	private unconfirmedTerminalWait(agent: Agent) {
@@ -1284,7 +1317,7 @@ export class Registry {
 			.filter(
 				(agent) =>
 					agent.harness === harness &&
-					agent.meta.acp !== "1" &&
+					(scan.discoveryOnly || agent.meta.acp !== "1") &&
 					agent.status !== "gone" &&
 					agent.pid !== null,
 			)
@@ -1296,6 +1329,7 @@ export class Registry {
 			startedAt,
 			scan.tracksPid === true,
 			!Array.isArray(found),
+			Math.max(15_000, scan.intervalMs * 3),
 		);
 	}
 
@@ -1335,7 +1369,10 @@ export class Registry {
 	}
 
 	markGone(agent: Agent) {
+		if (agent.status === "gone") return;
 		this.terminalSeen.delete(agent.id);
+		this.liveness.forget(agent.id);
+		this.scanSeenUntil.delete(agent.id);
 		if (!this.closed) {
 			this.store.releaseName(agent.id);
 			this.claudeTurnStops.forget(agent.id);
@@ -1527,6 +1564,7 @@ export class Registry {
 		return (
 			a.status !== "gone" &&
 			!!a.pid &&
+			!attachedDriver(a)?.liveness?.probe &&
 			!pidAlive(a.pid) &&
 			this.sessions.forAgent(a.id).length === 0
 		);
@@ -1552,9 +1590,49 @@ export class Registry {
 			this.initialNamesUntil = 0;
 		}
 		for (const agent of [...this.agents.values()]) {
-			if (this.deadProcess(agent)) this.markGone(agent);
 			if (agent.status === "gone" && now - agent.lastSeen > LIMITS.goneGraceMs)
 				this.delete(agent.id);
+		}
+		void this.reconcileLiveness();
+	}
+
+	private livenessRun: Promise<void> | null = null;
+	private livenessAgain = false;
+
+	/** Ends every local agent whose session the liveness engine proves stopped. */
+	reconcileLiveness(): Promise<void> {
+		if (this.livenessRun) {
+			this.livenessAgain = true;
+			return this.livenessRun;
+		}
+		this.livenessRun = (async () => {
+			do {
+				this.livenessAgain = false;
+				await this.judgeLiveness().catch((e) =>
+					debugLog(`liveness check failed: ${(e as Error).message}`),
+				);
+			} while (this.livenessAgain && !this.closed);
+		})().finally(() => {
+			this.livenessRun = null;
+		});
+		return this.livenessRun;
+	}
+
+	private async judgeLiveness(rows = [...this.agents.values()]) {
+		const agents = rows.filter(
+			(a) => a.status !== "gone" && !isLocalSubagentId(a.id),
+		);
+		if (!agents.length) return;
+		const verdict = await this.liveness.judge(agents);
+		if (this.closed) return;
+		for (const a of agents) {
+			if (this.agents.get(a.id) !== a || a.status === "gone") continue;
+			const state = verdict.get(a.id);
+			if (state === "dead") this.markGone(a);
+			else if (state === "unknown" && a.status !== "unknown") {
+				this.setStatus(a, "unknown");
+				this.emitAgent(a);
+			}
 		}
 	}
 
@@ -2027,13 +2105,9 @@ export class Registry {
 		const agent = this.agents.get(id);
 		if (!agent) return;
 		if (this.sessions.forAgent(agent.id).length === 0) {
-			if (
-				!agent.pid ||
-				!pidAlive(agent.pid) ||
-				!attachedDriver(agent)?.scan?.tracksPid
-			)
-				this.markGone(agent);
 			agent.registered = false;
+			if (isLocalSubagentId(id)) this.markGone(agent);
+			else void this.reconcileLiveness();
 		}
 		const previousReach = agent.reach;
 		agent.reach = this.reachOf(agent);
@@ -2113,6 +2187,7 @@ export class Registry {
 	}
 
 	setStatus(agent: Agent, status: AgentStatus) {
+		if (agent.status === "gone") return;
 		if (isLocalSubagentId(agent.id)) this.childReportsStatus.add(agent);
 		const was = agent.status;
 		agent.lastSeen = Date.now();
@@ -2125,8 +2200,13 @@ export class Registry {
 		if (status === "idle" && was !== "idle") this.waiters.resolveIdle(agent);
 	}
 
-	applyLiveStatus(agent: Agent, status: "busy" | "idle", since: number) {
+	applyLiveStatus(
+		agent: Agent,
+		status: "busy" | "idle" | "unknown",
+		since: number,
+	) {
 		if (this.agents.get(agent.id) !== agent || agent.status === "gone") return;
+		if ((this.nativeTurnStatus.get(agent)?.at ?? 0) > since) return;
 		const at = Math.min(since, Date.now());
 		if (status === "busy") this.cancelIdle(agent.id);
 		else if (this.holdIdle(agent, status, at)) return;

@@ -74,7 +74,7 @@ describe("Codex status from rollout turn events & registry", () => {
 		expect(
 			(await codexRolloutStatus(staleFile, null, mtime + STALE_MS + 1000))
 				?.status,
-		).toBe("idle");
+		).toBe("unknown");
 
 		let asked = 0;
 		const runs = async () => {

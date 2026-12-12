@@ -9,6 +9,7 @@ import {
 	handshake,
 	takeFrames,
 } from "./codex-rpc.ts";
+import { loadedThreads } from "./codex-threads.ts";
 import type { ServerPrompt, ServerReply } from "./types.ts";
 
 type Id = number | string;
@@ -448,6 +449,13 @@ export class CodexWatch {
 		return { ...settings, connected: this.connected && settings !== undefined };
 	}
 
+	/** Whether a request from this thread still waits for an answer. */
+	holds(threadId: string): boolean {
+		for (const r of this.requests.values())
+			if (r.threadId === threadId) return true;
+		return false;
+	}
+
 	covers(threadId: string): boolean {
 		if (this.subscribed.has(threadId)) return true;
 		for (const r of this.requests.values())
@@ -461,7 +469,7 @@ export class CodexWatch {
 		const want = new Set(threadIds);
 		let loaded: Set<string>;
 		try {
-			loaded = new Set(loadedIds(await this.call("thread/loaded/list", {})));
+			loaded = await loadedThreads((p) => this.call("thread/loaded/list", p));
 		} catch {
 			return false;
 		}
@@ -752,16 +760,4 @@ export class CodexWatch {
 function itemOf(params: Record<string, unknown>): string {
 	const v = params.approvalId ?? params.itemId;
 	return typeof v === "string" ? v : "";
-}
-
-function loadedIds(result: unknown): string[] {
-	const data = (result as { data?: unknown } | null)?.data;
-	if (!Array.isArray(data)) return [];
-	return data.flatMap((d) =>
-		typeof d === "string"
-			? [d]
-			: typeof (d as { id?: unknown })?.id === "string"
-				? [(d as { id: string }).id]
-				: [],
-	);
 }

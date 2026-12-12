@@ -115,6 +115,9 @@ function pct(values: number[], p: number) {
 }
 
 const previousEnv = {
+	HOME: process.env.HOME,
+	CODEX_HOME: process.env.CODEX_HOME,
+	PI_CODING_AGENT_DIR: process.env.PI_CODING_AGENT_DIR,
 	PATH: process.env.PATH,
 	CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR,
 	PULSAR_HOME: process.env.PULSAR_HOME,
@@ -139,6 +142,9 @@ beforeAll(async () => {
 	);
 	process.env.PATH = `${bin}${delimiter}${process.env.PATH}`;
 	process.env.PULSAR_PS = join(bin, "ps");
+	process.env.HOME = home;
+	process.env.CODEX_HOME = join(home, ".codex");
+	process.env.PI_CODING_AGENT_DIR = join(home, ".pi");
 	process.env.CLAUDE_CONFIG_DIR = claudeDir;
 	process.env.PULSAR_HOME = home;
 	process.env.XDG_STATE_HOME = join(home, "xdg-state");

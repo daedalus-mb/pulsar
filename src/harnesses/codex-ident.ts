@@ -10,25 +10,6 @@ import type { HarnessIdent } from "./types.ts";
 
 export { CODEX_THREAD_ID } from "./codex-spawn.ts";
 
-/** Whether the shared Codex app-server still holds this thread; null when it cannot say. */
-export async function codexThreadLoaded(
-	threadId: string,
-): Promise<boolean | null> {
-	if (!CODEX_THREAD_ID.test(threadId)) return null;
-	const { codexControlReady, codexRpc } = await import("./codex-rpc.ts");
-	if (!(await codexControlReady())) return null;
-	try {
-		const [r] = (await codexRpc(
-			[["thread/read", { threadId, includeTurns: false }]],
-			{ experimental: true, timeoutMs: 2500 },
-		)) as [{ thread?: { id?: string; status?: { type?: string } } }];
-		const type = r?.thread?.id === threadId ? r.thread.status?.type : null;
-		return type ? type !== "notLoaded" : null;
-	} catch {
-		return null;
-	}
-}
-
 export function codexToolThreadId(meta: Record<string, unknown> | undefined) {
 	const value = meta?.threadId;
 	return typeof value === "string" && CODEX_THREAD_ID.test(value)
@@ -126,21 +107,23 @@ export const codexIdent = {
 	},
 
 	async identify({ pid, cwd, sessionId, env }) {
-		const id =
-			sessionId ??
-			env.CODEX_THREAD_ID ??
-			env.CODEX_SESSION_ID ??
-			(pid ? await codexThreadId(pid, cwd) : null);
-		const appServer = pid
-			? /\bapp-server\b/.test((await processTable()).get(pid)?.args ?? "")
-			: false;
-		if (id) return { sessionId: id, cwd: codexThreadCwd(id) ?? cwd };
-		return appServer ? { sessionId: id, cwd: null } : { sessionId: id };
+		const supplied = sessionId ?? env.CODEX_THREAD_ID ?? env.CODEX_SESSION_ID;
+		if (supplied) return { sessionId: supplied };
+		if (
+			pid &&
+			/\bapp-server\b/.test((await processTable()).get(pid)?.args ?? "")
+		) {
+			return { sessionId: null, cwd: null, meta: { codexShared: "1" } };
+		}
+		const id = pid ? await codexThreadId(pid, cwd) : null;
+		return { sessionId: id, cwd: id ? (codexThreadCwd(id) ?? cwd) : cwd };
 	},
 
 	lateSession: {
 		find: async (reg, exclude) =>
-			reg.pid ? codexThreadId(reg.pid, reg.cwd, exclude) : null,
+			reg.pid && reg.meta?.codexShared !== "1"
+				? codexThreadId(reg.pid, reg.cwd, exclude)
+				: null,
 		adopt: adoptCodexThread,
 	},
 } satisfies HarnessIdent;

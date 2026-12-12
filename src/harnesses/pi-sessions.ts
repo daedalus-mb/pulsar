@@ -172,7 +172,7 @@ const PI_STYLE = { pi: ".pi", omp: ".omp" } as const;
 
 const sessionUuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-async function nativeJournal(file: string, id: string) {
+export async function readNativeJournal(file: string, id: string) {
 	let name: string | undefined;
 	const first = (await headAsync(file, 128 * 1024)).split("\n", 2).join("\n");
 	for (const row of jsonLines(first)) {
@@ -227,7 +227,7 @@ export async function activeOmpKey(
 	)
 		return null;
 	const id = basename(file, ".jsonl").split("_").pop() || "";
-	return sessionUuid.test(id) && (await nativeJournal(file, id))
+	return sessionUuid.test(id) && (await readNativeJournal(file, id))
 		? `omp:${id}`
 		: null;
 }
@@ -252,7 +252,7 @@ export function piStyleResume(
 				id,
 				process.env.HOME || homedir(),
 			);
-			return file ? nativeJournal(file, id) : null;
+			return file ? readNativeJournal(file, id) : null;
 		},
 	};
 }

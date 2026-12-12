@@ -303,7 +303,7 @@ function statusWord(status: string): string {
 	const words: Record<string, string> = {
 		busy: "Working",
 		idle: "Idle",
-		unknown: "Idle",
+		unknown: "Status unknown",
 		gone: "Offline",
 		offline: "Offline",
 		"needs-you": "Needs you",

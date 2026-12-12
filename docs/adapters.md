@@ -2,6 +2,22 @@
 
 Use this guide to check how a native terminal or editor session receives messages and which controls Pulsar can show. For sessions started with `pulsar acp`, see [Managed sessions](acp.md).
 
+## Session status
+
+Pulsar checks whether a session still exists separately from whether it has a turn in progress. An MCP connection can close while the agent continues working.
+
+| Integration | How Pulsar checks status |
+| --- | --- |
+| Codex | The shared app-server lists loaded threads and reports active turns. A loaded thread can stay idle after a terminal closes. Child threads stay under their parent. Standalone sessions use open rollout files and turn events. |
+| Claude Code | Session files supply turn status. Pulsar checks the process and compares its start time with the file timestamp. |
+| Antigravity | Process identity, conversation locks, turn hooks and the summaries database identify sessions and turns. |
+| OpenCode | The local service reports active sessions. Idle tab discovery depends on the available terminal and tab information. |
+| pi and omp | Extensions report turns and reconnect after a daemon restart. A single open session journal can identify a standalone process without an extension. |
+| Managed ACP | The bridge reports turn state. Pulsar also checks the provider process. |
+| MCP only | A connection identifies a client. A shared editor process cannot identify an individual chat. Without turn events, the status is unknown. |
+
+When Pulsar cannot verify turn state, **Status unknown** means that work may still be in progress. A session can be visible even when it cannot receive a message.
+
 ## Kiro CLI
 
 Use `pulsar setup --client kiro` for terminal chats. Restart Kiro and enable the Pulsar MCP server. Native sessions can use Pulsar tools and read the inbox. Choose [managed Kiro](acp.md) for live controls and [Sensitive](sensitive.md) for private ACP sessions.

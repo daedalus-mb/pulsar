@@ -731,9 +731,10 @@ export class Launches {
 				);
 			}
 			if (loaded) fail("conflict", "This session is already open");
-			const scanned = (await driver.scan?.sessions()) ?? [];
+			const scan = driver.scan?.discoveryOnly ? undefined : driver.scan;
+			const scanned = (await scan?.sessions()) ?? [];
 			const rows = Array.isArray(scanned) ? scanned : scanned.sessions;
-			if (!driver.scan && saved.sessionFile) {
+			if (!scan && saved.sessionFile) {
 				const open = await execLsof(["-nP", "-t", "--", saved.sessionFile], {
 					timeoutMs: 4000,
 					lane: "user",

@@ -211,9 +211,18 @@ export async function scanOpencode(): Promise<Scanned[]> {
 		const dir = dirOf(info);
 		if (dir) busyDirs.add(dir);
 		out.push(
-			scanned(id, info, state?.type === "running" ? "busy" : "idle", {
-				sessionFrom: "active",
-			}),
+			scanned(
+				id,
+				info,
+				["running", "busy", "retry"].includes(state?.type ?? "")
+					? "busy"
+					: state?.type === "idle"
+						? "idle"
+						: "unknown",
+				{
+					sessionFrom: "active",
+				},
+			),
 		);
 	}
 	const tuis = opencodeTuis(table);
@@ -333,7 +342,15 @@ export const opencode: HarnessDriver = {
 			: null;
 	},
 
-	scan: { intervalMs: 20_000, sessions: scanOpencode },
+	scan: {
+		intervalMs: 5000,
+		// With the service down Pulsar cannot see sessions, which is not proof
+		// that they ended: let liveness judge them instead of a mass "gone".
+		sessions: async () =>
+			opencodeServiceRunning(await processSnapshot())
+				? scanOpencode()
+				: { sessions: [], partial: true as const },
+	},
 
 	serverInteractions: {
 		intervalMs: 1500,

@@ -54,8 +54,11 @@ export {
 export type { HarnessDriver } from "./types.ts";
 
 const native = [claude, codex, opencode, pi, omp, antigravity];
+/** Editor apps whose one process hosts every chat window. */
+const SHARED_HOSTS = new Set(["cursor", "vscode"]);
 export const DRIVERS: HarnessDriver[] = HARNESSES.map((h) => ({
 	...identFor(h.id)!,
+	...(SHARED_HOSTS.has(h.id) ? { liveness: { sharedHost: () => true } } : {}),
 	...native.find((d) => d.id === h.id),
 	...("mcp" in h
 		? {

@@ -90,7 +90,7 @@ describe("agent:status transitions", () => {
 		});
 	});
 
-	test("unknown<->idle is silent, scan & retire transitions emit busy/idle/gone & inherit tmux", async () => {
+	test("unknown<->idle is silent, a missing scan preserves connected work, retire inherits tmux", async () => {
 		await withService(0, ({ svc, events, upsert, moves }) => {
 			at(0);
 			const a = upsert("unknown");
@@ -126,11 +126,12 @@ describe("agent:status transitions", () => {
 				).applyScan([], new Set(["omp"]), t);
 			at(5000);
 			await scan(T0 + 5000);
-			expect(moves()).toEqual(["idle->busy", "busy->idle"]);
+			expect(moves()).toEqual(["idle->busy"]);
+			expect(a.status).toBe("busy");
 			svc.sessions.remove(caller);
 			at(6000);
 			await scan(T0 + 6000);
-			expect(moves().at(-1)).toBe("idle->gone");
+			expect(moves().at(-1)).toBe("busy->gone");
 			upsert("idle");
 			expect(moves().at(-1)).toBe("gone->idle");
 		});

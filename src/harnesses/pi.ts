@@ -16,11 +16,20 @@ import { piStyleActivity, piStyleModel } from "./pi-session-metadata.ts";
 import { locatePiStyle, piSessionLog, piStyleResume } from "./pi-sessions.ts";
 import { parsePi } from "./pi-transcript.ts";
 import { piIdent } from "./simple-ident.ts";
+import { standaloneSessions } from "./standalone.ts";
 import type { HarnessDriver } from "./types.ts";
 
 export const pi: HarnessDriver = {
 	...piIdent,
 	...piStyleResume("pi"),
+	scan: {
+		discoveryOnly: true,
+		intervalMs: 10000,
+		sessions: async (known) => ({
+			sessions: await standaloneSessions("pi", known),
+			partial: true as const,
+		}),
+	},
 	activity: piStyleActivity,
 	model: piStyleModel,
 	subagents: {

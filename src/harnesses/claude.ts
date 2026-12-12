@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { debugLog } from "../log.ts";
-import { pidAlive } from "../processes.ts";
+import { pidAlive, processStart } from "../processes.ts";
 import {
 	type Action,
 	addHook,
@@ -268,7 +268,22 @@ async function scanClaude(): Promise<Scanned[]> {
 		files.map(async (file): Promise<Scanned | null> => {
 			try {
 				const rec = await readClaudeSessionAsync(Number(file.slice(0, -5)));
-				if (!rec?.pid || !rec.sessionId || !pidAlive(rec.pid)) return null;
+				if (
+					!rec?.pid ||
+					rec.pid !== Number(file.slice(0, -5)) ||
+					!rec.sessionId ||
+					!pidAlive(rec.pid)
+				)
+					return null;
+				const birth = await processStart(rec.pid, "background");
+				const stamp = await statAsync(join(claudeSessionsDir(), file));
+				if (
+					!stamp ||
+					(birth &&
+						process.platform !== "win32" &&
+						Date.parse(birth + " UTC") > stamp.mtimeMs)
+				)
+					return null;
 				return {
 					harness: claude.id,
 					sessionId: rec.sessionId,
@@ -285,6 +300,7 @@ async function scanClaude(): Promise<Scanned[]> {
 					waitingFor:
 						rec.status === "waiting" ? rec.waitingFor || "a dialog" : null,
 					meta: {
+						...(birth ? { processStart: birth } : {}),
 						...(rec.messagingSocketPath
 							? { socket: rec.messagingSocketPath }
 							: {}),

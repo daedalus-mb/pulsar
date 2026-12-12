@@ -21,6 +21,7 @@ export interface TerminalCommandWait {
 }
 
 export interface Scanned {
+	pidOnly?: true;
 	discoveryPid?: number;
 	harness: string;
 	sessionId: string;
@@ -74,7 +75,7 @@ export interface SubagentTranscript {
 
 export interface LiveStatus {
 	agent: Agent;
-	status: "busy" | "idle";
+	status: "busy" | "idle" | "unknown";
 	since: number;
 }
 
@@ -186,10 +187,19 @@ export interface SavedNativeSession {
 	sessionFile?: string;
 }
 
+/** How the liveness engine (src/service/liveness.ts) tells a session still runs. */
+export interface LivenessSupport {
+	/** Native evidence for some of these agents; leave an agent out to fall back. */
+	probe?(agents: Agent[]): Promise<Map<string, "alive" | "dead" | "unknown">>;
+	/** True when agent.pid hosts many sessions, so it proves nothing about this one. */
+	sharedHost?(agent: Agent): boolean;
+}
+
 export interface HarnessDriver {
 	id: string;
 	label: string;
 	matchProcess(args: string): boolean;
+	liveness?: LivenessSupport;
 	onSessionReady?(registration: Registration): Promise<void>;
 	identify?(ctx: IdentifyContext): Promise<Identity>;
 	lateSession?: {
@@ -214,6 +224,8 @@ export interface HarnessDriver {
 			| { sessions: Scanned[]; partial: true }
 			| Promise<Scanned[] | { sessions: Scanned[]; partial: true }>;
 		tracksPid?: boolean;
+		/** Reports sightings only. Resume still requires checking the exact journal. */
+		discoveryOnly?: boolean;
 	};
 	liveStatus?: {
 		intervalMs: number;
