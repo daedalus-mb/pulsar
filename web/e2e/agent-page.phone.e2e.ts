@@ -187,6 +187,7 @@ test("composer dock floats above home indicator, rides up with keyboard, and kee
 	});
 	expect(s.titleTop).toBeGreaterThanOrEqual(47);
 	expect(s.dockBottom).toBeLessThanOrEqual(vh - 300);
+	expect(s.dockBottom).toBeGreaterThanOrEqual(vh - 310);
 	expect(s.scrollY).toBe(0);
 });
 
@@ -215,4 +216,75 @@ test("settings push a detail page and give one pulse per tap", async ({
 	await expect(page.locator("body")).toHaveAttribute("data-pulses", "1");
 	await page.getByRole("button", { name: "Back", exact: true }).last().tap();
 	await expect(row).toBeVisible();
+});
+
+test("toolbar and message controls have separate thumb targets at 320px", async ({
+	page,
+	request,
+}) => {
+	const id = await agentId(request, "name=apparish-auth");
+	await open(page, id, 320);
+	const dock = page.locator(".p-agent .m-composer");
+	await dock
+		.getByRole("textbox", { name: "Message", exact: true })
+		.fill("Draft");
+	const chip = dock.getByTestId("mode-chip");
+	await expect(chip).toBeVisible();
+	for (const row of [
+		bar(page).locator("ion-button:visible"),
+		dock.locator(".m-send:visible,.m-prio-btn:visible"),
+	]) {
+		const boxes = await row.evaluateAll((els) =>
+			els
+				.map((el) => el.getBoundingClientRect().toJSON())
+				.sort((a, b) => a.x - b.x),
+		);
+		expect(boxes.length).toBeGreaterThanOrEqual(3);
+		for (const [i, b] of boxes.entries()) {
+			expect(b.width).toBeGreaterThanOrEqual(44);
+			expect(b.height).toBeGreaterThanOrEqual(44);
+			expect(b.left).toBeGreaterThanOrEqual(boxes[i - 1]?.right ?? 0);
+			expect(b.right).toBeLessThanOrEqual(320);
+		}
+	}
+	expect(
+		await chip.evaluate((el) => {
+			const r = el.getBoundingClientRect();
+			return [-21, 21].every((d) =>
+				el.contains(
+					document.elementFromPoint(
+						r.left + r.width / 2,
+						r.top + r.height / 2 + d,
+					),
+				),
+			);
+		}),
+	).toBe(true);
+});
+
+test("long landscape drafts keep the conversation visible", async ({
+	page,
+	request,
+}) => {
+	await page.setViewportSize({ width: 812, height: 375 });
+	await open(page, await agentId(request, "name=apparish-auth"));
+	const dock = page.locator(".p-agent .m-composer");
+	await expect(dock.getByTestId("mode-chip")).toBeVisible();
+	const input = dock.getByRole("textbox", { name: "Message", exact: true });
+	const draft = "Review this change\n".repeat(12);
+	await input.fill(draft);
+	await expect(input).toHaveValue(draft);
+	await page.locator(".ds-scroller > div:first-child").evaluate((el) => {
+		el.scrollTop = 0;
+	});
+	await expect(page.locator(".p-approval-banner")).toBeVisible();
+	await expect
+		.poll(async () => {
+			const head = (await bar(page).boundingBox())!;
+			return (await dock.boundingBox())!.y - head.y - head.height;
+		})
+		.toBeGreaterThan(110);
+	expect(await input.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(
+		true,
+	);
 });
