@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { agentId, expect, test } from "./fixtures.ts";
+import { agentId, expect, scrollConversationUp, test } from "./fixtures.ts";
 
 const bar = (page: Page) => page.getByTestId("agent-bar").last();
 const actions = (page: Page) => bar(page).getByTestId("agent-actions");
@@ -274,10 +274,13 @@ test("long landscape drafts keep the conversation visible", async ({
 	const draft = "Review this change\n".repeat(12);
 	await input.fill(draft);
 	await expect(input).toHaveValue(draft);
-	await page.locator(".ds-scroller > div:first-child").evaluate((el) => {
-		el.scrollTop = 0;
-	});
-	await expect(page.locator(".p-approval-banner")).toBeVisible();
+	const scroller = page.locator(".ds-scroller > div:first-child");
+	await expect
+		.poll(async () => {
+			await scrollConversationUp(scroller, "top");
+			return page.locator(".p-approval-banner").isVisible();
+		})
+		.toBe(true);
 	await expect
 		.poll(async () => {
 			const head = (await bar(page).boundingBox())!;
