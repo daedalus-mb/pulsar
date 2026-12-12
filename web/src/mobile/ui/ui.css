@@ -198,55 +198,40 @@ ion-content.p-tab-bare::part(scroll) {
 	pointer-events: none;
 }
 
-/* ------------------------------------------------------------ toasts
-   The one toaster (sonner, styles/toasts.css) on the phone: above the tab
-   bar on a tab's root and below the header in conversations. Bottom
-   notifications follow the keyboard. Sonner sets its offset inline (CSSOM), hence !important. */
-html[data-platform="phone"] {
-	--p-toast-bottom: 88px;
-}
-html[data-platform="phone"].p-tabs {
-	--p-toast-bottom: calc(var(--p-tabbar-clear) + 8px);
-}
+/* Apparish's single top card, adapted for the web safe area. */
 html[data-platform="phone"] [data-sonner-toaster] {
-	--mobile-offset-bottom: calc(
-		var(--p-toast-bottom) +
-		var(--kb, 0px)
-	) !important;
+	--offset-top: calc(var(--sat, 0px) + 10px) !important;
+	--mobile-offset-top: var(--offset-top) !important;
 }
-
-/* iOS: a rounded glass card. */
-html.k-ios [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
-	border-radius: 18px;
-	background: var(--ds-material);
-	-webkit-backdrop-filter: var(--ds-material-filter);
-	backdrop-filter: var(--ds-material-filter);
-	font-size: var(--ds-text-secondary);
-}
-
-/* Material 3: a snackbar on the inverse surface, 4 px corners, no border. */
-html.k-material [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
-	border: 0;
-	border-radius: 4px;
-	background: var(--ds-text);
-	color: var(--ds-bg);
-	box-shadow: var(--ds-shadow-md);
-	font-family: Roboto, system-ui, sans-serif;
+html[data-platform="phone"] [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+	max-width: 380px;
+	margin-inline: auto;
+	min-height: 64px;
+	padding: 14px 18px;
+	border: 1px solid #ffffff20;
+	border-radius: 30px;
+	color: #fff;
+	background: #141417;
+	box-shadow: 0 8px 24px #0003;
 	font-size: 14px;
+	line-height: 1.35;
+	transform-origin: center top;
 }
-html.k-material
-	[data-sonner-toaster]
-	[data-sonner-toast][data-styled="true"]
-	[data-description] {
-	color: color-mix(in srgb, var(--ds-bg) 75%, transparent);
+html[data-platform="phone"] [data-sonner-toast][data-styled="true"] [data-description] { color: #d1d1d6; }
+html[data-platform="phone"] [data-sonner-toast][data-styled="true"] [data-button] {
+	border-radius: 999px;
+	height: 36px;
+	color: white;
+	background: #39393f;
 }
-html.k-material
-	[data-sonner-toaster]
-	[data-sonner-toast][data-styled="true"]
-	[data-button] {
-	background: transparent;
-	color: var(--ds-primary-soft);
-	text-transform: none;
+@media (prefers-reduced-motion: no-preference) {
+	html[data-platform="phone"] [data-sonner-toast][data-mounted="true"][data-front="true"]:not([data-removed="true"]) {
+		animation: p-island-in 340ms cubic-bezier(.18,.85,.24,1.1);
+	}
+}
+@keyframes p-island-in {
+	from { clip-path: inset(0 41% 76% round 30px); translate: 0 -20px; }
+	to { clip-path: inset(0 round 30px); translate: 0 0; }
 }
 
 /* ------------------------------------------------------------ actions

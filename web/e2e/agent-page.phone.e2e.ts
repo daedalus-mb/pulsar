@@ -71,6 +71,10 @@ test("header action breakpoints, iPhone text size, and menu icon sizing", async 
 		.getByRole("menu", { name: "apparish-auth actions" })
 		.getByRole("menuitem");
 	await expect(items.first()).toBeVisible();
+	await expect(items.filter({ hasText: "Hand off" })).toHaveCount(1);
+	await expect(
+		page.locator(".session-top button", { hasText: "Hand off" }),
+	).toHaveCount(0);
 	expect(await items.count()).toBeLessThanOrEqual(6);
 	await expect(items.last()).toBeInViewport();
 	await items.filter({ hasText: "Session…" }).click();

@@ -1,3 +1,4 @@
+import "./handoff.css";
 import { useEffect, useState } from "react";
 import { api, SendCancelled } from "../../api/client.ts";
 import type { ReceiptState } from "../../api/types.ts";
@@ -223,7 +224,7 @@ function HandoffReview({
 	}
 
 	return (
-		<div className="handoff grid grid-cols-[minmax(0,1fr)] gap-3 max-w-3xl p-4 [&_:is(textarea,select)]:text-inherit [&_:is(textarea,select)]:bg-card [&_:is(textarea,select)]:min-w-0 [&_:is(textarea,select)]:border [&_:is(textarea,select)]:border-input [&_:is(textarea,select)]:rounded-[var(--ds-radius-md,8px)] [&_:is(textarea,select)]:px-[0.65rem] [&_:is(textarea,select)]:py-2 [&_:is(textarea,select)]:[font:inherit]">
+		<div className="handoff">
 			{catchUpAt && (
 				<Btn
 					cls="d-link"
@@ -236,162 +237,173 @@ function HandoffReview({
 					Back to turn review
 				</Btn>
 			)}
-			<p>
+			<header className="handoff-source">
+				<span className="ds-label-cap">From</span>
+				<strong>{source.name}</strong>
+				<span>
+					{[source.harness, source.machine].filter(Boolean).join(" · ")}
+				</span>
 				<a href={hrefFor(conversation(source.id, event))}>
 					Open source conversation
 				</a>
-			</p>
-			{quoteId && !quote && !attempt && (
-				<p role="status">The selected quote is unavailable in this tab.</p>
-			)}
-			<label htmlFor="handoff-text">Review and edit the handoff</label>
-			<textarea
-				id="handoff-text"
-				rows={8}
-				value={body}
-				maxLength={16000}
-				disabled={!!attempt || !!result}
-				onChange={(e) => setBody(e.currentTarget.value)}
-			/>
-			<p className="handoff-hint">
-				The next agent reads this agent's transcript and work with Pulsar's
-				inspect_agent tool. Add a note for it at the end.
-			</p>
-			<div className="flex flex-wrap gap-x-4 gap-y-2">
-				<Btn
-					disabled={!body.trim()}
-					onClick={() =>
-						void navigator.clipboard.writeText(body).then(
-							() => showToast("Instructions copied"),
-							() => setError("Could not copy. Select the text instead."),
-						)
-					}
-				>
-					Copy instructions
-				</Btn>
-			</div>
-			{result ? (
-				<div role="status">
-					<p>
-						{receiptState
-							? RECEIPT_WORDS[receiptState]
-							: "Handoff accepted by Pulsar"}
-					</p>
-					{receiptDetail && <p>{receiptDetail}</p>}
-					<a href={hrefFor(conversation(result.target))}>
-						Open destination conversation
-					</a>
-				</div>
-			) : (
-				<>
-					{can("search") && (
-						<label>
-							Find a destination
-							<input
-								type="search"
-								value={query}
-								disabled={!!attempt}
-								onChange={(e) => setQuery(e.currentTarget.value)}
-							/>
-						</label>
-					)}
-					<label htmlFor="handoff-target">Existing destination</label>
-					<select
-						id="handoff-target"
-						value={targetId}
-						disabled={!!attempt}
-						onChange={(e) => setTargetId(e.currentTarget.value)}
+			</header>
+			<section>
+				{quoteId && !quote && !attempt && (
+					<p role="status">The selected quote is unavailable in this tab.</p>
+				)}
+				<label htmlFor="handoff-text">Review and edit the handoff</label>
+				<textarea
+					id="handoff-text"
+					rows={8}
+					value={body}
+					maxLength={16000}
+					disabled={!!attempt || !!result}
+					onChange={(e) => setBody(e.currentTarget.value)}
+				/>
+				<p className="handoff-hint">
+					The next agent can inspect this conversation. Add any instructions it
+					needs to continue.
+				</p>
+				<div className="flex flex-wrap gap-x-4 gap-y-2">
+					<Btn
+						disabled={!body.trim()}
+						onClick={() =>
+							void navigator.clipboard.writeText(body).then(
+								() => showToast("Instructions copied"),
+								() => setError("Could not copy. Select the text instead."),
+							)
+						}
 					>
-						<option value="">Choose a session</option>
-						{originalFirst.map((agent) => (
-							<option key={agent.id} value={agent.id}>
-								{agent.name} · {agent.harness} · {agent.machine || "local"}
-								{sameWorkspace(source, agent) ? " · Original worktree" : ""}
-								{limited(agent) ? " · Limit reached" : ""}
-							</option>
-						))}
-					</select>
-					{!query.trim() && list.hasNextPage && (
-						<Btn
-							disabled={!!attempt || list.isFetchingNextPage}
-							onClick={() => void list.fetchNextPage()}
-						>
-							Load more sessions
-						</Btn>
-					)}
-					{target && (
-						<p>Destination workspace: {target.cwd || "Unavailable"}</p>
-					)}
-					{sourceBusy && (
-						<p role="status">
-							{source.name} is still working in this folder. Both agents can
-							change the same files.
+						Copy instructions
+					</Btn>
+				</div>
+			</section>
+			<section>
+				<h2>Destination</h2>
+				{result ? (
+					<div role="status">
+						<p>
+							{receiptState
+								? RECEIPT_WORDS[receiptState]
+								: "Handoff accepted by Pulsar"}
 						</p>
-					)}
-					{target && !target.registered && (
-						<p role="status">
-							This session may not have Pulsar's tools. It can run `pulsar
-							inspect` in a shell instead.
-						</p>
-					)}
-					<div className="flex flex-wrap gap-x-4 gap-y-2">
-						<Btn
-							cls="d-btn primary"
-							disabled={!body.trim() || working || !target || !!attempt}
-							onClick={() =>
-								target &&
-								void send({
-									id: newNonce(),
-									target: target.id,
-									at: Date.now(),
-									body,
-								})
-							}
+						{receiptDetail && <p>{receiptDetail}</p>}
+						<a href={hrefFor(conversation(result.target))}>
+							Open destination conversation
+						</a>
+					</div>
+				) : (
+					<>
+						{can("search") && (
+							<label>
+								Find a destination
+								<input
+									type="search"
+									placeholder="Search sessions"
+									value={query}
+									disabled={!!attempt}
+									onChange={(e) => setQuery(e.currentTarget.value)}
+								/>
+							</label>
+						)}
+						<label htmlFor="handoff-target">Existing destination</label>
+						<select
+							id="handoff-target"
+							value={targetId}
+							disabled={!!attempt}
+							onChange={(e) => setTargetId(e.currentTarget.value)}
 						>
-							Send reviewed handoff
-						</Btn>
-						{can("launch") && (
-							<Btn disabled={!body.trim() || !!attempt} onClick={newAgent}>
-								Choose a new agent
+							<option value="">Choose a session</option>
+							{originalFirst.map((agent) => (
+								<option key={agent.id} value={agent.id}>
+									{agent.name} · {agent.harness} · {agent.machine || "local"}
+									{sameWorkspace(source, agent) ? " · Original worktree" : ""}
+									{limited(agent) ? " · Limit reached" : ""}
+								</option>
+							))}
+						</select>
+						{!query.trim() && list.hasNextPage && (
+							<Btn
+								disabled={!!attempt || list.isFetchingNextPage}
+								onClick={() => void list.fetchNextPage()}
+							>
+								Load more sessions
 							</Btn>
 						)}
-						{attempt &&
-							!working &&
-							(expired ? (
-								<div>
-									<p role="status">
-										The retry window ended. Check whether the handoff arrived
-										before sending again.
-									</p>
-									<div className="flex flex-wrap gap-x-4 gap-y-2">
-										<a href={hrefFor(conversation(attempt.target))}>
-											Check destination conversation
-										</a>
-										<Btn
-											onClick={() => {
-												clearAttempt(attempt.id);
-												setError("");
-											}}
-										>
-											I checked the destination. Unlock draft
-										</Btn>
-									</div>
-								</div>
-							) : (
-								<Btn
-									onClick={() => {
-										if (Date.now() >= attempt.at + attemptLimit)
-											setExpiredId(attempt.id);
-										else void send(attempt);
-									}}
-								>
-									Retry same send
+						{target && (
+							<p>Destination workspace: {target.cwd || "Unavailable"}</p>
+						)}
+						{sourceBusy && (
+							<p role="status">
+								{source.name} is still working in this folder. Both agents can
+								change the same files.
+							</p>
+						)}
+						{target && !target.registered && (
+							<p role="status">
+								This session may not have Pulsar's tools. It can run `pulsar
+								inspect` in a shell instead.
+							</p>
+						)}
+						<div className="flex flex-wrap gap-x-4 gap-y-2">
+							<Btn
+								cls="d-btn primary"
+								disabled={!body.trim() || working || !target || !!attempt}
+								onClick={() =>
+									target &&
+									void send({
+										id: newNonce(),
+										target: target.id,
+										at: Date.now(),
+										body,
+									})
+								}
+							>
+								Send reviewed handoff
+							</Btn>
+							{can("launch") && (
+								<Btn disabled={!body.trim() || !!attempt} onClick={newAgent}>
+									Choose a new agent
 								</Btn>
-							))}
-					</div>
-				</>
-			)}
-			{error && !expired && <p role="alert">{error}</p>}
+							)}
+							{attempt &&
+								!working &&
+								(expired ? (
+									<div>
+										<p role="status">
+											The retry window ended. Check whether the handoff arrived
+											before sending again.
+										</p>
+										<div className="flex flex-wrap gap-x-4 gap-y-2">
+											<a href={hrefFor(conversation(attempt.target))}>
+												Check destination conversation
+											</a>
+											<Btn
+												onClick={() => {
+													clearAttempt(attempt.id);
+													setError("");
+												}}
+											>
+												I checked the destination. Unlock draft
+											</Btn>
+										</div>
+									</div>
+								) : (
+									<Btn
+										onClick={() => {
+											if (Date.now() >= attempt.at + attemptLimit)
+												setExpiredId(attempt.id);
+											else void send(attempt);
+										}}
+									>
+										Retry same send
+									</Btn>
+								))}
+						</div>
+					</>
+				)}
+				{error && !expired && <p role="alert">{error}</p>}
+			</section>
 		</div>
 	);
 }
@@ -416,7 +428,7 @@ export const HandoffReviewView = observer(({ params }: PageProps) => {
 		: agent.data;
 	if (!source)
 		return (
-			<p role="status">
+			<p role="status" className="ds-empty">
 				{(isChild ? child.isError : agent.isError) || !id
 					? "Source conversation unavailable."
 					: "Loading source conversation…"}

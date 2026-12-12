@@ -112,7 +112,13 @@ function SessionViewImpl({
 		agent?.conversationTitle && agent.conversationTitle !== agent.name,
 	);
 	const showHandoff = Boolean(
-		can("send") && agent?.hasTranscript && agent.sessionFrom !== "folder",
+		can("send") &&
+			agent?.hasTranscript &&
+			agent.sessionFrom !== "folder" &&
+			(!mobile ||
+				agent.archived ||
+				sourceLink ||
+				links.some((link) => link.source === id)),
 	);
 
 	return (
@@ -130,13 +136,15 @@ function SessionViewImpl({
 					)}
 					{showHandoff && (
 						<div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 m-0 px-5 pt-1.5 text-xs text-muted-foreground">
-							<button
-								type="button"
-								className="d-btn ghost sm h-6 px-2 text-xs border border-border rounded-full bg-card text-(--ds-text-2) hover:text-foreground hover:border-input hover:bg-accent"
-								onClick={() => openHandoff(id)}
-							>
-								Hand off
-							</button>
+							{(!mobile || agent?.archived) && (
+								<button
+									type="button"
+									className="d-btn ghost sm h-6 px-2 text-xs border border-border rounded-full bg-card text-(--ds-text-2) hover:text-foreground hover:border-input hover:bg-accent"
+									onClick={() => openHandoff(id)}
+								>
+									Hand off
+								</button>
+							)}
 							{sourceLink && (
 								<a
 									href={hrefFor(

@@ -203,8 +203,8 @@ html.md .p-home .p-section h2 {
 	max-width: 100%;
 	overflow: hidden;
 }
-.p-deck-head {
-	padding-inline: 20px 16px;
+.p-fleet-deck .p-section.p-deck-head {
+	padding-inline: 16px;
 }
 .p-deck-head h2 {
 	display: inline-flex;
@@ -226,7 +226,8 @@ html.md .p-home .p-section h2 {
 	max-width: 100%;
 	overflow-x: auto;
 	overflow-y: hidden;
-	padding: 2px 16px 8px;
+	padding: 6px 16px 12px;
+	scroll-padding-inline: 16px;
 	box-sizing: border-box;
 	scroll-snap-type: x proximity;
 	scrollbar-width: none;

@@ -187,7 +187,7 @@ export function Lightbox({
 						Image {at + 1} of {n}
 					</Dialog.Title>
 					<div
-						className={`ds-lightbox-stage absolute inset-0 grid place-items-center pt-[max(56px,var(--sat))] pr-[max(16px,var(--sar))] pb-[max(64px,var(--sab))] pl-[max(16px,var(--sal))] overflow-hidden touch-none ${z.scale > 1 ? "is-zoomed cursor-grab" : "cursor-zoom-in"}`}
+						className={`ds-lightbox-stage absolute inset-0 grid grid-cols-1 grid-rows-1 place-items-center pt-[var(--sat)] pb-[calc(var(--sab)+52px)] overflow-hidden touch-none ${z.scale > 1 ? "is-zoomed cursor-grab" : "cursor-zoom-in"}`}
 						role="application"
 						aria-label={`Image ${at + 1} zoom and pan area`}
 						onPointerDown={down}
@@ -207,12 +207,7 @@ export function Lightbox({
 							}}
 						/>
 					</div>
-					<div className="fixed left-1/2 bottom-[max(14px,var(--sab))] -translate-x-1/2 flex items-center gap-1 px-1.5 py-1 rounded-full bg-[rgba(28,27,26,0.72)] text-white [&_.ds-icon-btn]:size-11 [&_.ds-icon-btn]:text-white [&_.ds-icon-btn:disabled]:opacity-40">
-						{n > 1 && (
-							<span className="ds-lightbox-count px-2 text-[length:var(--ds-text-footnote)] ds-num">
-								{at + 1} of {n}
-							</span>
-						)}
+					<div className="fixed left-1/2 bottom-[max(14px,var(--sab))] -translate-x-1/2 flex items-center w-max rounded-full bg-[rgba(28,27,26,0.72)] text-white [&_.ds-icon-btn]:size-11 [&_.ds-icon-btn]:text-white [&_.ds-icon-btn:disabled]:opacity-40">
 						<Btn
 							cls="ds-icon-btn"
 							aria-label="Zoom out"
@@ -222,6 +217,11 @@ export function Lightbox({
 						>
 							<MinusIcon aria-hidden="true" />
 						</Btn>
+						{n > 1 && (
+							<span className="ds-lightbox-count whitespace-nowrap text-center leading-none px-1 text-[length:var(--ds-text-footnote)] ds-num">
+								{at + 1} of {n}
+							</span>
+						)}
 						<Btn
 							cls="ds-icon-btn"
 							aria-label="Zoom in"

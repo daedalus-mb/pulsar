@@ -21,6 +21,24 @@ test("Lost handoffs, withdrawals, and Pulsar tool cards render cleanly", async (
 	await expect(cards.first()).toBeAttached();
 	await openWorkGroups(conv);
 	expect(await cards.count()).toBeGreaterThanOrEqual(15);
+	await expect(
+		conv.getByText("Working on it", { exact: true }).first(),
+	).toBeVisible();
+	const offsets = await conv
+		.locator(".ds-tool-head:visible")
+		.evaluateAll((heads) => {
+			const center = (node: Element) => {
+				const r = node.getBoundingClientRect();
+				return r.top + r.height / 2;
+			};
+			return heads.flatMap((head) => {
+				const verb = head.querySelector(".ds-tool-verb");
+				if (!verb || head.querySelector(".ds-tool-main:not(:empty)")) return [];
+				return [Math.abs(center(verb) - center(head))];
+			});
+		});
+	expect(offsets.length).toBeGreaterThan(0);
+	expect(Math.max(...offsets)).toBeLessThanOrEqual(1);
 
 	for (const [label, note] of [
 		["unconfirmed", "Pulsar could not confirm delivery."],

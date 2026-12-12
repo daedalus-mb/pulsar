@@ -35,6 +35,7 @@ import { useChangesPeek } from "../changes/data.ts";
 import { Btn } from "../components/ui/kit.tsx";
 import { useAgent } from "../data/index.ts";
 import { gitOffered, showGit } from "../features/git/open.ts";
+import { openHandoff } from "../features/handoff/model.ts";
 import { openFind } from "../features/search/state.ts";
 import { useSharing } from "../features/sharing/register.tsx";
 import { shortModel } from "../lib/format.ts";
@@ -178,6 +179,12 @@ const MoreMenu = observer(function MoreMenu({ a }: { a: AgentRow | null }) {
 			icon: menuIcon(ChartColumnIcon),
 			onSelect: () => setUsageId(a.id),
 		});
+	if (a && can("send") && a.hasTranscript && a.sessionFrom !== "folder")
+		main.push({
+			label: "Hand off",
+			icon: menuIcon(ArrowUpRightIcon),
+			onSelect: () => openHandoff(a.id),
+		});
 	if (a && findInMore)
 		main.push({
 			label: "Find in Messages",
@@ -188,9 +195,9 @@ const MoreMenu = observer(function MoreMenu({ a }: { a: AgentRow | null }) {
 	if (a)
 		for (const b of agentButtons(a, inRepo)) {
 			const target =
-				b.kind === "stop" || b.kind === "files"
+				b.kind === "stop"
 					? main
-					: ["pr", "repo", "branch", "issue"].includes(b.kind)
+					: ["files", "pr", "repo", "branch", "issue"].includes(b.kind)
 						? groups.Project
 						: groups.Session;
 			target.push({

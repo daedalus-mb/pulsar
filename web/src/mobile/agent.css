@@ -118,7 +118,7 @@ html.md .p-agent-actions ion-button {
    keep their bar. */
 .p-agent .m-composer {
 	margin: 4px calc(10px + var(--sar))
-		max(calc(var(--sab) + 4px), calc(var(--kb, 0px) + 8px), 10px)
+		max(var(--sab), calc(var(--kb, 0px) + 4px), 6px)
 		calc(10px + var(--sal));
 	padding: 6px 10px;
 	border: 0;
@@ -231,8 +231,7 @@ html.md .p-agent .session.mobile .m-btn {
 html.ios .p-agent .session.mobile:not(.subagent) {
 	--ds-conv-inset-bottom: calc(
 		var(--p-dock-h, 0px) +
-		4px +
-		max(calc(var(--sab) + 2px), calc(var(--kb, 0px) + 8px), 8px)
+		max(var(--sab), calc(var(--kb, 0px) + 4px), 6px)
 	);
 }
 html.ios .p-agent .session.mobile:not(.subagent) > .m-composer {

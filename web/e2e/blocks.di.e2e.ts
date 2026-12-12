@@ -101,6 +101,12 @@ test("blocks gallery, sans/mono fonts, copy code, lightbox/PDF viewer, and omp t
 	await expect(page.locator(".ds-lightbox .ds-lightbox-count")).toHaveText(
 		/^1 of [4-9]$/,
 	);
+	const counter = page.locator(".ds-lightbox-count");
+	const box = (await counter.boundingBox())!;
+	expect(
+		Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2),
+	).toBeLessThan(1);
+	expect(box.height).toBeLessThan(24);
 	await page.keyboard.press("Escape");
 	await conv.locator(".ds-doc").first().click();
 	await expect(page.locator('.ds-pdf iframe[src^="blob:"]')).toBeVisible();
