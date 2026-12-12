@@ -97,6 +97,7 @@ function makePane(h: PaneH, cycle: string[], mode = cycle[0]!) {
 type FakePane = ReturnType<typeof makePane>;
 const noOc: ApiResult = { ok: false, status: 404, error: "404" };
 interface RigOpts {
+	fallback?: (enabled: boolean) => void;
 	pane?: FakePane | null;
 	loggedMode?: string;
 	codexReady?: boolean;
@@ -142,7 +143,18 @@ function rig(opts: RigOpts = {}) {
 				},
 			} as Caller)
 		: undefined;
+	let fallback = false;
 	c = new ctrl.Controls({
+		yolo: opts.fallback
+			? {
+					get: () => fallback,
+					set: (agentId, enabled) => {
+						opts.fallback!(enabled);
+						fallback = enabled;
+						return { agentId, yolo: enabled, approvedPending: 0 };
+					},
+				}
+			: undefined,
 		lookup: opts.lookup ?? ((id) => agents.find((a) => a.id === id)),
 		commandChild: opts.commandChild,
 		sessions: { extensionFor: () => ext },
@@ -628,4 +640,81 @@ describe("controls", () => {
 			(await rig({ agents: [cl], pane: clPane }).c.modes(cl.id)).canSwitch,
 		).toBe(false);
 	});
+});
+
+test("one YOLO setting prefers native Codex permissions, preserves plan, and restores the prior sandbox", async () => {
+	const a = aOf("codex"),
+		writes: boolean[] = [];
+	const initial = {
+		approvalPolicy: "on-request",
+		sandboxPolicy: { type: "readOnly", networkAccess: false },
+	};
+	let permissions = initial;
+	const { c } = rig({
+		agents: [a],
+		fallback: (v) => writes.push(v),
+		ports: {
+			codexSettings: () => ({
+				connected: true,
+				mode: "plan",
+				policy: permissions.approvalPolicy,
+				nativeYolo: permissions.approvalPolicy === "never",
+				permissions,
+			}),
+			codex: async (calls) => {
+				const [method, params] = calls[0]!;
+				expect(method).toBe("thread/settings/update");
+				expect(params).not.toHaveProperty("collaborationMode");
+				const { threadId, ...rest } = params as typeof initial & {
+					threadId: string;
+				};
+				expect(threadId).toBe(a.sessionId!);
+				permissions = rest;
+				return [{}];
+			},
+		},
+	});
+	const actor = { kind: "terminal" } as const;
+	await c.setYolo(a.id, true, actor);
+	expect(permissions.sandboxPolicy.type).toBe("dangerFullAccess");
+	expect(await c.modes(a.id)).toMatchObject({ current: "plan", yolo: true });
+	await c.setYolo(a.id, false, actor);
+	expect(permissions).toEqual(initial);
+	expect(writes).toEqual([]);
+});
+test("YOLO uses the advertised ACP policy and falls back only without a native control", async () => {
+	const a = aOf("kimi", "t", { meta: { acp: "1" } });
+	let policy = "default",
+		supports = true;
+	const writes: boolean[] = [];
+	const { c } = rig({
+		agents: [a],
+		fallback: (v) => writes.push(v),
+		extension: (req) => {
+			if (req.kind === "permission.set") {
+				policy = String(req.mode);
+				return { result: "ok" };
+			}
+			return {
+				result: "ok",
+				mode: "plan",
+				permissionPolicy: policy,
+				permissionChoices: supports ? [{ id: "default" }, { id: "yolo" }] : [],
+			};
+		},
+	});
+	const actor = { kind: "terminal" } as const;
+	await c.setYolo(a.id, true, actor);
+	expect(policy).toBe("yolo");
+	await c.setYolo(a.id, false, actor);
+	expect(policy).toBe("default");
+	supports = false;
+	await c.setYolo(a.id, true, actor);
+	supports = true;
+	await c.setYolo(a.id, true, actor);
+	expect(policy).toBe("yolo");
+	expect(writes).toEqual([true, false]);
+	await expect(
+		c.setYolo(a.id, false, { kind: "agent", agentId: a.id }),
+	).rejects.toMatchObject({ code: "forbidden" });
 });

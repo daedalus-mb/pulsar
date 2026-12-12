@@ -223,7 +223,7 @@ export interface AgentModes {
 	note?: string;
 	yolo?: boolean;
 	canYolo?: boolean;
-	/** Native policy is independent of Pulsar's auto-approval switch. */
+	/** Provider details for the effective YOLO state. */
 	permissionPolicy?: string;
 	nativeYolo?: boolean;
 	policyLive?: boolean;

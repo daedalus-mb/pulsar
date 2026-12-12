@@ -345,7 +345,8 @@ export function registerAgentRoutes(ctx: HttpRouteContext) {
 		if (!enabled && !localId.includes("/")) {
 			const actor = who(c);
 			service.authorize(actor, "transcript.read", localId);
-			return c.json(service.approvals.setYolo(localId, false, actor));
+			if (!(await service.controls.modes(localId)).nativeYolo)
+				return c.json(service.approvals.setYolo(localId, false, actor));
 		}
 		return c.json(
 			await service.acting.run(

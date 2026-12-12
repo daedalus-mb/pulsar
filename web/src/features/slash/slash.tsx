@@ -39,6 +39,7 @@ import {
 	recentFor,
 	switchMode,
 	toggleYolo,
+	workModes,
 } from "./data.ts";
 import "./slash.css";
 
@@ -432,10 +433,11 @@ function ModeChipImpl(p: ComposerSlotProps) {
 			!m.current &&
 			!m.canYolo &&
 			!m.yolo &&
+			!m.nativeYolo &&
 			!m.permissionPolicy)
 	)
 		return null;
-	const yolo = !!m.yolo;
+	const yolo = !!(m.yolo || m.nativeYolo);
 	const { label, detail } = modeSummary(m);
 	const title = [label, detail, m.canSwitch ? m.note : m.reason]
 		.filter(Boolean)
@@ -493,7 +495,7 @@ function ModeChipImpl(p: ComposerSlotProps) {
 								{m.note}
 							</p>
 						)}
-						{m.modes.map((x) => (
+						{workModes(m).map((x) => (
 							<button
 								key={x.id}
 								type="button"
@@ -539,7 +541,7 @@ function ModeChipImpl(p: ComposerSlotProps) {
 									onClick={async () => {
 										setMenu(false);
 										setBusy(true);
-										await toggleYolo(agent, !yolo);
+										await toggleYolo(agent, !yolo, m.nativeYolo);
 										setBusy(false);
 										refresh();
 									}}
@@ -547,13 +549,11 @@ function ModeChipImpl(p: ComposerSlotProps) {
 									<span className="[&_svg]:size-3.5">
 										{yolo && <CheckIcon aria-hidden="true" />}
 									</span>
-									<span className="mode-label">Pulsar YOLO</span>
+									<span className="mode-label">YOLO</span>
 									<span className="col-start-2 text-muted-foreground text-[11px]">
 										{yolo
-											? m.canYolo
-												? "Turn off auto-approval"
-												: "Connection unavailable · turn off"
-											: "Auto-approve eligible one-time permissions"}
+											? "Turn off YOLO"
+											: "Allow tools to run without asking"}
 									</span>
 								</button>
 							</>

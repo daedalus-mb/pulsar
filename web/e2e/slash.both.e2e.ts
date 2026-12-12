@@ -167,8 +167,8 @@ test("slash commands run, Send as text sends prose, Prove Human gates unproven, 
 });
 
 for (const [current, policyLive, expected] of [
-	["default", true, "Native YOLO"],
-	["plan", false, "Plan · Native YOLO (last seen)"],
+	["default", true, "YOLO"],
+	["plan", false, "Plan · YOLO (last seen)"],
 ] as const) {
 	test(`mode button distinguishes work mode from permissions for ${expected}`, async ({
 		page,
@@ -185,8 +185,9 @@ for (const [current, policyLive, expected] of [
 					canSwitch: true,
 					nativeYolo: true,
 					policyLive,
-					yolo: false,
+					yolo: true,
 					modes: [
+						{ id: "yolo", label: "YOLO" },
 						{ id: "default", label: "Default" },
 						{ id: "plan", label: "Plan" },
 					],
@@ -197,6 +198,14 @@ for (const [current, policyLive, expected] of [
 		const chip = composer.getByTestId("mode-chip");
 		await expect(chip).toHaveText(expected);
 		await chip.click();
+		await expect(
+			page.getByRole(isPhone() ? "button" : "menuitemcheckbox", {
+				name: isPhone() ? "Turn off YOLO" : /^YOLO/,
+			}),
+		).toHaveCount(1);
+		await expect(page.getByRole("menuitemradio", { name: "YOLO" })).toHaveCount(
+			0,
+		);
 		const option = page.getByRole(isPhone() ? "button" : "menuitemradio", {
 			name: /Default work mode/,
 		});

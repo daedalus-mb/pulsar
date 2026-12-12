@@ -31,13 +31,13 @@ test.describe("real daemon @real", () => {
 			.filter({ visible: true })
 			.first();
 		await chip.click();
-		await page.getByRole("button", { name: "Turn on Pulsar YOLO" }).click();
+		await page.getByRole("button", { name: "Turn on YOLO" }).click();
 		await proveInSheet(page);
 		await expect(chip).toHaveAttribute("data-yolo", "true");
 		expect(await first).toMatchObject({ result: { decision: "allow-once" } });
 		expect(await ask()).toMatchObject({ result: { decision: "allow-once" } });
 		await chip.click();
-		await page.getByRole("button", { name: "Turn off Pulsar YOLO" }).click();
+		await page.getByRole("button", { name: "Turn off YOLO" }).click();
 		await expect(chip).not.toHaveAttribute("data-yolo", "true");
 		const manual = ask();
 		await once.click();

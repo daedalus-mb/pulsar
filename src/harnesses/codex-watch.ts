@@ -37,7 +37,12 @@ const QUESTION = "item/tool/requestUserInput";
 const PERMISSIONS = "item/permissions/requestApproval";
 const ELICITATION = "mcpServer/elicitation/request";
 
-type Settings = { mode?: string; policy?: string; nativeYolo?: boolean };
+type Settings = {
+	permissions?: { approvalPolicy: unknown; sandboxPolicy: unknown };
+	mode?: string;
+	policy?: string;
+	nativeYolo?: boolean;
+};
 type Params = Record<string, unknown>;
 
 function object(value: unknown): value is Params {
@@ -56,8 +61,13 @@ function settingsOf(raw: unknown): Settings {
 		const policy = typeof approval === "string" ? approval : "granular";
 		settings.policy =
 			typeof type === "string" ? [policy, type].join(" · ") : policy;
-		if (typeof type === "string")
+		if (typeof type === "string") {
+			settings.permissions = {
+				approvalPolicy: approval,
+				sandboxPolicy: sandbox,
+			};
 			settings.nativeYolo = approval === "never" && type === "dangerFullAccess";
+		}
 	}
 	return settings;
 }

@@ -82,16 +82,17 @@ export async function switchMode(
 export async function toggleYolo(
 	agent: AgentRow,
 	enabled: boolean,
+	native = false,
 ): Promise<YoloResult | null> {
 	try {
-		const r = await api.setYolo(agent.id, enabled);
+		const r = await api.setYolo(agent.id, enabled, native);
 		const waiting = r.awaitingProvider
 			? ` (awaiting provider confirmation for ${r.awaitingProvider})`
 			: "";
 		showToast(
 			enabled
-				? `YOLO auto-approve enabled for ${agent.name}${r.approvedPending ? ` (approved ${r.approvedPending} pending)` : ""}${waiting}`
-				: `YOLO auto-approve turned off for ${agent.name}`,
+				? `YOLO enabled for ${agent.name}${r.approvedPending ? ` (approved ${r.approvedPending} pending)` : ""}${waiting}`
+				: `YOLO turned off for ${agent.name}`,
 			"ok",
 		);
 		return r;
@@ -111,43 +112,43 @@ export function modeOptionLabel(m: AgentModes, label: string) {
 		: label;
 }
 
+export function workModes(m: AgentModes) {
+	return m.modes.filter(
+		(x) =>
+			![
+				"yolo",
+				"bypassPermissions",
+				"bypass-permissions",
+				"agent-full-access",
+			].includes(x.id),
+	);
+}
+
 export function modeSummary(m: AgentModes) {
-	const mode = m.modes.find((x) => x.id === m.current)?.label ?? m.current;
-	const native = m.permissionPolicy;
-	const pulsar = m.yolo
-		? m.canYolo
-			? "Pulsar YOLO"
-			: "Pulsar YOLO unavailable"
-		: null;
-	const current =
-		mode &&
-		!(
-			m.nativeYolo &&
-			(m.current === "yolo" || m.current === "bypassPermissions")
-		)
-			? mode
-			: null;
-	// Default describes collaboration, even when approvals are bypassed.
-	const collaboration = m.collaborationMode ?? current;
-	const work =
-		(m.nativeYolo || m.yolo) && collaboration?.toLowerCase() === "default"
-			? null
-			: collaboration;
+	const on = m.yolo || m.nativeYolo;
+	const mode =
+		workModes(m).find((x) => x.id === m.current)?.label ??
+		(on ? null : m.current);
+	const work = m.collaborationMode ?? mode;
+	const show = work && !(on && work.toLowerCase() === "default");
 	const label =
 		[
-			work && (m.live ? work : `${work} (last seen)`),
-			m.nativeYolo &&
-				(m.policyLive ? "Native YOLO" : "Native YOLO (last seen)"),
-			pulsar,
+			show && (m.live ? work : `${work} (last seen)`),
+			on && (m.nativeYolo && !m.policyLive ? "YOLO (last seen)" : "YOLO"),
 		]
 			.filter(Boolean)
 			.join(" · ") || "Unknown";
-	const detail = [
-		m.collaborationMode && current,
-		native && (m.policyLive ? native : `${native} (last seen)`),
-	]
-		.filter(Boolean)
-		.join(" · ");
+	const detail = on
+		? ""
+		: [
+				m.collaborationMode && mode,
+				m.permissionPolicy &&
+					(m.policyLive
+						? m.permissionPolicy
+						: `${m.permissionPolicy} (last seen)`),
+			]
+				.filter(Boolean)
+				.join(" · ");
 	return { label, detail };
 }
 
@@ -162,7 +163,7 @@ export async function chooseMode(agent: AgentRow) {
 		);
 		return;
 	}
-	const yolo = !!m.yolo;
+	const yolo = !!(m.yolo || m.nativeYolo);
 	if (
 		!m.modes.length &&
 		!m.current &&
@@ -185,7 +186,7 @@ export async function chooseMode(agent: AgentRow) {
 			.filter(Boolean)
 			.join(" · "),
 		buttons: [
-			...m.modes.map((x) => ({
+			...workModes(m).map((x) => ({
 				text: modeOptionLabel(m, x.label) + (x.id === m.current ? " ✓" : ""),
 				disabled: !m.canSwitch || x.id === m.current,
 				handler: () => void switchMode(agent, x.id, x.label),
@@ -193,15 +194,15 @@ export async function chooseMode(agent: AgentRow) {
 			...(yolo
 				? [
 						{
-							text: "Turn off Pulsar YOLO",
+							text: "Turn off YOLO",
 							role: "destructive" as const,
-							handler: () => void toggleYolo(agent, false),
+							handler: () => void toggleYolo(agent, false, m.nativeYolo),
 						},
 					]
 				: m.canYolo
 					? [
 							{
-								text: "Turn on Pulsar YOLO",
+								text: "Turn on YOLO",
 								handler: () => void toggleYolo(agent, true),
 							},
 						]

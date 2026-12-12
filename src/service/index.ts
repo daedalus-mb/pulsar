@@ -3056,18 +3056,13 @@ const RPC_HANDLERS: Record<string, RpcHandler> = {
 				fail("not_found", `no agent ${id}`);
 			return {
 				agentId: target.id,
-				yolo: s.approvals.isYolo(target.id),
+				yolo: !!(await s.controls.modes(target.id)).yolo,
 				approvedPending: 0,
 			};
 		}
 		if (typeof p.enabled !== "boolean")
 			fail("bad_request", "enabled must be a boolean");
-		if (p.enabled) {
-			const target = s.registry.get(id);
-			if (!target || !(await s.controls.canYolo(target)))
-				fail("unsupported", "No active approval connection for this session");
-		}
-		return s.approvals.setYolo(id, p.enabled, caller.principal);
+		return s.controls.setYolo(id, p.enabled, caller.principal);
 	},
 	lookup: (s, c, p) =>
 		s.askPool(

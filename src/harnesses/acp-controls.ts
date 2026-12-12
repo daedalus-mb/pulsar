@@ -95,7 +95,9 @@ function configSelection(
 	options: SessionConfigOption[],
 	category: Category,
 ): Selection | null {
-	const opt = selectOption(options, category);
+	return selectionFrom(selectOption(options, category));
+}
+function selectionFrom(opt: ReturnType<typeof selectOption>) {
 	if (!opt) return null;
 	const values = opt.options.flatMap((item) =>
 		"options" in item ? item.options : [item],
@@ -111,6 +113,7 @@ function configSelection(
 
 export class AcpSessionControls {
 	private configured: Selection | null = null;
+	permission: Selection | null = null;
 	permissionPolicy: string | null = null;
 	private legacy: Selection | null = null;
 	private selectors: Record<AcpSelectorCommand, Selection | null> = {
@@ -215,6 +218,9 @@ export class AcpSessionControls {
 					item.id,
 				),
 		);
+		this.permission = selectionFrom(
+			permission?.type === "select" ? permission : null,
+		);
 		this.permissionPolicy =
 			permission?.type === "select" && validAcpModeId(permission.currentValue)
 				? permission.currentValue
@@ -256,15 +262,22 @@ export class AcpSessionControls {
 		agent: ClientContext,
 		sessionId: string,
 		target: string,
-		kind: "mode" | AcpSelectorCommand = "mode",
+		kind: "mode" | "permission" | AcpSelectorCommand = "mode",
 	) {
-		const sel = kind === "mode" ? this.selection : this.selectors[kind];
+		const sel =
+			kind === "permission"
+				? this.permission
+				: kind === "mode"
+					? this.selection
+					: this.selectors[kind];
 		if (!sel?.modes.some((item) => item.id === target)) {
 			return {
 				result: "unsupported",
 				detail:
 					kind !== "mode"
-						? this.commandHelp(kind)
+						? kind === "permission"
+							? "Permission policy unavailable."
+							: this.commandHelp(kind)
 						: "The agent did not advertise this ACP mode.",
 			};
 		}
@@ -292,7 +305,9 @@ export class AcpSessionControls {
 			if (this.legacy === sel) this.legacy = { ...sel, current: target };
 		}
 		if (kind !== "mode") {
-			return this.selectors[kind]?.current === target
+			return (kind === "permission"
+				? this.permission?.current
+				: this.selectors[kind]?.current) === target
 				? { result: "ok" }
 				: {
 						result: "failed",

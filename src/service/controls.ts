@@ -53,6 +53,7 @@ import {
 	type TmuxResult,
 } from "../tmux.ts";
 import { type Agent, isFolderGuess } from "../types.ts";
+import { BoundedMap } from "../util.ts";
 import type { Acting, VerifiedUser } from "./acting.ts";
 import {
 	antigravityControlEntries,
@@ -286,6 +287,13 @@ type ControlDeps = {
 	catalog?: Partial<CatalogPorts>;
 };
 
+type LocalModes = AgentModes & { permissionChoices?: ModeOption[] };
+function isBypass(id: string, harness: string) {
+	return (
+		["yolo", "bypassPermissions", "bypass-permissions"].includes(id) ||
+		(harness === "codex" && id === "agent-full-access")
+	);
+}
 export class Controls {
 	remote: RemoteControls | null = null;
 	readonly catalogs: Catalogs;
@@ -330,10 +338,7 @@ export class Controls {
 			const enabled = (params as { enabled?: unknown } | null)?.enabled;
 			if (typeof enabled !== "boolean")
 				fail("bad_request", "enabled must be a boolean");
-			const local = this.local(agent!);
-			if (!this.d.yolo || (enabled && !(await this.canYolo(local))))
-				fail("unsupported", "YOLO auto-approve is unavailable");
-			return this.d.yolo.set(local.id, enabled, user);
+			return this.setYolo(agent!, enabled, user);
 		});
 		deps.acting?.register("agents.command", async ({ agent, params, user }) => {
 			const line = lineParam(params);
@@ -376,22 +381,148 @@ export class Controls {
 			!isFolderGuess(agent)
 				? await this.opencodeSession(agent).catch(() => null)
 				: undefined;
-		const [modes, codexPlan, canYolo] = await Promise.all([
-			this.readModes(agent, openCode),
-			this.codexPlans?.read(agent),
-			this.d.yolo &&
-				(openCode === undefined ? this.canYolo(agent) : !!openCode),
-		]);
-		const yolo = this.d.yolo?.get(agent.id) ?? false;
+		const [{ permissionChoices, ...modes }, codexPlan, canYolo] =
+			await Promise.all([
+				this.readModes(agent, openCode),
+				this.codexPlans?.read(agent),
+				this.d.yolo &&
+					(openCode === undefined ? this.canYolo(agent) : !!openCode),
+			]);
+		const yolo = modes.nativeYolo || this.d.yolo?.get(agent.id);
+		const nativeSwitch =
+			permissionChoices?.some((x) => isBypass(x.id, agent.harness)) ||
+			(modes.canSwitch &&
+				modes.modes.some((x) => isBypass(x.id, agent.harness)));
 
 		return {
 			...modes,
 			...(codexPlan ? { codexPlan } : {}),
 			...(yolo ? { yolo: true } : {}),
-			...(canYolo ? { canYolo: true } : {}),
+			...(canYolo || nativeSwitch ? { canYolo: true } : {}),
 		};
 	}
 
+	private switching = new Set<string>();
+	private previous = new BoundedMap<
+		string,
+		{
+			mode?: string;
+			permissions?: { approvalPolicy: unknown; sandboxPolicy: unknown };
+		}
+	>(500);
+
+	async setYolo(
+		id: string,
+		enabled: boolean,
+		actor: Principal,
+	): Promise<YoloResult> {
+		if (actor.kind === "agent") fail("forbidden", "Agents cannot toggle YOLO.");
+		const fallback = this.d.yolo;
+		if (!fallback) fail("unsupported", "YOLO is unavailable.");
+		if (this.switching.has(id))
+			fail("busy", "The session is changing permissions.");
+		this.switching.add(id);
+		try {
+			const a = this.local(id);
+			const state = await this.readModes(a);
+			if (this.local(id).sessionId !== a.sessionId)
+				fail("not_found", "The session changed.");
+			// Turning off must clear legacy auto-approvals even if the provider is unreachable.
+			if (!enabled && fallback.get(id)) fallback.set(id, false, actor);
+			const native = !!state.nativeYolo;
+			const done = () => {
+				if (enabled && fallback.get(id)) fallback.set(id, false, actor);
+				if (!enabled) this.previous.delete(id);
+				return { agentId: id, yolo: enabled, approvedPending: 0 };
+			};
+			if (native === enabled && (!native || state.policyLive)) return done();
+			const managed = a.meta.acp === "1";
+			const prev = this.previous.get(id);
+			if (!managed && a.harness === "codex" && a.sessionId) {
+				const threadId = a.sessionId;
+				const settings = this.ports.codexSettings(threadId);
+				if (settings.connected && settings.permissions) {
+					const policy = enabled
+						? {
+								approvalPolicy: "never",
+								sandboxPolicy: { type: "dangerFullAccess" },
+							}
+						: (prev?.permissions ?? {
+								approvalPolicy: "on-request",
+								sandboxPolicy: {
+									type: "workspaceWrite",
+									writableRoots: [],
+									networkAccess: false,
+									excludeTmpdirEnvVar: false,
+									excludeSlashTmp: false,
+								},
+							});
+					try {
+						await this.ports.codex([
+							["thread/settings/update", { threadId, ...policy }],
+						]);
+						if (enabled)
+							this.previous.set(id, { permissions: settings.permissions });
+						for (let i = 0; i < 20; i++) {
+							const updated = this.ports.codexSettings(threadId);
+							if (updated.connected && updated.nativeYolo === enabled)
+								return done();
+							await this.ports.sleep(75);
+						}
+						fail("unavailable", "Codex did not confirm the permission change.");
+					} catch (e) {
+						if (!(e instanceof CodexRpcError && e.code === -32601)) throw e;
+					}
+				}
+			}
+			const permissions = state.permissionChoices;
+			const separate = permissions?.some((x) => isBypass(x.id, a.harness));
+			const choices = separate ? permissions! : state.modes;
+			const bypass = choices.find((x) => isBypass(x.id, a.harness));
+			if (
+				(managed || a.harness === "claude") &&
+				(separate || (state.canSwitch && state.live)) &&
+				bypass
+			) {
+				const reset = [
+					prev?.mode,
+					"default",
+					"agent",
+					"workspace-write",
+					"normal",
+					"ask",
+					"read-only",
+				].find(
+					(k) =>
+						k && choices.some((m) => m.id === k) && !isBypass(k, a.harness),
+				);
+				const target = enabled ? bypass.id : reset;
+				if (target) {
+					const result = separate
+						? await this.acpAction(
+								a,
+								{ kind: "permission.set", mode: target },
+								"mode",
+							)
+						: await this.setMode(a, target);
+					if (result.result === "ok") {
+						const prior = separate ? state.permissionPolicy : state.current;
+						if (enabled && prior) this.previous.set(id, { mode: prior });
+						return done();
+					}
+					if (!["unsupported", "busy"].includes(result.result))
+						fail("unavailable", result.detail ?? "Permission change failed.");
+				}
+			}
+			if (!enabled)
+				fail("unsupported", "Turn off YOLO in the session when it is idle.");
+			if (!(await this.canYolo(a)))
+				fail("unsupported", "No active approval connection for this session");
+			return fallback.set(id, true, actor);
+		} finally {
+			this.switching.delete(id);
+		}
+	}
 	async canYolo(agent: Agent): Promise<boolean> {
 		if (agent.status === "gone" || isFolderGuess(agent)) return false;
 		if (agent.meta.acp === "1") return !!this.d.sessions.extensionFor(agent.id);
@@ -636,7 +767,7 @@ export class Controls {
 	private async readModes(
 		agent: Agent,
 		openCode?: Record<string, unknown> | null,
-	): Promise<AgentModes> {
+	): Promise<LocalModes> {
 		if (isFolderGuess(agent))
 			return this.modeState(agent, [], null, false, false, FOLDER_GUESS);
 		if (agent.meta.acp === "1") {
@@ -648,7 +779,7 @@ export class Controls {
 				r?.detail ??
 					(r ? "The session has no advertised ACP modes." : NO_EXTENSION),
 			);
-			const state = this.modeState(
+			const state: LocalModes = this.modeState(
 				agent,
 				modes,
 				cur,
@@ -662,14 +793,14 @@ export class Controls {
 				r.collaborationMode !== cur
 			)
 				state.collaborationMode = r.collaborationMode;
+			if (ok && Array.isArray(r.permissionChoices))
+				state.permissionChoices = r.permissionChoices.filter((x) =>
+					validAcpModeId(x?.id),
+				);
 			const reported =
 				ok && validAcpModeId(r.permissionPolicy) ? r.permissionPolicy : null;
 			const policy = reported ?? cur;
-			const bypass =
-				policy === "yolo" ||
-				policy === "bypassPermissions" ||
-				policy === "bypass-permissions" ||
-				(agent.harness === "codex" && policy === "agent-full-access");
+			const bypass = policy !== null && isBypass(policy, agent.harness);
 			if (
 				ok &&
 				policy &&

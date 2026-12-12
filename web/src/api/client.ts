@@ -349,7 +349,7 @@ const ctrl = (op: ActingOp, agentId: string, sub: string, params: object) =>
 
 let sharedAccess = false;
 const REMOTE_PASSKEY_MSG =
-	"That machine doesn't know this device yet. Open Pulsar on that machine and prove you're human there.";
+	"Open Pulsar on the other machine and prove you're human to register this device.";
 
 type RoomCreateMsgRes = {
 	room: RoomSummary;
@@ -555,8 +555,8 @@ export const api = {
 		request<CommandCatalog>(ap(agentId, "/commands"), { signal }),
 	setMode: (agentId: string, mode: string) =>
 		ctrl("agents.mode", agentId, "/mode", { mode }),
-	setYolo: (agentId: string, enabled: boolean) =>
-		!enabled && !agentId.includes("/")
+	setYolo: (agentId: string, enabled: boolean, native = false) =>
+		!enabled && !native && !agentId.includes("/")
 			? post<YoloResult>(ap(agentId, "/yolo"), { enabled: false })
 			: api.actPost<YoloResult>(
 					"agents.yolo",
@@ -610,7 +610,7 @@ export const api = {
 		const assertion = await authenticatePasskey(
 			ap(agentId, "/stop/options"),
 			{},
-			"That agent's machine doesn't know this device yet. Open Pulsar on that machine and prove you're human there.",
+			"Open Pulsar on the agent's machine and prove you're human to register this device.",
 		);
 		return post<StopResult>(ap(agentId, "/stop"), { assertion });
 	},

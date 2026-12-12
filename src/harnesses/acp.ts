@@ -1971,6 +1971,7 @@ class Bridge implements AcpSteerHost, BridgeHost {
 				result: "ok",
 				mode: modes?.current ?? null,
 				permissionPolicy: this.controls.permissionPolicy,
+				permissionChoices: !busy ? this.controls.permission?.modes : undefined,
 				collaborationMode: this.controls.current("collaboration"),
 				modes: this.controls.modeChoices(),
 				canSwitch: !busy && !!modes?.modes.length,
@@ -1985,6 +1986,8 @@ class Bridge implements AcpSteerHost, BridgeHost {
 				...busyDetail,
 			};
 		}
+		if (req.kind === "permission.set" && typeof req.mode === "string")
+			return busy ? busyRes : this.selectConfig(req.mode, "permission");
 		if (req.kind === "mode.set" && typeof req.mode === "string")
 			return busy ? busyRes : this.selectConfig(req.mode, "mode");
 		if (line === null) return fail("Unknown ACP control request.");
@@ -2017,7 +2020,7 @@ class Bridge implements AcpSteerHost, BridgeHost {
 
 	private async selectConfig(
 		target: string,
-		kind: "mode" | AcpSelectorCommand,
+		kind: "mode" | "permission" | AcpSelectorCommand,
 	) {
 		if (!this.connection || !this.sessionId) return { result: "unsupported" };
 		this.switchingConfig = true;
