@@ -492,7 +492,11 @@ export const codex: HarnessDriver = {
 					: codexWatch().reply(p, r),
 	},
 
-	names: { intervalMs: 5000, read: (agents) => codexNames(agents) },
+	names: {
+		intervalMs: 5000,
+		read: async (agents) =>
+			codexNames(agents, undefined, (await codexHost())?.threads),
+	},
 
 	liveness: {
 		sharedHost: (agent) =>
@@ -529,15 +533,19 @@ export const codex: HarnessDriver = {
 				host?.pid != null
 					? [...host.threads.values()]
 							.filter((t) => !t.parentId)
-							.map((t) => ({
-								harness: "codex",
-								sessionId: t.id,
-								pid: host.pid,
-								cwd: t.cwd,
-								status: t.status,
-								model: t.model,
-								meta: {},
-							}))
+							.map(
+								(t): Scanned => ({
+									harness: "codex",
+									sessionId: t.id,
+									pid: host.pid,
+									cwd: t.cwd,
+									status: t.status,
+									model: t.model,
+									meta: t.name
+										? { harnessName: t.name, harnessNameSource: "user" }
+										: {},
+								}),
+							)
 					: [];
 			// Threads outside the shared app-server are judged by liveness, not by absence here.
 			return {

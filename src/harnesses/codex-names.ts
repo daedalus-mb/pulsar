@@ -106,11 +106,14 @@ export async function searchCodexNames(terms: string[]) {
 export async function codexNames(
 	agents: Agent[],
 	from: CodexNameIndex = index,
+	threads?: ReadonlyMap<string, { name?: string }>,
 ): Promise<HarnessName[]> {
 	await from.refresh();
 	const out: HarnessName[] = [];
 	for (const agent of agents) {
-		const name = agent.sessionId ? from.get(agent.sessionId) : undefined;
+		const name = agent.sessionId
+			? threads?.get(agent.sessionId)?.name || from.get(agent.sessionId)
+			: undefined;
 		if (name?.trim()) out.push({ agent, name, source: "user" });
 	}
 	return out;

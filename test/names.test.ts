@@ -266,6 +266,20 @@ test("CodexNameIndex, codexNames & hostSessionName", async () => {
 		).map((g) => [g.agent.sessionId, g.name, g.source]),
 	).toEqual([["t1", "Recover TODO", "user"]]);
 
+	const live = new Map([
+		["t1", { name: "Renamed in Codex" }],
+		["t3", { name: "Live only" }],
+	]);
+	expect(
+		(
+			await codexNames(
+				[agent("t1"), agent("t3")],
+				new CodexNameIndex(() => file),
+				live,
+			)
+		).map((r) => r.name),
+	).toEqual(["Renamed in Codex", "Live only"]);
+
 	const ctx = (name?: string, titleSource?: string) => ({
 		sessionManager: {
 			getSessionName: () => name,

@@ -12,6 +12,7 @@ export interface CodexThread {
 	parentId: string | null;
 	status: "busy" | "idle" | "unknown";
 	model?: string;
+	name?: string;
 }
 export interface CodexHost {
 	pid: number | null;
@@ -108,6 +109,7 @@ async function readHost(socket: string): Promise<CodexHost | null> {
 					id: string;
 					cwd?: string;
 					model?: string;
+					name?: string;
 					parentThreadId?: string;
 					source?: unknown;
 					status?: { type?: string };
@@ -129,6 +131,7 @@ async function readHost(socket: string): Promise<CodexHost | null> {
 				parentId: t.parentThreadId ?? null,
 				status:
 					type === "active" ? "busy" : type === "idle" ? "idle" : "unknown",
+				name: typeof t.name === "string" ? t.name.trim() : undefined,
 				model: typeof t.model === "string" ? t.model : undefined,
 			});
 		}

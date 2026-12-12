@@ -136,7 +136,11 @@ export function toPublic(agent: Agent): PublicAgent {
 	const { meta, ...rest } = agent;
 	return {
 		...rest,
-		...(meta.acpTitle ? { conversationTitle: meta.acpTitle } : {}),
+		...(meta.acpTitle
+			? { conversationTitle: meta.acpTitle }
+			: agent.harness === "codex" && meta.harnessName
+				? { conversationTitle: meta.harnessName }
+				: {}),
 		...(isFolderGuess(agent) ? { sessionFrom: "folder" } : {}),
 	};
 }
