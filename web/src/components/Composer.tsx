@@ -583,9 +583,9 @@ function ComposerImpl({
 					</PromptInputFooter>
 				</PromptInput>
 			)}
-			{pendingSubmit && (
+			{phase === "checking" && (
 				<p className="muted small" role="status">
-					{phase === "checking" ? "Checking recipients…" : "Sending…"}
+					Checking recipients…
 				</p>
 			)}
 			{ran && !error && (

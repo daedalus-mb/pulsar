@@ -15,8 +15,8 @@ export function ChangesButton({ id }: { id: string }) {
 		>
 			<FileDiffIcon aria-hidden="true" />
 			{n > 0 && (
-				<span className="absolute -top-[5px] left-[calc(50%+2px)] min-w-4 h-4 px-1 rounded-lg bg-(--ds-needs-badge) text-(--ds-on-needs) text-[10.5px] font-semibold leading-4 text-center ds-num shadow-[0_0_0_1.5px_var(--ds-surface)]">
-					{n}
+				<span className="relative -top-1 -ml-1 shrink-0 min-w-4 h-4 px-1 rounded-lg bg-(--ds-needs-badge) text-(--ds-on-needs) text-[10.5px] font-semibold leading-4 text-center ds-num shadow-[0_0_0_1.5px_var(--ds-surface)]">
+					{n > 99 ? "99+" : n}
 				</span>
 			)}
 		</IonButton>

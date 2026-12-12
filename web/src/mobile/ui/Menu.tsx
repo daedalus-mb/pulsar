@@ -113,7 +113,7 @@ export function Menu({
 				inert={!open}
 				data-testid="menu"
 			>
-				<MenuList>
+				<MenuList className="my-0!">
 					{items.map((it) => (
 						<MenuListItem
 							key={it.label}

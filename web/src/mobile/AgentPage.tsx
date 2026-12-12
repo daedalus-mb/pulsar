@@ -109,6 +109,7 @@ const MoreMenu = observer(function MoreMenu({ a }: { a: AgentRow | null }) {
 		"Session" | "Project" | "Sharing" | null
 	>(null);
 	const main: MenuItem[] = [];
+	const last: MenuItem[] = [];
 	const groups: Record<NonNullable<typeof section>, MenuItem[]> = {
 		Session: [],
 		Project: [],
@@ -126,19 +127,19 @@ const MoreMenu = observer(function MoreMenu({ a }: { a: AgentRow | null }) {
 			setArchiving(false);
 		}
 	};
-	if (sharing?.protect)
-		groups.Sharing.push({
-			label: "Make sensitive",
-			icon: menuIcon(Share2Icon),
-			disabled: sharing.busy,
-			onSelect: () => void sharing.protect?.(),
-		});
 	if (sharing)
 		groups.Sharing.push({
 			label: sharing.shared ? "Make personal" : "Share session",
 			icon: menuIcon(Share2Icon),
 			disabled: sharing.busy,
 			onSelect: () => void sharing.change(),
+		});
+	if (sharing?.protect)
+		groups.Sharing.push({
+			label: "Make sensitive",
+			icon: menuIcon(Share2Icon),
+			disabled: sharing.busy,
+			onSelect: () => void sharing.protect?.(),
 		});
 	if (a && gitInMore && gitOffered.value.has(a.id))
 		groups.Project.push({
@@ -166,13 +167,6 @@ const MoreMenu = observer(function MoreMenu({ a }: { a: AgentRow | null }) {
 			onSelect: () => setControlMode("fork"),
 		});
 	}
-	if (a && (!a.archived || a.softArchived) && !a.id.includes("/sub:"))
-		groups.Session.push({
-			label: a.softArchived ? "Unarchive" : "Archive",
-			icon: menuIcon(a.softArchived ? ArrowUpRightIcon : FolderIcon),
-			disabled: archiving,
-			onSelect: () => void toggleArchive(a),
-		});
 	if (a && can("usage") && !a.id.includes("/sub:"))
 		groups.Session.push({
 			label: "Session usage",
@@ -186,7 +180,7 @@ const MoreMenu = observer(function MoreMenu({ a }: { a: AgentRow | null }) {
 			onSelect: () => openHandoff(a.id),
 		});
 	if (a && findInMore)
-		main.push({
+		main.unshift({
 			label: "Find in Messages",
 			icon: menuIcon(SearchIcon),
 			disabled: !can("search") || !a.hasTranscript,
@@ -196,18 +190,28 @@ const MoreMenu = observer(function MoreMenu({ a }: { a: AgentRow | null }) {
 		for (const b of agentButtons(a, inRepo)) {
 			const target =
 				b.kind === "stop"
-					? main
+					? last
 					: ["files", "pr", "repo", "branch", "issue"].includes(b.kind)
 						? groups.Project
 						: groups.Session;
-			target.push({
+			const item: MenuItem = {
 				label: b.text,
 				icon: menuIcon(ACTION_ICON[b.kind]),
 				destructive: b.role === "destructive",
 				disabled: b.disabled,
 				onSelect: () => b.handler?.(),
-			});
+			};
+			if (["pin", "unpin", "mode", "files"].includes(b.kind))
+				target.unshift(item);
+			else target.push(item);
 		}
+	if (a && (!a.archived || a.softArchived) && !a.id.includes("/sub:"))
+		groups.Session.push({
+			label: a.softArchived ? "Unarchive" : "Archive",
+			icon: menuIcon(a.softArchived ? ArrowUpRightIcon : FolderIcon),
+			disabled: archiving,
+			onSelect: () => void toggleArchive(a),
+		});
 	const groupIcons = {
 		Session: FolderIcon,
 		Project: GitBranchIcon,
@@ -234,7 +238,7 @@ const MoreMenu = observer(function MoreMenu({ a }: { a: AgentRow | null }) {
 				},
 				...groups[section],
 			]
-		: main;
+		: [...main, ...last];
 	return (
 		<>
 			<IonButton

@@ -66,11 +66,30 @@ test("header action breakpoints, iPhone text size, and menu icon sizing", async 
 	await open(page, id, 320);
 	await expect.poll(() => shownActions(page)).toEqual(["Changes", "More"]);
 	await fits(page);
+	const badge = actions(page).locator(".p-changes-btn span.ds-num");
+	await expect(badge).toBeVisible();
+	expect(
+		await badge.evaluate((el) => {
+			el.textContent = "99+";
+			const b = el.getBoundingClientRect(),
+				host = el.closest("ion-button")!.getBoundingClientRect();
+			return b.right <= host.right - 1 && b.top >= host.top;
+		}),
+	).toBe(true);
 	await more(page).click();
 	const items = page
 		.getByRole("menu", { name: "apparish-auth actions" })
 		.getByRole("menuitem");
-	await expect(items.first()).toBeVisible();
+	await expect(items.first()).toHaveText("Find in Messages");
+	const labels = await items.allTextContents();
+	if (labels.includes("Stop Turn…")) expect(labels.at(-1)).toBe("Stop Turn…");
+	expect(
+		await items
+			.first()
+			.evaluate(
+				(el) => getComputedStyle(el.closest(".k-list")!).marginBlockStart,
+			),
+	).toBe("0px");
 	await expect(items.filter({ hasText: "Hand off" })).toHaveCount(1);
 	await expect(
 		page.locator(".session-top button", { hasText: "Hand off" }),
