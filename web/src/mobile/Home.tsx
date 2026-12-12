@@ -18,6 +18,7 @@ import {
 	type Row,
 } from "../components/treeRows.ts";
 import { Btn } from "../components/ui/kit.tsx";
+
 import { num } from "../lib/format.ts";
 import { Slot } from "../lib/registry.tsx";
 import { navigate } from "../lib/router.ts";
@@ -731,6 +732,9 @@ const CompactHomeList = observer(function CompactHomeList() {
 	return loading ? <SkeletonRows count={9} section /> : <HomeList />;
 });
 
+const Outbox = lazy(() =>
+	import("../features/queue/Outbox.tsx").then((m) => ({ default: m.Outbox })),
+);
 function HomeImpl() {
 	const wide = splitTouch.value;
 	return (
@@ -763,6 +767,9 @@ function HomeImpl() {
 			<div className="p-home-body" onTouchStart={noteInteraction}>
 				<div className="p-home-head">
 					<ConnectionBanner />
+					<Suspense fallback={null}>
+						<Outbox />
+					</Suspense>
 					<InstallHint />
 				</div>
 				<ActivitySummary />

@@ -1,12 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, errorText } from "../../api/client.ts";
-import type {
-	AgentRow,
-	RoomDetail,
-	RoomKind,
-	RoomRole,
-	RoomSummary,
-} from "../../api/types.ts";
+import type { AgentRow, RoomKind, RoomRole } from "../../api/types.ts";
+import { queryClient } from "../../data/runtime.ts";
 import { navigate } from "../../lib/router.ts";
 import {
 	agentRows,
@@ -58,12 +54,21 @@ export function useRoomsData(
 	const ready = Boolean(hello.value) && can("rooms");
 	const [kindFilter, setKindFilter] = useState<KindFilter>("all");
 	const [showArchived, setShowArchived] = useState(false);
-	const [rooms, setRooms] = useState<RoomSummary[]>([]);
-	const [loadingRooms, setLoadingRooms] = useState(true);
-	const [roomsError, setRoomsError] = useState<string | null>(null);
-	const [detail, setDetail] = useState<RoomDetail | null>(null);
-	const [loadingDetail, setLoadingDetail] = useState(false);
-	const [detailError, setDetailError] = useState<string | null>(null);
+	const list = useQuery(
+		{
+			queryKey: ["rooms", showArchived],
+			queryFn: () => api.rooms(showArchived),
+			enabled: ready,
+			retry: false,
+		},
+		queryClient,
+	);
+	const rooms = list.data?.items ?? [];
+	const loadingRooms = list.isPending;
+	const roomsError =
+		list.error && !list.data
+			? errorText(list.error, "Could not load rooms.")
+			: null;
 	const [liveAgents, setLiveAgents] = useState<AgentRow[]>([]);
 	const [modal, setModal] = useState<ModalMode | null>(() => {
 		const a = params.action;
@@ -84,27 +89,6 @@ export function useRoomsData(
 			);
 		}
 	}, [arg, params.action]);
-
-	const loadRooms = useCallback(
-		async (silent = false) => {
-			if (!ready) return;
-			if (!silent) setLoadingRooms(true);
-			setRoomsError(null);
-			try {
-				const res = await api.rooms(showArchived);
-				setRooms(res.items);
-			} catch (err) {
-				setRoomsError(errorText(err, "Could not load rooms."));
-			} finally {
-				if (!silent) setLoadingRooms(false);
-			}
-		},
-		[ready, showArchived],
-	);
-
-	useEffect(() => {
-		void loadRooms(rooms.length > 0);
-	}, [loadRooms, rev]);
 
 	useEffect(() => {
 		if (!ready) return;
@@ -134,47 +118,31 @@ export function useRoomsData(
 		return filteredRooms[0]?.slug ?? rooms[0]?.slug ?? "";
 	}, [arg, mobile, filteredRooms, rooms]);
 
-	const loadDetail = useCallback(
-		async (slug: string, silent = false) => {
-			if (!ready || !slug) {
-				setDetail(null);
-				return;
-			}
-			if (!silent) setLoadingDetail(true);
-			setDetailError(null);
-			try {
-				const d = await api.room(slug, { limit: 150 });
-				setDetail(d);
-			} catch (err) {
-				setDetailError(errorText(err, `Could not load room:${slug}.`));
-			} finally {
-				if (!silent) setLoadingDetail(false);
-			}
+	const room = useQuery(
+		{
+			queryKey: ["room", activeSlug],
+			queryFn: () => api.room(activeSlug, { limit: 150 }),
+			enabled: ready && !!activeSlug,
+			retry: false,
 		},
-		[ready],
+		queryClient,
 	);
-
-	useEffect(() => {
-		if (!activeSlug) {
-			setDetail(null);
-			setDetailError(null);
-			return;
-		}
-		const sameRoom = detail?.room.slug === activeSlug;
-		void loadDetail(activeSlug, sameRoom);
-	}, [activeSlug, loadDetail, rev]);
-
+	const detail = room.data ?? null;
+	const loadingDetail = !!activeSlug && room.isPending;
+	const detailError =
+		room.error && !room.data
+			? errorText(room.error, `Could not load room:${activeSlug}.`)
+			: null;
 	const agents = useMemo(() => collectKnownAgents(liveAgents), [liveAgents]);
-
-	const refreshNow = useCallback(
-		async (slug?: string) => {
-			await Promise.all([
-				loadRooms(true),
-				slug ? loadDetail(slug, true) : Promise.resolve(),
-			]);
-		},
-		[loadRooms, loadDetail],
-	);
+	const refreshNow = useCallback(async (slug?: string) => {
+		await Promise.all([
+			queryClient.invalidateQueries({ queryKey: ["rooms"] }),
+			slug && queryClient.invalidateQueries({ queryKey: ["room", slug] }),
+		]);
+	}, []);
+	useEffect(() => {
+		if (rev) void refreshNow(activeSlug);
+	}, [rev, activeSlug, refreshNow]);
 
 	return {
 		kindFilter,

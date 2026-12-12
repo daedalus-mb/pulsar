@@ -68,6 +68,14 @@ export const can = (f: Feature) => hello.value?.features.includes(f) ?? false;
 export const failure = signal<{ kind: FailureKind; detail?: string } | null>(
 	null,
 );
+export function offlineView() {
+	const kind = failure.value?.kind;
+	return (
+		!!hello.value &&
+		!hello.value.sharedAccess &&
+		(kind === "offline" || kind === "daemon-down")
+	);
+}
 export const streamState = signal<
 	"connecting" | "open" | "retrying" | "closed"
 >("connecting");
@@ -356,6 +364,7 @@ export async function boot() {
 	const first = api.hello();
 	first.catch(() => {});
 	const b = await dataLayer();
+	await b.restoreReads().catch(() => {});
 	b.startBridge(first);
 }
 

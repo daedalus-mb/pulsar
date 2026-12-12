@@ -96,9 +96,10 @@ test("optimistic send, Retry/dedup, broadcast retry, Answering…, and Stop Stop
 	});
 	const lost = `lost response ${Date.now()}`;
 	await send(page, lost);
-	const failed = page.locator('[data-send-state="failed"]');
-	await expect(failed).toContainText("Not sent");
-	await failed.getByRole("button", { name: "Retry" }).click();
+	const box = page.getByRole("region", { name: "Device outbox" }).last();
+	await expect(box).toContainText(lost);
+	await box.getByRole("button", { name: "Retry" }).click();
+	await expect(box).toHaveCount(0);
 	await expect(echoed(page, lost)).toHaveCount(1, { timeout: 10_000 });
 	await mockRealtime(request, {
 		action: "receipt",

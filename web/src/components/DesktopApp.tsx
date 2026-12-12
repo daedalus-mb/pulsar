@@ -1,6 +1,12 @@
 import { route } from "../lib/router.ts";
 import { observer } from "../lib/signals.ts";
-import { failure, hello, streamState, toast } from "../lib/store.ts";
+import {
+	failure,
+	hello,
+	offlineView,
+	streamState,
+	toast,
+} from "../lib/store.ts";
 import {
 	FailureScreen,
 	FirstRun,
@@ -17,7 +23,7 @@ import Desktop from "./DesktopLayout.tsx";
 import { ShellSkeleton } from "./desktop/ShellSkeleton.tsx";
 
 function DesktopAppImpl() {
-	const f = failure.value;
+	const f = offlineView() ? null : failure.value;
 	const h = hello.value;
 	if (f) return <FailureScreen kind={f.kind} detail={f.detail} />;
 	if (!h) return <ShellSkeleton />;

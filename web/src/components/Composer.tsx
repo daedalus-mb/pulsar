@@ -8,6 +8,7 @@ import type {
 	SendResult,
 } from "../api/types.ts";
 import { localId, newClientId, sendMessage } from "../data/mutations.ts";
+import { sendDirect } from "../data/outbox.ts";
 import { localSend } from "../data/pending.ts";
 import {
 	ComposerDraft,
@@ -268,6 +269,14 @@ function ComposerImpl({
 		const p = sendMessage({
 			req,
 			queueExpected: queueMessage,
+			transport:
+				req.ids?.length === 1 && !req.resolveToken
+					? (body) =>
+							sendDirect(
+								body,
+								target.kind === "agent" ? target.agent.name : target.label,
+							)
+					: undefined,
 			settledDraft: () => accept(revision),
 			...(target.kind === "agent" ? { agentId: target.agent.id } : {}),
 		});
@@ -301,6 +310,7 @@ function ComposerImpl({
 			setPhase("idle");
 			setDry(null);
 			setDrift(false);
+			if (r.localQueued) return;
 			setLast({ id: r.messageId!, req, total: r.total });
 			onSent?.(r, req);
 		} catch (err) {

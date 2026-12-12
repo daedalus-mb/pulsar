@@ -20,6 +20,7 @@ import { queryClient } from "../../data/runtime.ts";
 import { ago } from "../../lib/format.ts";
 import type { ComposerSlotProps } from "../../lib/registry.tsx";
 import { toast } from "../../lib/toast.ts";
+import { Outbox } from "./Outbox.tsx";
 import "./queue.css";
 
 export const STATE_LABEL: Record<QueueState, string> = {
@@ -66,7 +67,14 @@ export function QueueStrip(p: ComposerSlotProps) {
 			: p.target.kind === "ids" && p.target.ids.length === 1 && !p.viaParent
 				? p.target.ids[0]
 				: undefined;
-	return id ? <Strip agentId={id} compact={p.compact} /> : null;
+	const direct =
+		p.target.kind === "ids" && p.target.ids.length === 1 ? p.target.ids[0] : id;
+	return (
+		<>
+			{direct && <Outbox target={direct} />}
+			{id && <Strip agentId={id} compact={p.compact} />}
+		</>
+	);
 }
 
 const PROGRESS =

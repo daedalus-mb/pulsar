@@ -12,6 +12,7 @@ export const API_BASE = "/api/v1";
 export const API_HEADER = "X-Pulsar";
 
 export interface SendResult {
+	localQueued?: boolean;
 	messageId?: string;
 	total: number;
 	machines: number;

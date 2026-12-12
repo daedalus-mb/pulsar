@@ -1,16 +1,8 @@
-// pulsar app service worker: caches the static shell only. API responses
-// (/api/*) are never cached or intercepted, so stale agent data or
-// transcripts never live in the cache. It also shows Web Push notifications
-// with the text the daemon wrote (see `notice` below); tapping one opens the
-// screen it names (that agent, that prompt, Usage).
-// The cache belongs to one build: web/scripts/finish-dist.ts writes the build
-// id and that build's files below (the shell, and every JS and CSS file of
-// the build: a lazy chunk is never a network request away). Install fills
-// the cache with exactly those files and stores the HTML last, so a cached
-// shell means a complete build: a page the worker serves from the cache
-// (a slow or failing network) never needs the server for its own chunks.
-// Activate drops older caches but the one before (an open page may still
-// run that build). A cached shell never points at assets from another build.
+// The worker caches static assets only. The app manages saved personal
+// reads in IndexedDB and unsent direct messages in browser storage.
+// Install stores HTML last, after the files needed to reopen conversations.
+// Additional lazy chunks are cached on first use. Keep the previous build
+// available while older tabs are open.
 const BUILD = "__PULSAR_BUILD__";
 const PRECACHE = [
 	...["__PULSAR_PRECACHE__"],

@@ -795,3 +795,20 @@ body > div[id^="dmermaid"] svg,
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
+
+.offline-notice {
+	position: fixed;
+	top: calc(var(--sat, 0px) + 48px);
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 950;
+	background: var(--ds-needs-soft);
+	color: var(--ds-needs-text);
+	box-shadow: var(--ds-shadow-sm);
+	border-radius: 999px;
+	padding: 5px 12px;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	pointer-events: none;
+}

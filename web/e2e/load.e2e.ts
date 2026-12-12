@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { current, resetBuild, serve, stageBuild } from "./builds.ts";
 import { expect, test } from "./fixtures.ts";
-import { apiGet, mockPost } from "./helpers.ts";
+import { apiGet, mockPost, openAgent } from "./helpers.ts";
 
 test.afterEach(resetBuild);
 
@@ -91,6 +91,48 @@ test("after a deploy an open app loads old lazy screens", async ({
 test.describe("service worker updates", () => {
 	test.use({ serviceWorkers: "allow" });
 	test.setTimeout(60_000);
+
+	for (const phone of [false, true])
+		test(`cold reload from the service worker keeps saved conversation and queued sends offline (${phone ? "phone" : "desktop"})`, async ({
+			page,
+			context,
+			request,
+			errors,
+		}) => {
+			if (phone) await page.setViewportSize({ width: 375, height: 812 });
+			await openAgent(page, request, "name=codex@apparish");
+			await expect(page.locator(".ds-turn .ds-prose").last()).toBeVisible();
+			await controlled(page);
+			await expect
+				.poll(() => page.evaluate(async () => !!(await caches.match("/"))))
+				.toBe(true);
+			const input = page.locator(".composer-input").last();
+			await (await context.newCDPSession(page)).send(
+				"Network.clearBrowserCache",
+			);
+			await context.setOffline(true);
+			try {
+				await expect(page.locator(".offline-notice")).toBeVisible();
+				await input.fill("Saved while offline");
+				await page.locator(".composer .send-btn").last().click();
+				await expect(input).toHaveValue("");
+				await page.reload({ waitUntil: "domcontentloaded" });
+				await expect(page.locator(".offline-notice")).toBeVisible();
+				await expect(page.locator(".ds-turn .ds-prose").last()).toBeVisible();
+				await expect(
+					page.getByRole("region", { name: "Device outbox" }).last(),
+				).toContainText("Saved while offline");
+			} finally {
+				await context.setOffline(false);
+			}
+			await expect(page.locator(".offline-notice")).toHaveCount(0, {
+				timeout: 15000,
+			});
+			await expect(
+				page.getByRole("region", { name: "Device outbox" }),
+			).toHaveCount(0, { timeout: 15000 });
+			allow(errors, /ERR_INTERNET_DISCONNECTED|ERR_NETWORK_CHANGED/);
+		});
 
 	test("upgrades the legacy worker, serves the cached shell, and reloads on restart", async ({
 		page,

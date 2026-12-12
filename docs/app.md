@@ -44,6 +44,14 @@ Open the result in its transcript or choose **Mark read** to advance to the next
 
 If the draft shows **Waiting in the terminal**, attach to the displayed tmux session on that machine and answer the prompt there. If the managed provider needs sign-in, **Use native terminal** is available when Pulsar finds its CLI. The draft keeps your first message if setup fails. If the connection drops during launch, choose **Check launch status** before starting another session.
 
+## When a machine goes offline
+
+After the first online visit, the web app can reopen saved conversations and other recent views on this browser. **Offline · Showing saved data** means the displayed status can be out of date. Pulsar refreshes the data when the machine responds again.
+
+Send a direct message as usual. **Saved on this device** means the browser still has the message. Use **Cancel** to remove a waiting message or **Retry** to try again. Keep the app open or reopen it to deliver messages. If your sign-in changed, check the recipient and verify again. Broadcasts, approvals, commands, and new file uploads need a connection.
+
+The personal cache holds up to 24 MiB of recent data for up to seven days. It excludes sensitive sessions, revealed sensitive files, and account credentials. Unsent messages stay in this browser until sent or canceled. After seven days, confirm a retry. Clearing site data removes both saved views and unsent messages.
+
 ## A session
 
 Open an agent to follow its transcript. Expand **Worked for…** to see routine tool calls from a finished turn. Open the turn's changed-files summary to inspect edits reported by that turn, including subagent edits. Use **Load earlier messages** for older events. To link to an agent's reply on a computer, hover over it and choose **Copy message link**. On a phone, press and hold a message and choose **Copy Message Link**.

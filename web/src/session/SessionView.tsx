@@ -16,6 +16,7 @@ import {
 	can,
 	findAgent,
 	hello,
+	offlineView,
 	rememberAgent,
 	terminalItem,
 } from "../lib/store.ts";
@@ -71,7 +72,8 @@ function SessionViewImpl({
 	}, [row]);
 	const { windowed, streaming, sectionRef, anchorNotice, earlier, pill } =
 		useTranscriptWindow(id, t);
-	const att = approvalItem(id);
+	const offline = offlineView();
+	const att = offline ? undefined : approvalItem(id);
 	const ap = att?.approval;
 	const callId = useMemo(
 		() => (ap ? promptCallId(windowed, ap) : null),
@@ -81,13 +83,13 @@ function SessionViewImpl({
 		att && (ap || att.hitl) ? (
 			<PromptInline item={att} mobile={mobile} />
 		) : null;
-	const term = prompt ? undefined : terminalItem(id);
+	const term = offline || prompt ? undefined : terminalItem(id);
 	const promptAt = useMemo(
 		() => (callId && prompt ? { callId, node: prompt } : null),
 		[callId, att, ap?.state, ap?.outcome, mobile],
 	);
 	const last = windowed[windowed.length - 1];
-	const working = agent?.state === "busy" && last?.role === "user";
+	const working = !offline && agent?.state === "busy" && last?.role === "user";
 	const newest = events.at(-1);
 	const proposal = useCodexPlan(agent, newest?.id, ap?.state === "pending");
 	const proposalEvent =
@@ -98,14 +100,15 @@ function SessionViewImpl({
 				event.kind === "text" &&
 				event.text.trim() === proposal.text.trim(),
 		);
-	const planAction = proposal ? (
-		<CodexPlan
-			key={proposal.id}
-			agentId={id}
-			plan={proposal}
-			showProposal={!proposalEvent}
-		/>
-	) : null;
+	const planAction =
+		proposal && !offline ? (
+			<CodexPlan
+				key={proposal.id}
+				agentId={id}
+				plan={proposal}
+				showProposal={!proposalEvent}
+			/>
+		) : null;
 	const links = agent && can("send") ? handoffLinks() : [];
 	const sourceLink = links.find((link) => link.destination === id);
 	const showTitle = Boolean(

@@ -12,7 +12,7 @@ import { Toasts } from "../components/Toasts.tsx";
 import { lazy } from "../lib/lazy.tsx";
 import { route, seatHome } from "../lib/router.ts";
 import { effect, observer } from "../lib/signals.ts";
-import { failure, hello, toast } from "../lib/store.ts";
+import { failure, hello, offlineView, toast } from "../lib/store.ts";
 import { toast as showToast } from "../lib/toast.ts";
 import { withLazyIonCss } from "./ionCss.ts";
 import { IonApp, setupIonicReact } from "./ionic.ts";
@@ -78,7 +78,7 @@ function PhoneAppImpl() {
 		);
 		return () => clearTimeout(t);
 	}, []);
-	const f = failure.value;
+	const f = offlineView() ? null : failure.value;
 	const h = hello.value;
 	const body = f ? (
 		<Screens kind="failure" />

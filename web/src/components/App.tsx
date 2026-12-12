@@ -1,6 +1,7 @@
 import { DESKTOP_LAYOUT } from "../lib/layout.ts";
 import { lazy } from "../lib/lazy.tsx";
 import { observer, signal } from "../lib/signals.ts";
+import { offlineView } from "../lib/store.ts";
 import { proveAsk } from "../prove/state.ts";
 
 function BootShell() {
@@ -40,6 +41,11 @@ function AppImpl() {
 	return (
 		<>
 			{isDesktop.value ? <Desktop /> : <Mobile />}
+			{offlineView() && (
+				<div className="offline-notice" role="status">
+					Offline · Showing saved data
+				</div>
+			)}
 			{proveAsk.value && <ProveSheet mobile={!isDesktop.value} />}
 		</>
 	);

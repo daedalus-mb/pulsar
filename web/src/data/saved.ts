@@ -1,0 +1,254 @@
+import type { QueryClient } from "@tanstack/react-query";
+import { ApiError } from "../api/client.ts";
+import type { Hello } from "../api/types.ts";
+import { clearSnapshot } from "../lib/snapshot.ts";
+import {
+	readJsonStorage,
+	removeStorage,
+	writeJsonStorage,
+} from "../lib/storage.ts";
+import { failure, hello } from "../lib/store.ts";
+import { ownerOf } from "./outbox.ts";
+import { isLocal, type TranscriptData } from "./patch.ts";
+
+const ACCOUNT = "pulsar.cache.account.v1";
+const TTL = 7 * 86400000;
+const LIMIT = 24 * 1024 * 1024;
+const TABLE = "resources";
+// Only cache personal reads. Never persist proof, approval, or session data.
+const reads = new Set([
+	"rooms",
+	"room",
+	"files",
+	"hosted",
+	"hosted-task",
+	"tree",
+	"children",
+	"agents",
+	"count",
+	"agent",
+	"subagent",
+	"subagents",
+	"recent",
+	"facets",
+	"search",
+	"receipts",
+	"queue",
+	"transcript",
+	"changes",
+	"changesPeek",
+	"changeFile",
+	"usage",
+	"agentUsage",
+	"usageLimits",
+	"issue",
+	"overlaps",
+	"git",
+	"subagent-history",
+]);
+type Row = {
+	key: readonly unknown[];
+	owner: string;
+	at: number;
+	data: unknown;
+	size: number;
+};
+type Account = { at: number; host: Hello };
+export function savedData(key: readonly unknown[], data: unknown) {
+	if (
+		!reads.has(String(key[0])) ||
+		key.some((k) => typeof k === "string" && k.startsWith("shared:"))
+	)
+		return;
+	if (
+		key[0] === "files" &&
+		(key[4] || (data as { kind?: string })?.kind === "sensitive")
+	)
+		return;
+	if (key[0] === "transcript") {
+		const t = data as TranscriptData;
+		return { ...t, events: t.events.filter((e) => !isLocal(e)) };
+	}
+	return data;
+}
+function open() {
+	return new Promise<IDBDatabase>((resolve, reject) => {
+		const r = indexedDB.open("pulsar.reads", 1);
+		r.onupgradeneeded = () =>
+			r.result.createObjectStore(TABLE).createIndex("at", ["at", "size"]);
+		r.onerror = r.onblocked = () => reject();
+		r.onsuccess = () => resolve(r.result);
+	});
+}
+let db: IDBDatabase | undefined;
+let identity: string | null = null;
+function put(row: Row) {
+	if (!db || identity !== row.owner || row.size > LIMIT / 4) return;
+	const table = db.transaction(TABLE, "readwrite").objectStore(TABLE);
+	table.put(row, JSON.stringify(row.key));
+	if (trimTimer) return;
+	trimTimer = setTimeout(trim, 1000);
+}
+let trimTimer: ReturnType<typeof setTimeout> | undefined;
+// Read only index keys during eviction, never deserialize cached blobs or conversations.
+function trim() {
+	trimTimer = undefined;
+	if (!db) return;
+	const table = db.transaction(TABLE, "readwrite").objectStore(TABLE);
+	const scan = table.index("at").openKeyCursor(null, "prev");
+	let size = 0;
+	scan.onsuccess = () => {
+		const c = scan.result;
+		if (!c) return;
+		const [at, bytes] = c.key as [number, number];
+		size += bytes;
+		if (at < Date.now() - TTL || size > LIMIT) table.delete(c.primaryKey);
+		c.continue();
+	};
+}
+export function saveMedia(url: string, blob: Blob) {
+	if (!identity) return;
+	try {
+		put({
+			owner: identity,
+			at: Date.now(),
+			key: ["media", url],
+			data: blob,
+			size: blob.size,
+		});
+	} catch {}
+}
+export async function savedMedia(url: string) {
+	if (!db || !identity) return;
+	return new Promise<Blob | undefined>((resolve) => {
+		const r = db!
+			.transaction(TABLE)
+			.objectStore(TABLE)
+			.get(JSON.stringify(["media", url]));
+		r.onerror = () => resolve(undefined);
+		r.onsuccess = () =>
+			resolve(
+				r.result?.owner === identity && r.result.at > Date.now() - TTL
+					? r.result.data
+					: undefined,
+			);
+	});
+}
+
+export async function startSaved(client: QueryClient) {
+	const saved = readJsonStorage<Account | null>(ACCOUNT, null);
+	if (saved?.host && saved.at > Date.now() - TTL && !saved.host.sharedAccess) {
+		identity = ownerOf(saved.host);
+		if (identity && (!hello.peek() || ownerOf(hello.peek()) !== identity))
+			hello.value = saved.host;
+	}
+	const forget = () => {
+		identity = null;
+		removeStorage(ACCOUNT);
+		clearSnapshot();
+		db?.transaction(TABLE, "readwrite").objectStore(TABLE).clear();
+	};
+	failure.subscribe(() => {
+		if (failure.peek()?.kind === "forbidden") {
+			forget();
+			client.removeQueries({
+				predicate: (q) => reads.has(String(q.queryKey[0])),
+			});
+		}
+	});
+	const saving = new Set<string>();
+	const cache = client.getQueryCache();
+	cache.subscribe((event) => {
+		if (event.type !== "updated") return;
+		const q = event.query;
+		const { data, status, error } = q.state;
+		if (
+			event.action.type === "error" &&
+			error instanceof ApiError &&
+			[401, 403, 404].includes(error.status)
+		) {
+			db?.transaction(TABLE, "readwrite")
+				.objectStore(TABLE)
+				.delete(JSON.stringify(q.queryKey));
+			return;
+		}
+		if (event.action.type !== "success" || status !== "success") return;
+		if (q.queryKey[0] === "hello") {
+			const h = data as Hello;
+			const owner = ownerOf(h);
+			if (identity && owner !== identity) {
+				forget();
+				client.removeQueries({ predicate: (x) => x !== q });
+				location.reload();
+				return;
+			}
+			if (h.sharedAccess || !owner) {
+				forget();
+				return;
+			}
+			identity = owner;
+			const { session: _, ...host } = h;
+			writeJsonStorage(ACCOUNT, { at: Date.now(), host });
+			return;
+		}
+		const owner = identity;
+		if (
+			q.state.dataUpdatedAt === 1 ||
+			!owner ||
+			!db ||
+			!reads.has(String(q.queryKey[0])) ||
+			saving.has(q.queryHash)
+		)
+			return;
+		saving.add(q.queryHash);
+		// Coalesce streamed deltas, and never write a local optimistic bubble.
+		setTimeout(() => {
+			saving.delete(q.queryHash);
+			if (
+				owner !== identity ||
+				q.state.status !== "success" ||
+				cache.get(q.queryHash) !== q
+			)
+				return;
+			try {
+				const data = savedData(q.queryKey, q.state.data);
+				if (data === undefined) return;
+				put({
+					key: q.queryKey,
+					owner,
+					at: q.state.dataUpdatedAt,
+					data,
+					size: JSON.stringify(data).length * 2,
+				});
+			} catch {}
+		}, 250);
+	});
+	try {
+		db = await open();
+		if (!identity) {
+			db.transaction(TABLE, "readwrite").objectStore(TABLE).clear();
+			return;
+		}
+		const table = db.transaction(TABLE, "readwrite").objectStore(TABLE);
+		const scan = table.index("at").openCursor(null, "prev");
+		scan.onsuccess = () => {
+			const c = scan.result;
+			if (!c) return;
+			const row = c.value as Row;
+			const error = client.getQueryState(row.key)?.error;
+			if (row.owner !== identity || row.at < Date.now() - TTL) c.delete();
+			else if (
+				row.key[0] !== "media" &&
+				reads.has(String(row.key[0])) &&
+				!client.getQueryData(row.key) &&
+				!(error instanceof ApiError && [401, 403, 404].includes(error.status))
+			) {
+				// Hydration must not extend retention or make stale reads look fresh.
+				client.setQueryData(row.key, row.data, { updatedAt: 1 });
+			}
+			c.continue();
+		};
+	} catch {
+		/* Private browsing can disable IndexedDB. Keep online reads working. */
+	}
+}

@@ -102,7 +102,8 @@ function onCacheEvent(key: readonly unknown[]) {
 			if (data) store.hello.value = data as Hello;
 			if (data) checkUpdate();
 			if (data) rememberMachine((data as Hello).machine);
-			if (q?.state.status === "success") store.failure.value = null;
+			if (q?.state.status === "success" && q.state.fetchStatus === "idle")
+				store.failure.value = null;
 			else if (q?.state.status === "error") failed(q.state.error);
 		});
 	} else if (name === "attention") {
@@ -161,7 +162,12 @@ function streamChanged(s: StreamState) {
 	clearTimeout(streamTimer);
 	const f = store.failure;
 	if (s === "open") {
-		if (streamOffline && f.peek()?.kind === "offline") f.value = null;
+		if (
+			streamOffline ||
+			f.peek()?.kind === "offline" ||
+			f.peek()?.kind === "daemon-down"
+		)
+			void refreshAll();
 		streamOffline = false;
 	} else if (s === "retrying")
 		streamTimer = setTimeout(async () => {
@@ -180,10 +186,16 @@ function failed(err: unknown) {
 }
 
 let started = false;
+export async function restoreReads() {
+	const { startSaved } = await import("./saved.ts");
+	await startSaved(queryClient);
+}
 
 export function startBridge(firstHello?: Promise<Hello>) {
 	if (started) return;
 	started = true;
+	if (typeof window !== "undefined")
+		void import("./outbox.ts").then((m) => m.startOutbox());
 	queryClient.getQueryCache().subscribe((e) => {
 		if (e.type === "updated" || e.type === "added")
 			onCacheEvent(e.query.queryKey);
@@ -198,9 +210,24 @@ export function startBridge(firstHello?: Promise<Hello>) {
 	checkUpdate = startUpdates(
 		() => queryClient.getQueryData<Hello>(keys.hello())?.webBuild,
 	);
+	const reconnect = () => {
+		const kind = store.failure.peek()?.kind;
+		if (kind === "offline" || kind === "daemon-down") void refreshAll();
+	};
+	if (!navigator.onLine && !store.failure.peek())
+		store.failure.value = { kind: "offline" };
+	window.addEventListener("online", reconnect);
+	window.addEventListener("offline", () => {
+		if (!store.failure.peek()) store.failure.value = { kind: "offline" };
+	});
+	const retryWhenVisible = () => {
+		if (!document.hidden && navigator.onLine) reconnect();
+	};
+	setInterval(retryWhenVisible, 10000);
+	document.addEventListener("visibilitychange", retryWhenVisible);
 	let bootId: string | null = null;
 	live.on("ready", (r) => {
-		if (bootId && r.bootId !== bootId)
+		if (store.failure.peek() || (bootId && r.bootId !== bootId))
 			void queryClient.invalidateQueries({ queryKey: keys.hello() });
 		bootId = r.bootId;
 	});
@@ -223,7 +250,7 @@ export function startBridge(firstHello?: Promise<Hello>) {
 	if (firstHello)
 		void firstHello
 			.then((h) => queryClient.setQueryData(keys.hello(), applyHello(h)))
-			.catch(() => {})
+			.catch(failed)
 			.finally(() => mount(defs.hello()));
 	else mount(defs.hello());
 	mount(defs.attention());

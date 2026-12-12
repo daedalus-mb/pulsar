@@ -22,6 +22,7 @@ import { openAttention } from "../../approval/focus.ts";
 import { terminalWhy } from "../../approval/terminal.ts";
 import { useNow } from "../../data/clock.ts";
 import { AgentAvatar, AgentStatus, Kbd } from "../../ds/index.ts";
+
 import { activityLine, age, fullDate, num } from "../../lib/format.ts";
 import { lazy } from "../../lib/lazy.tsx";
 import { navigate } from "../../lib/router.ts";
@@ -122,6 +123,11 @@ function AgentCardRow({ a }: { a: AgentRow }) {
 	);
 }
 
+const Outbox = lazy<object>(() =>
+	import("../../features/queue/Outbox.tsx").then((m) => ({
+		default: m.Outbox,
+	})),
+);
 function HomeImpl() {
 	const h = hello.value!;
 	const items = attention.value;
@@ -135,6 +141,7 @@ function HomeImpl() {
 	return (
 		<div className="d-scroll d-home-scroll">
 			<section className="d-page d-home-deck" aria-labelledby="home-title">
+				<Outbox />
 				<header className="d-page-head d-deck-hero">
 					<div className="d-deck-hero-id">
 						<p className="d-kicker flex items-center gap-[7px]">

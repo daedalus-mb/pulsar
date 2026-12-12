@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Direct messages wait in the browser outbox during outages and survive reloads. Cancel or retry them in the conversation or on Home. Pulsar checks the host and account before retrying.
+- Previously viewed conversations and other personal reads remain visible offline. Pulsar labels saved data and refreshes it on reconnect.
+- Codex sessions use the live thread title even when the local name index is missing.
+
 - Conversation views load a smaller first page, keep queued messages in the queue, and follow new replies when the keyboard closes. Older turns remain available.
 - Show provider-supplied reasoning summaries from more Codex and OpenCode records. Expand a command to inspect its original wrapper.
 - Phone updates wait for a complete app shell and a visible tab. The chat menu groups actions, Settings controls automatic speech, and image paste accepts clipboard files.

@@ -97,6 +97,7 @@ function inOrder<T>(agentId: string | undefined, run: () => Promise<T>) {
 }
 
 interface SendVars {
+	transport?: (req: SendRequest) => Promise<SendResult>;
 	queueExpected?: boolean;
 	req: SendRequest;
 	agentId?: string;
@@ -106,7 +107,8 @@ interface SendVars {
 export async function sendWithRollback(
 	client: QueryClient,
 	vars: SendVars,
-	send: (r: SendRequest) => Promise<SendResult> = (r) => api.send(r),
+	send: (r: SendRequest) => Promise<SendResult> = vars.transport ??
+		((r) => api.send(r)),
 ): Promise<SendResult> {
 	const req: SendRequest = vars.req.dryRun
 		? vars.req
@@ -180,9 +182,15 @@ export async function sendWithRollback(
 		}
 	};
 	try {
-		const r = await inOrder(!req.dryRun ? vars.agentId : undefined, () =>
-			send(req),
+		const r = await inOrder(
+			!req.dryRun && !vars.transport ? vars.agentId : undefined,
+			() => send(req),
 		);
+		if (r.localQueued) {
+			drop();
+			vars.settledDraft?.();
+			return r;
+		}
 		if (r.reconfirm || r.drift) drop();
 		else if (r.messageId) {
 			noteSent(r.messageId);

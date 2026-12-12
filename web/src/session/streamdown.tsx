@@ -15,6 +15,7 @@ import {
 	type StreamdownProps,
 } from "streamdown";
 import { API_HEADER } from "../api/types.ts";
+import { savedMedia, saveMedia } from "../data/saved.ts";
 import "streamdown/styles.css";
 import { CodeBlock } from "./CodeBlock.tsx";
 import { dollarGuard } from "./dollars.ts";
@@ -389,6 +390,18 @@ export function useApiBlob(url: string | undefined, allow: RegExp): ApiImage {
 		let live = true;
 		let blobUrl: string | undefined;
 		const abort = new AbortController();
+		const show = (b: Blob) => {
+			if (!live || !ok.test(b.type)) return;
+			if (blobUrl) URL.revokeObjectURL(blobUrl);
+			blobUrl = URL.createObjectURL(b);
+			setState({ src: blobUrl });
+		};
+		let fresh = false;
+		void savedMedia(abs.href)
+			.then((b) => {
+				if (b && !fresh) show(b);
+			})
+			.catch(() => {});
 		fetch(abs.href, {
 			headers: { [API_HEADER]: "1" },
 			credentials: "omit",
@@ -398,6 +411,8 @@ export function useApiBlob(url: string | undefined, allow: RegExp): ApiImage {
 			.then(async (r) => {
 				if (!live) return;
 				if (!r.ok) {
+					if (r.status >= 500 && blobUrl) return;
+					fresh = true;
 					if (r.status === 404)
 						dispatchEvent(new Event("pulsar:transcript-stale"));
 					setState({
@@ -418,10 +433,11 @@ export function useApiBlob(url: string | undefined, allow: RegExp): ApiImage {
 					setState({ error: "type" });
 					return;
 				}
-				blobUrl = URL.createObjectURL(b);
-				setState({ src: blobUrl });
+				fresh = true;
+				saveMedia(abs.href, b);
+				show(b);
 			})
-			.catch(() => live && setState({ error: "failed" }));
+			.catch(() => live && !blobUrl && setState({ error: "failed" }));
 		return () => {
 			live = false;
 			abort.abort();

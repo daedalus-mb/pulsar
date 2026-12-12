@@ -1,0 +1,63 @@
+import { cancel, drain, ownerOf, pending } from "../../data/outbox.ts";
+import { observer } from "../../lib/signals.ts";
+import { hello } from "../../lib/store.ts";
+import "./queue.css";
+
+export const Outbox = observer(function Outbox({
+	target,
+}: {
+	target?: string;
+}) {
+	const owner = ownerOf(hello.value);
+	const items = pending.value.filter(
+		(e) => e.owner === owner && (!target || e.target === target),
+	);
+	if (!items.length) return null;
+	return (
+		<section className="q-strip" aria-label="Device outbox">
+			<div className="q-head" role="status">
+				Saved on this device ({items.length})
+			</div>
+			<ul className="max-h-[24vh] m-0 p-0 overflow-auto list-none">
+				{items.map((e, i) => {
+					const head =
+						items.findIndex((other) => other.target === e.target) === i;
+					return (
+						<li className="q-row" key={e.req.clientId}>
+							<div className="min-w-0">
+								<strong className="block truncate">{e.label}</strong>
+								<div className="whitespace-pre-wrap break-words">
+									{e.req.body || "Attachment"}
+								</div>
+								<span className="text-muted-foreground">
+									{e.error ||
+										(head
+											? "Waiting for connection"
+											: "Waiting for earlier message")}
+								</span>
+							</div>
+							<div className="flex gap-1">
+								{head && (
+									<button
+										type="button"
+										className="q-btn"
+										onClick={() => void drain(e)}
+									>
+										Retry
+									</button>
+								)}
+								<button
+									type="button"
+									className="q-btn"
+									onClick={() => void cancel(e)}
+								>
+									Cancel
+								</button>
+							</div>
+						</li>
+					);
+				})}
+			</ul>
+		</section>
+	);
+});

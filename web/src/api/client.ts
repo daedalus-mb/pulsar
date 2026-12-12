@@ -358,9 +358,9 @@ type RoomCreateMsgRes = {
 };
 
 export const api = {
-	hello: async () => {
+	hello: async (signal?: AbortSignal) => {
 		const sent = sessionToken;
-		const h = await request<Hello>("/hello");
+		const h = await request<Hello>("/hello", { signal });
 		sharedAccess = !!h.sharedAccess;
 		helloToken.set(h, sent);
 		return h;
@@ -410,15 +410,25 @@ export const api = {
 		),
 	search: (q: string, signal?: AbortSignal) =>
 		request<SearchResponse>(`/search${query({ q })}`, { signal }),
-	send: async (body: SendRequest): Promise<SendResult> => {
+	send: async (
+		body: SendRequest,
+		dispatch?: (post: () => Promise<SendResult>) => Promise<SendResult>,
+	): Promise<SendResult> => {
 		try {
 			const prove = async () => {
 				const r = await proveHuman("send", { allowSkip: !sharedAccess });
 				if (r === "cancelled") throw new SendCancelled();
 				if (r === "skipped") skipProofForSends();
 			};
-			const postSend = async () =>
-				normalizeSend(await post<SendResponse>("/send", body));
+			const submit = async () =>
+				normalizeSend(
+					await request<SendResponse>("/send", {
+						method: "POST",
+						body,
+						signal: dispatch ? AbortSignal.timeout(20_000) : undefined,
+					}),
+				);
+			const postSend = () => (dispatch ? dispatch(submit) : submit());
 			if (!body.dryRun && !sessionToken) await sessionReady();
 			if (
 				!body.dryRun &&

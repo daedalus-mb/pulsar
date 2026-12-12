@@ -58,7 +58,44 @@ for (const name of ["boot.js", "prefs.js", "preload.js"]) {
 }
 
 const files = walk(DIST).sort();
+const shellModules = new Set([
+	"data",
+	"saved",
+	"outbox",
+	"toast",
+	"desktopKeys",
+	"ios-eager",
+	"md-eager",
+	"ionic-lazy",
+	"ios-lazy",
+	"lazy-icons",
+	"message-square",
+	"voice",
+	"speech",
+	"slash",
+	"composer-autocomplete",
+	"attach",
+	"bodies",
+	"reveal",
+	"pulsar-open",
+	"shiki",
+	"shiki-theme",
+	"engine-javascript",
+	"bash",
+	"shellscript",
+	"typescript",
+	"javascript",
+	"diff",
+	"json",
+]);
+const coreRoots = files.filter((f) => {
+	const name = /^_app\/([^.]+)\.[^/]+\.js$/.exec(relative(DIST, f))?.[1];
+	return (
+		name && (shellModules.has(name) || /^[A-Z][A-Za-z0-9]*$|^p-/.test(name))
+	);
+});
 const hash = createHash("sha256").update("sw.js\0").update(sw);
+for (const root of coreRoots) hash.update(relative(DIST, root)).update("\0");
 for (const f of files) {
 	if (relative(DIST, f) === "sw.js") continue;
 	hash.update(relative(DIST, f)).update("\0").update(readFileSync(f));
@@ -80,11 +117,9 @@ writeFileSync(
 		.replace("</head>", `${preloads}</head>`),
 );
 
-const coreRoots = files.filter((f) =>
-	/_app\/(DesktopApp|PhoneApp|UsagePages|UsagePhone|UsageView|DiagnosticsPages|Screens|data|ios-eager|md-eager)\.[^/]+\.js$/.test(
-		relative(DIST, f),
-	),
-);
+// Include lazy view components and their static imports. The first page
+// can load before the worker takes control, so runtime caching alone loses
+// the session view after a cold offline reload.
 const coreCss = files.filter((f) => {
 	const rel = relative(DIST, f);
 	return /^_app\/[^/]+\.css$/.test(rel) && !/^_app\/katex\./.test(rel);
