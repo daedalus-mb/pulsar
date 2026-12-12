@@ -1542,6 +1542,7 @@ class CodexPlanAction {
 					{
 						threadId: cur.threadId,
 						clientUserMessageId: clientId,
+						summary: "auto",
 						input: [{ type: "text", text: IMPLEMENT_PLAN, text_elements: [] }],
 						collaborationMode: {
 							mode: "default",

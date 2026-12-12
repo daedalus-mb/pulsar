@@ -208,6 +208,20 @@ describe("tailer & service transcripts", () => {
 		rmSync(dir, { recursive: true, force: true });
 	});
 
+	test("a small first page keeps the full scrollback reachable", async () => {
+		const file = join(dir, "long.jsonl");
+		const ids = Array.from({ length: 150 }, (_, i) => String(i));
+		writeFileSync(file, ids.map((id) => line(id, `turn ${id}`)).join(""));
+		sources.set("long", fileSource(file));
+		make();
+		const first = (await tailer.read("long"))!;
+		expect(first.events).toHaveLength(60);
+		const older = (await tailer.read("long", first.cursor))!;
+		expect([...older.events, ...first.events].map((e) => e.id)).toEqual(
+			parseFile("pi", file).map((e) => e.id),
+		);
+	});
+
 	test("paging, cursors, live append, refcounting & gaps", async () => {
 		const claudeFile = join(dir, "claude.jsonl");
 		copyFileSync(CLAUDE, claudeFile);
@@ -327,4 +341,32 @@ describe("tailer & service transcripts", () => {
 			rig.close();
 		}
 	});
+});
+
+test("Codex displays public summary variants once and ignores private fields", () => {
+	const lines = [
+		{
+			type: "response_item",
+			payload: {
+				type: "reasoning",
+				id: "one",
+				summary: ["First", { type: "summary_text", text: "Second" }],
+				content: ["never display"],
+			},
+		},
+		{
+			type: "event_msg",
+			payload: { type: "agent_reasoning", text: "First\nSecond" },
+		},
+		{
+			type: "event_msg",
+			payload: { type: "agent_reasoning_raw_content", text: "never display" },
+		},
+		{ type: "event_msg", payload: { type: "agent_reasoning", text: "Last" } },
+	];
+	const events = support("codex").parse(
+		lines.map((x) => JSON.stringify(x)).join("\n"),
+		newParseState(),
+	);
+	expect(events.map((e) => e.text)).toEqual(["First\nSecond", "Last"]);
 });

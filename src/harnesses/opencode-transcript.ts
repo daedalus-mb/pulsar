@@ -188,6 +188,13 @@ function events(row: Row, state: ParseState): TranscriptEvent[] {
 		const block = obj(part);
 		if (!block) continue;
 		const item = { ...base, id: `${row.id}#${index}`, model };
+		if (block.type === "reasoning" && str(block.text)?.trim())
+			out.push({
+				...item,
+				role: "assistant",
+				kind: "thinking",
+				text: block.text as string,
+			});
 		if (block.type === "text" && typeof block.text === "string" && block.text)
 			out.push({ ...item, role: "assistant", kind: "text", text: block.text });
 		if (block.type === "tool" && typeof block.name === "string") {

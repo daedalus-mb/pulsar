@@ -754,7 +754,12 @@ export class TranscriptTailer {
 			if (!/^\d+$/.test(cursor) || end < start || end > st.size)
 				throw new RangeError(`bad transcript cursor: ${cursor}`);
 		}
-		const { pageBytes, maxPageBytes, pageEvents } = this.opts;
+		const { pageBytes, maxPageBytes } = this.opts;
+		// The initial render only needs the latest turns. Keep bulk pages for
+		// explicit scrollback and preserve caller-specified smaller limits.
+		const pageEvents = cursor
+			? this.opts.pageEvents
+			: Math.min(60, this.opts.pageEvents);
 		for (let window = pageBytes; ; ) {
 			let from = Math.max(start, end - window);
 			if (from > start) {

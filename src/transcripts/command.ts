@@ -97,15 +97,22 @@ export function execCalls(script: string): CommandStep[] {
 		}
 		const word = !/[\w$.]/.test(src[i - 1] ?? "");
 		const m = word
-			? /^tools\s*\.\s*exec_command\s*\(/.exec(src.slice(i, i + 40))
+			? /^(?:tools\s*\.\s*exec_command|eval\s*\(\s*load\s*\(\s*(["'`])[\w.-]+\1\s*\)\s*\))\s*\(/.exec(
+					src.slice(i, i + 128),
+				)
 			: null;
 		if (m) {
 			const args = i + m[0].length;
 			const end = scanToDelimiter(src, args, src.length, ")", true);
 			if (end < 0) break;
-			out.push(
-				callStep(src, args, end, consts) ?? { call: src.slice(i, end + 1) },
-			);
+			// Stored helpers are opaque. Show their literal input and retain the
+			// original script. Never evaluate code or resolve dynamic arguments.
+			const comma = m[1] ? scanToDelimiter(src, args, end, ",", true) : -1;
+			const step =
+				comma >= 0 && src[skipSpace(src, comma + 1)] !== "{"
+					? null
+					: callStep(src, args, end, consts);
+			if (step || !m[1]) out.push(step ?? { call: src.slice(i, end + 1) });
 			i = end + 1;
 			continue;
 		}

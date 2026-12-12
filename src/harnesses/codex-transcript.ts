@@ -8,6 +8,7 @@ import {
 	obj,
 	parseArgs,
 	pushEvent,
+	reasoningSummary,
 	resultEvents,
 	str,
 	toMs,
@@ -50,6 +51,20 @@ export function parseCodex(
 			});
 			continue;
 		}
+		if (rec.type === "event_msg" && payload.type === "agent_reasoning") {
+			const text = str(payload.text)?.trim();
+			if (text && state.flags.lastSummary !== text) {
+				out.push({
+					id: str(payload.id) ?? `summary:${hash(JSON.stringify(rec))}`,
+					ts: toMs(rec.timestamp),
+					role: "assistant",
+					kind: "thinking",
+					text,
+				});
+				state.flags.lastSummary = text;
+			}
+			continue;
+		}
 		if (rec.type === "event_msg" && payload.type === "turn_aborted") {
 			out.push({
 				id: `aborted:${hash(JSON.stringify(rec))}`,
@@ -67,6 +82,7 @@ export function parseCodex(
 			continue;
 		}
 		if (rec.type !== "response_item") continue;
+		if (payload.type !== "reasoning") delete state.flags.lastSummary;
 		const meta = obj(payload.internal_chat_message_metadata_passthrough);
 		const ts = toMs(meta?.create_time, toMs(rec.timestamp));
 		const callId = str(payload.call_id);
@@ -107,8 +123,9 @@ export function parseCodex(
 				break;
 			}
 			case "reasoning": {
-				const raw = contentText(payload.summary);
-				const text = raw.trim() ? raw : "";
+				const text = reasoningSummary(payload.summary);
+				if (text && text === state.flags.lastSummary) break;
+				state.flags.lastSummary = text;
 				out.push({
 					id,
 					ts,

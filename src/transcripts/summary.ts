@@ -50,6 +50,17 @@ export function toMs(value: unknown, fallback = 0): number {
 	return Number.isNaN(t) ? fallback : t;
 }
 
+/** Only display provider-supplied summaries, never encrypted or raw fields. */
+export function reasoningSummary(value: unknown): string {
+	if (typeof value === "string") return value.trim();
+	if (!Array.isArray(value)) return "";
+	return value
+		.map((x) => (typeof x === "string" ? x : (str(obj(x)?.text) ?? "")))
+		.filter((x) => x.trim())
+		.join("\n")
+		.trim();
+}
+
 export function contentText(content: unknown): string {
 	if (typeof content === "string") return content;
 	if (!Array.isArray(content)) return "";

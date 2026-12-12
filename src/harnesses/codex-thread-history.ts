@@ -1,4 +1,10 @@
-import { contentText, obj, str, toMs } from "../transcripts/summary.ts";
+import {
+	contentText,
+	obj,
+	reasoningSummary,
+	str,
+	toMs,
+} from "../transcripts/summary.ts";
 import { newParseState, type TranscriptPage } from "../transcripts/types.ts";
 import { codexRpc } from "./codex-rpc.ts";
 import { parseCodex } from "./codex-transcript.ts";
@@ -90,9 +96,7 @@ function records(item: Record<string, unknown>, timestamp: number) {
 			return [
 				record({
 					type: "reasoning",
-					summary: Array.isArray(item.summary)
-						? item.summary.filter((x) => typeof x === "string").join("\n")
-						: "",
+					summary: reasoningSummary(item.summary),
 				}),
 			];
 		case "mcpToolCall":

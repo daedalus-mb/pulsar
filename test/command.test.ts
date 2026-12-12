@@ -151,3 +151,14 @@ describe("Codex script & command formatting", () => {
 		]);
 	});
 });
+
+test("Codex stored helper calls show literal shell input and preserve the wrapper", () => {
+	const script = 'await eval(load("shell"))(`git status`, {yield_time_ms:5})';
+	expect(commandRun("exec", script)).toMatchObject({
+		steps: [{ cmd: "git status" }],
+		script: { code: script },
+	});
+	expect(commandRun("exec", 'eval(load("helper"))(compute())')).toBeNull();
+	expect(commandRun("exec", 'eval(load("reply"))("id", "message")')).toBeNull();
+	expect(commandRun("exec", 'eval(load("wait"))(1234)')).toBeNull();
+});

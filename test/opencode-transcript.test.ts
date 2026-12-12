@@ -46,6 +46,11 @@ test("OpenCode history reads selected session, pages by cursor, follows tool upd
 						model: { id: "local" },
 						content: [
 							{
+								type: "reasoning",
+								text: "Check the location.",
+								native: { signature: "opaque" },
+							},
+							{
 								type: "tool",
 								name: "bash",
 								id: "call",
@@ -77,7 +82,11 @@ test("OpenCode history reads selected session, pages by cursor, follows tool upd
 				if (source?.kind !== "poll" || !source.poll)
 					throw new Error("Expected live transcript");
 				const page = await source.fetch(null);
-				expect(page.events).toHaveLength(40);
+				expect(page.events).toHaveLength(41);
+				expect(page.events.at(-2)).toMatchObject({
+					kind: "thinking",
+					text: "Check the location.",
+				});
 				expect(page.events.at(-1)).toMatchObject({
 					kind: "tool_call",
 					model: "local",

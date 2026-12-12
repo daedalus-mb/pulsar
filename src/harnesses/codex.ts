@@ -382,7 +382,19 @@ export const codex: HarnessDriver = {
 			const file = agent.sessionId
 				? await codexRolloutAsync(agent.sessionId)
 				: null;
-			return file ? { kind: "file", path: file } : null;
+			if (file) return { kind: "file", path: file };
+			const id = agent.sessionId;
+			if (
+				!id ||
+				!CODEX_THREAD_ID.test(id) ||
+				!(await codexHost())?.loaded.has(id)
+			)
+				return null;
+			return {
+				kind: "poll",
+				intervalMs: 3000,
+				fetch: (cursor) => codexThreadHistory(id, cursor, agent.cwd),
+			};
 		},
 		needsSession: true,
 		parse: parseCodex,
