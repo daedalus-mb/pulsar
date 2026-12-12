@@ -72,7 +72,7 @@ export function agentsTable(
 			a.capabilities?.surface === "managed-acp" ? s.cyan("managed ACP") : null,
 			a.capabilities?.host ? s.dim(`on ${a.capabilities.host}`) : null,
 			a.reach === "push" ? null : s.dim("pull-only"),
-			a.registered ? null : s.dim("not running Pulsar"),
+			a.registered ? null : s.dim("no Pulsar connection"),
 			a.inbound !== "accept" ? s.warn(`inbound ${a.inbound}`) : null,
 			verbose && selfTags.length ? s.dim(selfTags.join(",")) : null,
 			verbose ? s.id(agentAddr(a.id)) : null,

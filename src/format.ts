@@ -66,7 +66,7 @@ function agentLine(a: PublicAgent, s: Style, now: number): string {
 		a.reach === "push" ? s.ok("push") : s.dim("pull-only"),
 		selfTags.length ? s.dim(`tags=${selfTags.join(",")}`) : null,
 		a.handedOffTo ? s.dim(`handed-off=${a.handedOffTo}`) : null,
-		a.registered ? null : s.dim("(not running Pulsar)"),
+		a.registered ? null : s.dim("(no Pulsar connection)"),
 		a.inbound !== "accept" ? s.warn(`inbound=${a.inbound}`) : null,
 		s.id(`id=${agentAddr(a.id)}`),
 	].filter(Boolean);
