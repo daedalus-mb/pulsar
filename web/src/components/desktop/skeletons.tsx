@@ -1,4 +1,5 @@
 import { Skeleton } from "../../ds/index.ts";
+import { TranscriptSkeleton } from "../../session/TranscriptSkeleton.tsx";
 
 export function SessionHeaderSkeleton() {
 	return (
@@ -28,5 +29,18 @@ export function SessionHeaderSkeleton() {
 				/>
 			</div>
 		</header>
+	);
+}
+
+export function SessionSkeleton() {
+	return (
+		<section className="d-session overflow-hidden" aria-busy="true">
+			<SessionHeaderSkeleton />
+			<div className="session">
+				<div className="ds-column">
+					<TranscriptSkeleton variant="desktop" />
+				</div>
+			</div>
+		</section>
 	);
 }

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { launchable } from "../../../../src/harnesses/catalog.ts";
 import { errorText, ProveCancelled } from "../../api/client.ts";
 import type { AgentControlPolicy, AgentProfile } from "../../api/types.ts";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { Btn } from "../../components/ui/kit.tsx";
 import { showToast } from "../../lib/store.ts";
 import { controlApi } from "./api.ts";
@@ -466,9 +467,10 @@ export function ControlSettings({ mobile = false }: { mobile?: boolean }) {
 				)}
 
 				{profiles === null ? (
-					<p className="ds-muted m-0" role="status">
-						Loading profiles…
-					</p>
+					<ContentSkeleton
+						label="Loading profiles"
+						rowClass={CTRL_PROFILE_CARD}
+					/>
 				) : profiles.length === 0 && !editing ? (
 					<p className={CTRL_EMPTY}>No saved profiles yet.</p>
 				) : (

@@ -11,6 +11,7 @@ import { request } from "../../api/client.ts";
 import type { AttentionItem, CatchUpItem } from "../../api/types.ts";
 import { attentionAction } from "../../approval/attention.ts";
 import { openAttention } from "../../approval/focus.ts";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { Btn } from "../../components/ui/kit.tsx";
 import { useLive } from "../../data/hooks.ts";
 import { AgentAvatar } from "../../ds/index.ts";
@@ -239,11 +240,7 @@ export const Feed = observer(function Feed({
 				</div>
 			)}
 
-			{query.isPending && (
-				<p className="text-[var(--ds-text-3)] text-[13.5px]" role="status">
-					Loading updates…
-				</p>
-			)}
+			{query.isPending && <ContentSkeleton label="Loading updates" />}
 
 			{data && (
 				<>

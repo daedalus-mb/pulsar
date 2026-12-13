@@ -1,6 +1,7 @@
 import { Block, Button, List, ListItem } from "konsta/react";
 import { CopyIcon, FileDiffIcon } from "lucide-react";
 import type { FileContent } from "../../api/types.ts";
+import { Skeleton, SkeletonText } from "../../components/ui/skeleton.tsx";
 import { fileRoute } from "../../lib/file-links.ts";
 import type { PageProps } from "../../lib/registry.tsx";
 import { navigate } from "../../lib/router.ts";
@@ -73,6 +74,25 @@ function Actions({
 function FolderList({ agentId, path }: { agentId: string; path: string }) {
 	const q = useTree(agentId, path);
 	const t = q.data;
+	if (q.isPending)
+		return (
+			<List
+				strong
+				inset
+				className="fv-klist ds-sk-group"
+				role="status"
+				aria-busy="true"
+				aria-label="Loading folder"
+			>
+				{([4, 6, 3, 7, 5, 8] as const).map((w) => (
+					<ListItem
+						key={w}
+						media={<Skeleton className="fv-icon" />}
+						title={<SkeletonText w={w} />}
+					/>
+				))}
+			</List>
+		);
 	const empty = FolderPlaceholder({ isError: q.isError, tree: t });
 	if (empty) return empty;
 	return (

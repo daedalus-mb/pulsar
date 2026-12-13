@@ -38,6 +38,7 @@ import {
 	PromptInputTools,
 } from "../../components/ai-elements/prompt-input.tsx";
 import { HarnessGlyph } from "../../components/ui/agent-avatar.tsx";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { Kbd } from "../../components/ui/kbd.tsx";
 import { AgentStatus } from "../../components/ui/status.tsx";
 import { hrefFor, navigate } from "../../lib/router.ts";
@@ -180,11 +181,15 @@ function IssuePicker({
 					</button>
 				))}
 			</div>
-			{loading || issues.length === 0 ? (
+			{loading ? (
+				<ContentSkeleton
+					layout="rows"
+					rowClass="flex items-center gap-2 p-1"
+					label="Loading issues"
+				/>
+			) : issues.length === 0 ? (
 				<p className="m-0 ds-muted text-[12.5px]">
-					{loading
-						? "Loading issues…"
-						: "No open issues found for this workspace."}
+					No open issues found for this workspace.
 				</p>
 			) : (
 				<ul className="list-none m-0 p-0 max-h-[200px] overflow-y-auto grid gap-1">

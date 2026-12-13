@@ -1,6 +1,8 @@
 import { useContext, useState } from "react";
 import type { ChangedFile, ChangesMode } from "../api/types.ts";
-import { Btn, BusyBox, Msg } from "../components/ui/kit.tsx";
+import { ContentSkeleton } from "../components/ui/ContentSkeleton.tsx";
+import { Btn, Msg } from "../components/ui/kit.tsx";
+import { SkeletonText } from "../components/ui/skeleton.tsx";
 import { useSubagent } from "../data/index.ts";
 import { navigate } from "../lib/router.ts";
 import { observer } from "../lib/signals.ts";
@@ -55,6 +57,11 @@ function ListPage({ id, mode }: { id: string; mode: ChangesMode }) {
 						}}
 					/>
 				)}
+				{!id.includes("/sub:") && !s && !q.isError && (
+					<div className="text-[12.5px]" aria-hidden="true">
+						<SkeletonText w={6} />
+					</div>
+				)}
 				{!id.includes("/sub:") && s?.repo && (
 					<p className="cv-branch flex items-center gap-[5px] m-0 min-w-0 text-[12.5px] text-(--ds-text-2) [&_svg]:size-[13px] [&_svg]:flex-none">
 						<span className="font-medium text-foreground">{s.repo}</span>
@@ -80,7 +87,13 @@ function ListPage({ id, mode }: { id: string; mode: ChangesMode }) {
 			{!s && q.isError && (
 				<Msg cls="cv-empty" role="alert" text={q.errorText} />
 			)}
-			{!s && !q.isError && <BusyBox cls="cv-loading" label="Loading changes" />}
+			{!s && !q.isError && (
+				<ContentSkeleton
+					layout="rows"
+					rowClass="cv-file"
+					label="Loading changes"
+				/>
+			)}
 			{s && !s.available && <Msg cls="cv-empty" text={unavailableText(s)} />}
 			{s?.available && s.total === 0 && (
 				<Msg
@@ -139,7 +152,7 @@ function FilePage({
 	const review = useFileReview(id, mode, cursor);
 	if (!s && q.isError)
 		return <Msg cls="cv-empty" role="alert" text={q.errorText} />;
-	if (!s) return <BusyBox cls="cv-loading" label="Loading diff" />;
+	if (!s) return <ContentSkeleton layout="code" label="Loading diff" />;
 	if (!file)
 		return (
 			<Msg
@@ -228,7 +241,7 @@ function ChangesPageImpl({
 				<ChangesCursor.Provider value={cursor}>
 					{isChild && !child.data?.canReadChanges ? (
 						child.isPending ? (
-							<span className="cv-loading" aria-busy="true" />
+							<ContentSkeleton layout="code" label="Loading changes" />
 						) : (
 							<Msg
 								cls="cv-empty"

@@ -1,26 +1,20 @@
-import { lazy, Suspense } from "react";
+import { lazy, PageWait } from "../../lib/lazy.tsx";
 import { registerSettingsSection } from "../../lib/registry.tsx";
 
-const Desktop = lazy(() =>
-	import("./Section.tsx").then((m) => ({ default: m.DesktopSection })),
+const Desktop = lazy<object>(
+	() => import("./Section.tsx").then((m) => ({ default: m.DesktopSection })),
+	PageWait,
 );
-const Phone = lazy(() =>
-	import("./PhoneSection.tsx").then((m) => ({ default: m.PhoneSection })),
+const Phone = lazy<object>(
+	() => import("./PhoneSection.tsx").then((m) => ({ default: m.PhoneSection })),
+	PageWait,
 );
 
 registerSettingsSection({
 	id: "agent-activity",
 	title: "Agent activity",
-	desktop: () => (
-		<Suspense fallback={null}>
-			<Desktop />
-		</Suspense>
-	),
-	phone: () => (
-		<Suspense fallback={null}>
-			<Phone />
-		</Suspense>
-	),
+	desktop: () => <Desktop />,
+	phone: () => <Phone />,
 });
 
 if (typeof window !== "undefined")

@@ -148,26 +148,6 @@
 .cv-empty {
 	@apply text-center pt-12;
 }
-.cv-loading {
-	@apply h-20 rounded-lg;
-	margin: 12px 14px;
-	background: linear-gradient(
-		90deg,
-		var(--ds-surface-hover) 0%,
-		var(--ds-surface-active) 50%,
-		var(--ds-surface-hover) 100%
-	);
-	background-size: 200% 100%;
-	animation: cv-shimmer 1.4s linear infinite;
-	@media (prefers-reduced-motion: reduce) {
-		animation: none;
-	}
-}
-@keyframes cv-shimmer {
-	to {
-		background-position: -200% 0;
-	}
-}
 .cv-phone {
 	padding-bottom: var(--sab);
 	.cv-head {

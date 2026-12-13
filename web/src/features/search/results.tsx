@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { LoaderCircleIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { defs } from "../../data/queries.ts";
 import { queryClient } from "../../data/runtime.ts";
 import { AgentAvatar } from "../../ds/index.ts";
@@ -212,9 +213,10 @@ export function SessionMatches({
 	if (at.isPending && titlesOnly) return null;
 	if (at.isPending)
 		return (
-			<p className="msr-state" role="status">
-				Searching agents and conversations…
-			</p>
+			<ContentSkeleton
+				label="Searching agents and conversations"
+				layout="messages"
+			/>
 		);
 	const agents = titlesOnly
 		? at.data.agents.filter(

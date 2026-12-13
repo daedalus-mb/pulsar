@@ -107,10 +107,17 @@ function onCacheEvent(key: readonly unknown[]) {
 			else if (q?.state.status === "error") failed(q.state.error);
 		});
 	} else if (name === "attention") {
+		if (
+			!data &&
+			q.state.status === "error" &&
+			store.attentionRead.peek() !== "success"
+		)
+			store.attentionRead.value = "error";
 		if (data) {
 			const list = data as AttentionList;
 			batch(() => {
 				store.attention.value = list.items;
+				store.attentionRead.value = "success";
 				if (list.recentApprovals)
 					queryClient.setQueryData<ApprovalSeen[]>(
 						keys.approvals(),
@@ -123,7 +130,16 @@ function onCacheEvent(key: readonly unknown[]) {
 			});
 		}
 	} else if (name === "recent") {
-		if (data) store.recent.value = (data as { items: AgentRow[] }).items;
+		if (data)
+			batch(() => {
+				store.recent.value = (data as { items: AgentRow[] }).items;
+				store.recentRead.value = "success";
+			});
+		else if (
+			q.state.status === "error" &&
+			store.recentRead.peek() !== "success"
+		)
+			store.recentRead.value = "error";
 	} else if (name === "approvals") {
 		const m = new Map<string, ApprovalSeen>();
 		for (const s of (data as ApprovalSeen[] | undefined) ?? [])

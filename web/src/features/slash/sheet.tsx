@@ -1,6 +1,7 @@
 import { ListItem, Searchbar } from "konsta/react";
 import { useRef, useState } from "react";
 import type { CommandCatalog, CommandEntry } from "../../api/types.ts";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { needsTerminal, runsInOneTap } from "../../lib/slash.ts";
 import { GroupedList } from "../../mobile/ui/GroupedList.tsx";
 import { SheetShell } from "../../mobile/ui/SheetShell.tsx";
@@ -149,12 +150,11 @@ export function CommandSheetView(p: {
 						{p.error}
 					</p>
 				) : !p.cat ? (
-					<p
-						className="m-0 px-4 py-2 text-muted-foreground text-[15px]"
-						role="status"
-					>
-						Loading commands…
-					</p>
+					<ContentSkeleton
+						layout="rows"
+						rowClass="flex items-center gap-2 px-3 py-2"
+						label="Loading commands"
+					/>
 				) : !p.items.length ? (
 					<p className="m-0 px-4 py-2 text-muted-foreground text-[15px]">
 						No matching commands.

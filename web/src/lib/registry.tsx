@@ -7,7 +7,7 @@ import type {
 import type { Target } from "../components/Composer.tsx";
 import type { ComposerDraft } from "./composer-draft.ts";
 import { type Route, registerPageName } from "./hash.ts";
-import { lazy } from "./lazy.tsx";
+import { lazy, PageWait } from "./lazy.tsx";
 import { observer, type Signal, signal } from "./signals.ts";
 
 interface Entry {
@@ -219,8 +219,8 @@ export function registerDualPage(
 	desktop: PageLoader,
 	phone: PageLoader,
 ) {
-	const d = lazy<PageProps>(desktop);
-	const p = lazy<PageProps>(phone);
+	const d = lazy<PageProps>(desktop, PageWait);
+	const p = lazy<PageProps>(phone, PageWait);
 	registerPage({ name, desktop: d, phone: p });
 	return { desktop: d, phone: p };
 }

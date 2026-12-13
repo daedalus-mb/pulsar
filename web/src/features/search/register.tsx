@@ -1,5 +1,6 @@
 import { SearchIcon } from "lucide-react";
 import { createElement, lazy, Suspense } from "react";
+import { lazy as lazyPage, PageWait } from "../../lib/lazy.tsx";
 import {
 	registerPage,
 	registerPaletteProvider,
@@ -82,5 +83,5 @@ registerSlot("home.search", {
 });
 
 const loadPage = () => import("./SearchPage.tsx");
-const Page = Object.assign(lazy(loadPage), { preload: loadPage });
+const Page = lazyPage(loadPage, PageWait);
 registerPage({ name: "search", phone: Page });

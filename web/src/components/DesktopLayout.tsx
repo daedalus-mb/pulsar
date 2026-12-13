@@ -34,7 +34,7 @@ import {
 } from "./chrome.tsx";
 import { Home } from "./desktop/Home.tsx";
 import { SideResizer } from "./desktop/SideResizer.tsx";
-import { SessionHeaderSkeleton } from "./desktop/skeletons.tsx";
+import { SessionSkeleton } from "./desktop/skeletons.tsx";
 import { Toasts } from "./Toasts.tsx";
 import { Tree } from "./Tree.tsx";
 import { DesktopRow } from "./TreeDesktop.tsx";
@@ -44,14 +44,7 @@ const SessionDesktop = lazy<{
 	id: string;
 	approval?: boolean;
 	changes?: { file: string | null; cursor?: string };
-}>(
-	() => import("./desktop/SessionDesktop.tsx"),
-	() => (
-		<section className="session" aria-busy="true">
-			<SessionHeaderSkeleton />
-		</section>
-	),
-);
+}>(() => import("./desktop/SessionDesktop.tsx"), SessionSkeleton);
 
 const PromptDialog = lazy<{ id: string }>(
 	() =>
@@ -69,11 +62,7 @@ const SubagentDesktop = lazy<{
 		import("./desktop/SessionDesktop.tsx").then((m) => ({
 			default: m.SubagentDesktop,
 		})),
-	() => (
-		<section className="session" aria-busy="true">
-			<SessionHeaderSkeleton />
-		</section>
-	),
+	SessionSkeleton,
 );
 
 const ContextMenu = lazy<{

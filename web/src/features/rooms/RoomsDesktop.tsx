@@ -1,5 +1,6 @@
 import { MessagesSquareIcon } from "lucide-react";
 import { Layer } from "../../components/desktop/Layer.tsx";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { plural } from "../../ds/index.ts";
 import type { PageProps } from "../../lib/registry.tsx";
 import { navigate } from "../../lib/router.ts";
@@ -82,12 +83,7 @@ export const RoomsDesktop = observer(function RoomsDesktop({
 							</p>
 						</div>
 					) : data.loadingDetail && !data.detail ? (
-						<div
-							className="flex flex-col items-center justify-center gap-2 p-6 text-center text-[var(--ds-text-2)]"
-							role="status"
-						>
-							Loading room:{data.activeSlug}…
-						</div>
+						<ContentSkeleton label="Loading room" layout="messages" />
 					) : data.detailError ? (
 						<p className="ds-alert" role="alert">
 							{data.detailError}

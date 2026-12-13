@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { lazy, Suspense } from "react";
 import type { PasskeyInfo, UserSessionInfo } from "../api/types.ts";
+import { ContentSkeleton } from "../components/ui/ContentSkeleton.tsx";
 import { Btn } from "../components/ui/kit.tsx";
 import { OperatorSettings } from "../features/notify/OperatorSettings.tsx";
 import { clock } from "../lib/format.ts";
@@ -342,13 +343,20 @@ function SettingsPageImpl({ section }: { section?: string }) {
 					</GroupedList>
 				)}
 				{Comp && (
-					<Suspense fallback={<SkeletonItem />}>
-						<div className="p-3">
+					<div className="p-3">
+						<Suspense fallback={<ContentSkeleton label="Loading settings" />}>
 							<Comp mobile />
-						</div>
-					</Suspense>
+						</Suspense>
+					</div>
 				)}
-				{!selected && <p className="p-4">This setting is unavailable.</p>}
+				{!selected &&
+					(h ? (
+						<p className="p-4">This setting is unavailable.</p>
+					) : (
+						<GroupedList label="Loading settings" role="status">
+							<SkeletonItem />
+						</GroupedList>
+					))}
 			</PageShell>
 		);
 	}
@@ -399,16 +407,25 @@ function SettingsPageImpl({ section }: { section?: string }) {
 			</GroupedList>
 
 			<GroupedList label="More settings">
-				{pages.map((x) => (
-					<LinkRow
-						key={x.id}
-						title={x.title}
-						icon={<SectionIcon id={x.id} />}
-						label={x.title}
-						after={<span className="p-setting-summary">{x.summary}</span>}
-						onClick={() => navigate({ view: "settings", section: x.id })}
-					/>
-				))}
+				{!h
+					? [40, 32, 54, 37, 45, 48, 36].map((w) => (
+							<ListItem
+								key={w}
+								media={<span className="p-set-icon p-sk" />}
+								title={<Bar w={w} />}
+								after={<Bar w={112} />}
+							/>
+						))
+					: pages.map((x) => (
+							<LinkRow
+								key={x.id}
+								title={x.title}
+								icon={<SectionIcon id={x.id} />}
+								label={x.title}
+								after={<span className="p-setting-summary">{x.summary}</span>}
+								onClick={() => navigate({ view: "settings", section: x.id })}
+							/>
+						))}
 			</GroupedList>
 			{h && (
 				<GroupedList title="About">

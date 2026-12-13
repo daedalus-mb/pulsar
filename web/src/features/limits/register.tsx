@@ -1,4 +1,4 @@
-import { lazy } from "../../lib/lazy.tsx";
+import { lazy, PageWait } from "../../lib/lazy.tsx";
 import {
 	registerSettingsSection,
 	registerSlot,
@@ -14,11 +14,11 @@ const LimitChip = lazy<{ agentId: string; mobile: boolean; handoff: boolean }>(
 );
 const Desktop = lazy<object>(
 	() => import("./Section.tsx").then((m) => ({ default: m.DesktopSection })),
-	none,
+	PageWait,
 );
 const Phone = lazy<object>(
 	() => import("./PhoneSection.tsx").then((m) => ({ default: m.PhoneSection })),
-	none,
+	PageWait,
 );
 
 registerSlot("session.header", {

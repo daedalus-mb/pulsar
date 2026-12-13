@@ -20,7 +20,7 @@ import {
 import { navigate } from "../lib/router.ts";
 import { observer } from "../lib/signals.ts";
 import { FAILURE_ICONS, FIRST_RUN_STEPS } from "../lib/status-copy.ts";
-import { attention, hello, lastKnown } from "../lib/store.ts";
+import { attention, attentionRead, hello, lastKnown } from "../lib/store.ts";
 import { showHelp, showPalette, showSettings } from "./chrome.tsx";
 import { NeedsRow } from "./desktop/Home.tsx";
 import { Layer } from "./desktop/Layer.tsx";
@@ -29,6 +29,7 @@ import {
 	FirstRunStepBody,
 	useFailureScreen,
 } from "./StatusShared.tsx";
+import { ContentSkeleton } from "./ui/ContentSkeleton.tsx";
 import { Btn } from "./ui/kit.tsx";
 
 const SCREEN_PAD =
@@ -179,6 +180,10 @@ function FirstRunImpl({ onQr }: { onQr: () => void }) {
 
 function NeedsListImpl(_: { mobile: boolean }) {
 	const items = attention.value;
+	if (attentionRead.value === "pending")
+		return <ContentSkeleton label="Loading requests" layout="messages" />;
+	if (attentionRead.value === "error")
+		return <p role="alert">Couldn’t load requests.</p>;
 	return (
 		<div className="d-scroll">
 			<section className="d-page needs-list" aria-labelledby="needs-title">

@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { ApiError } from "../api/client.ts";
 import type { ChangedFile, ChangesMode } from "../api/types.ts";
-import { Btn, BusyBox, Msg } from "../components/ui/kit.tsx";
+import { ContentSkeleton } from "../components/ui/ContentSkeleton.tsx";
+import { Btn, Msg } from "../components/ui/kit.tsx";
 import { DiffBody, type DiffRow, type DiffSide } from "../session/Diff.tsx";
 import { langForPath, useTokens } from "../session/highlight.tsx";
 import { useChangeFile } from "./data.ts";
@@ -163,5 +164,5 @@ export function FileDiff({
 		);
 	if (d && d.patch === null)
 		return <Msg cls="cv-placeholder" text="Nothing to show." />;
-	return <BusyBox cls="cv-loading" label="Loading diff" />;
+	return <ContentSkeleton layout="code" label="Loading diff" />;
 }

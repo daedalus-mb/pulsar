@@ -1,4 +1,4 @@
-import { lazy } from "../../lib/lazy.tsx";
+import { lazy, PageWait } from "../../lib/lazy.tsx";
 import {
 	registerCommand,
 	registerDualPage,
@@ -7,7 +7,6 @@ import {
 import { navigate } from "../../lib/router.ts";
 import { can } from "../../lib/store.ts";
 
-const none = () => <></>;
 registerDualPage(
 	"diagnostics",
 	() =>
@@ -18,9 +17,9 @@ registerDualPage(
 );
 const DesktopSection = lazy<{ close: () => void }>(
 	() => import("./Section.tsx"),
-	none,
+	PageWait,
 );
-const PhoneSection = lazy<object>(() => import("./PhoneSection.tsx"), none);
+const PhoneSection = lazy<object>(() => import("./PhoneSection.tsx"), PageWait);
 
 const offered = () => can("diagnostics");
 

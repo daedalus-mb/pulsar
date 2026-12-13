@@ -1,6 +1,7 @@
 import { lazy, type ReactNode, Suspense, useRef, useState } from "react";
 import { showHelp, showQr } from "../components/chrome.tsx";
 import { Layer } from "../components/desktop/Layer.tsx";
+import { ContentSkeleton } from "../components/ui/ContentSkeleton.tsx";
 import { Btn } from "../components/ui/kit.tsx";
 import { restoreWelcome } from "../components/WelcomeCard.tsx";
 import { OperatorSettings } from "../features/notify/OperatorSettings.tsx";
@@ -451,7 +452,9 @@ function SettingsImpl({ onClose }: { onClose: () => void }) {
 								aria-labelledby={`set-${id}`}
 							>
 								<h3 id={`set-${id}`}>{title}</h3>
-								<Suspense fallback={<p className="d-set-desc">Loading…</p>}>
+								<Suspense
+									fallback={<ContentSkeleton label="Loading settings" />}
+								>
 									<Comp />
 								</Suspense>
 							</section>

@@ -26,6 +26,7 @@ import { observer, signal } from "../lib/signals.ts";
 import { readStorage, writeStorage } from "../lib/storage.ts";
 import {
 	attention,
+	attentionRead,
 	branches,
 	can,
 	expanded,
@@ -422,11 +423,7 @@ const RowView = memo(
 	}),
 );
 
-const ArchivedMobileSection = lazy(() =>
-	import("../features/control/ArchivedMobileSection.tsx").then((m) => ({
-		default: m.ArchivedMobileSection,
-	})),
-);
+const HomeFooter = lazy(() => import("./HomeFooter.tsx"));
 
 const treeRows = (rows: Row[]) =>
 	rows.filter((r) => r.t !== "attn" && r.key !== "s-needs");
@@ -475,38 +472,21 @@ function HomeListImpl({ selectedAgent }: { selectedAgent?: string }) {
 			</div>
 			{hello.value && (
 				<Suspense fallback={null}>
-					<ArchivedMobileSection />
+					<HomeFooter />
 				</Suspense>
 			)}
-			{!q.trim() && <PoolFooter />}
 		</>
 	);
 }
 export const HomeList = observer(HomeListImpl);
 
-function PoolFooterImpl() {
-	const top = branches.get("");
-	const agents = (top?.ids ?? []).reduce(
-		(n, id) => n + (nodes.get(id)?.rollup?.agents ?? 0),
-		0,
-	);
-	if (!top?.total) return null;
-	const m = top.total;
-	const shown = top.ids.length >= m;
-	return (
-		<p className="p-pool-foot" data-testid="pool-footer">
-			{shown && agents
-				? `${num(agents)} ${agents === 1 ? "agent" : "agents"} on `
-				: ""}
-			{num(m)} {m === 1 ? "machine" : "machines"}
-		</p>
-	);
-}
-const PoolFooter = observer(PoolFooterImpl);
-
 function ActivitySummaryImpl() {
 	const n = attention.value.length;
-	const catchUp = hello.value?.features.includes("catch-up");
+	if (!hello.value || attentionRead.value === "pending")
+		return (
+			<div className="p-vrow is-summary p-summary-wait" aria-hidden="true" />
+		);
+	const catchUp = can("catch-up");
 	if ((!n && !catchUp) || (!splitTouch.value && filter.value.trim()))
 		return null;
 	const permissions = attention.value.filter(
@@ -764,7 +744,7 @@ function HomeImpl() {
 				</div>
 				<ActivitySummary />
 				{wide ? (
-					<Suspense fallback={null}>
+					<Suspense fallback={<SkeletonRows count={6} />}>
 						<RecentSessions
 							searchText={searchText}
 							onReveal={(id) => {
@@ -774,7 +754,7 @@ function HomeImpl() {
 					</Suspense>
 				) : (
 					<>
-						<Suspense fallback={null}>
+						<Suspense fallback={<div className="p-rail-wait" />}>
 							<ActiveFleetRail />
 						</Suspense>
 						<HomeMessageResults />

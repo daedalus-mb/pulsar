@@ -5,6 +5,7 @@ import { request } from "../../api/client.ts";
 import type { CatchUpItem, TranscriptEvent } from "../../api/types.ts";
 import { canOpenChanges, useChangesPeek } from "../../changes/data.ts";
 import { ReviewLines } from "../../changes/ReviewLines.tsx";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { Btn } from "../../components/ui/kit.tsx";
 import { useAgent, useSubagent } from "../../data/hooks.ts";
 import { queryClient } from "../../data/runtime.ts";
@@ -204,9 +205,7 @@ export function TurnReview({
 				</header>
 			)}
 			{query.isPending && (
-				<p className="text-[var(--ds-text-3)] text-[13.5px]" role="status">
-					Loading original turn…
-				</p>
+				<ContentSkeleton label="Loading original turn" layout="messages" />
 			)}
 			{query.isError && (
 				<div className="ds-banner error mb-4" role="alert">

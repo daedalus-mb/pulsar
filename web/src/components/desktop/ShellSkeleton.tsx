@@ -5,12 +5,15 @@ import {
 	ShieldAlertIcon,
 } from "lucide-react";
 import { Kbd, Skeleton } from "../../ds/index.ts";
+import { PageWait } from "../../lib/lazy.tsx";
 import { slotEntries } from "../../lib/registry.tsx";
+import type { Route } from "../../lib/router.ts";
 import { D_H, TOP_SKELETON_ROWS } from "../Tree.tsx";
+import { SessionSkeleton } from "./skeletons.tsx";
 
 const WIDTHS = [0.42, 0.3, 0.5, 0.36, 0.46, 0.28, 0.4, 0.34];
 
-export function ShellSkeleton() {
+export function ShellSkeleton({ view = "home" }: { view?: Route["view"] }) {
 	return (
 		<div className="d-app" aria-busy="true">
 			<span className="sr-only" role="status">
@@ -105,96 +108,105 @@ export function ShellSkeleton() {
 				</footer>
 			</aside>
 			<main className="d-main" aria-hidden="true">
-				<div className="d-scroll d-home-scroll">
-					<section className="d-page d-home-deck">
-						<header className="d-page-head d-deck-hero">
-							<div className="d-deck-hero-id">
-								<div className="d-kicker flex items-center h-4">
-									<Skeleton data-shine="" className="w-[132px] h-2.5" />
-								</div>
-								<div className="d-title flex items-center h-[34px]">
-									<Skeleton data-shine="" className="w-[180px] h-6" />
-								</div>
-							</div>
-							<div className="d-hero-actions">
-								<Skeleton data-shine="" className="h-8 rounded-lg w-24" />
-								<Skeleton data-shine="" className="h-8 rounded-lg w-[120px]" />
-							</div>
-						</header>
-						<div className="d-kpi-grid">
-							{[0, 1, 2, 3].map((k) => (
-								<div key={k} className="d-kpi-card">
-									<Skeleton data-shine="" className="w-[72px] h-2.5 mt-0.5" />
-									<Skeleton data-shine="" className="w-14 h-6 mt-2" />
-									<Skeleton className="w-28 h-2.5 mt-2" />
-								</div>
-							))}
-						</div>
-						<div className="d-bento-grid">
-							<div className="d-block d-deck-panel">
-								<div className="d-block-head">
-									<div className="flex items-center h-4">
-										<Skeleton data-shine="" className="w-[72px] h-2.5" />
+				{["agent", "subagent", "changes", "approval"].includes(view) ? (
+					<SessionSkeleton />
+				) : view !== "home" ? (
+					<PageWait />
+				) : (
+					<div className="d-scroll d-home-scroll">
+						<section className="d-page d-home-deck">
+							<header className="d-page-head d-deck-hero">
+								<div className="d-deck-hero-id">
+									<div className="d-kicker flex items-center h-4">
+										<Skeleton data-shine="" className="w-[132px] h-2.5" />
+									</div>
+									<div className="d-title flex items-center h-[34px]">
+										<Skeleton data-shine="" className="w-[180px] h-6" />
 									</div>
 								</div>
-								<div className="d-needs-label flex items-center h-[1lh]">
-									<Skeleton className="w-[68px] h-2.5" />
+								<div className="d-hero-actions">
+									<Skeleton data-shine="" className="h-8 rounded-lg w-24" />
+									<Skeleton
+										data-shine=""
+										className="h-8 rounded-lg w-[120px]"
+									/>
 								</div>
-								<ul className="d-card">
-									{[0, 1, 2, 3].map((i) => (
-										<li key={i}>
-											<div className="d-card-row">
-												<Skeleton
-													data-shine=""
-													className="size-8 rounded-[9px] flex-none"
-												/>
-												<span className="d-card-text">
-													<Skeleton
-														className="h-[11px] my-[3px]"
-														style={{ width: `${40 + i * 7}%` }}
-													/>
-													<Skeleton
-														className="h-[9px] mt-[5px] mb-0.5"
-														style={{ width: `${28 + i * 5}%` }}
-													/>
-												</span>
-											</div>
-										</li>
-									))}
-								</ul>
-							</div>
-							<div className="d-block d-deck-panel">
-								<div className="d-block-head">
-									<div className="flex items-center h-4">
-										<Skeleton data-shine="" className="w-24 h-2.5" />
+							</header>
+							<div className="d-kpi-grid">
+								{[0, 1, 2, 3].map((k) => (
+									<div key={k} className="d-kpi-card">
+										<Skeleton data-shine="" className="w-[72px] h-2.5 mt-0.5" />
+										<Skeleton data-shine="" className="w-14 h-6 mt-2" />
+										<Skeleton className="w-28 h-2.5 mt-2" />
 									</div>
-								</div>
-								<ul className="d-card">
-									{[0, 1, 2, 3, 4, 5].map((i) => (
-										<li key={i}>
-											<div className="d-card-row">
-												<Skeleton
-													data-shine=""
-													className="size-8 rounded-[9px] flex-none"
-												/>
-												<span className="d-card-text">
-													<Skeleton
-														className="h-[11px] my-[3px]"
-														style={{ width: `${42 + (i % 4) * 7}%` }}
-													/>
-													<Skeleton
-														className="h-[9px] mt-[5px] mb-0.5"
-														style={{ width: `${30 + (i % 3) * 6}%` }}
-													/>
-												</span>
-											</div>
-										</li>
-									))}
-								</ul>
+								))}
 							</div>
-						</div>
-					</section>
-				</div>
+							<div className="d-bento-grid">
+								<div className="d-block d-deck-panel">
+									<div className="d-block-head">
+										<div className="flex items-center h-4">
+											<Skeleton data-shine="" className="w-[72px] h-2.5" />
+										</div>
+									</div>
+									<div className="d-needs-label flex items-center h-[1lh]">
+										<Skeleton className="w-[68px] h-2.5" />
+									</div>
+									<ul className="d-card">
+										{[0, 1, 2, 3].map((i) => (
+											<li key={i}>
+												<div className="d-card-row">
+													<Skeleton
+														data-shine=""
+														className="size-8 rounded-[9px] flex-none"
+													/>
+													<span className="d-card-text">
+														<Skeleton
+															className="h-[11px] my-[3px]"
+															style={{ width: `${40 + i * 7}%` }}
+														/>
+														<Skeleton
+															className="h-[9px] mt-[5px] mb-0.5"
+															style={{ width: `${28 + i * 5}%` }}
+														/>
+													</span>
+												</div>
+											</li>
+										))}
+									</ul>
+								</div>
+								<div className="d-block d-deck-panel">
+									<div className="d-block-head">
+										<div className="flex items-center h-4">
+											<Skeleton data-shine="" className="w-24 h-2.5" />
+										</div>
+									</div>
+									<ul className="d-card">
+										{[0, 1, 2, 3, 4, 5].map((i) => (
+											<li key={i}>
+												<div className="d-card-row">
+													<Skeleton
+														data-shine=""
+														className="size-8 rounded-[9px] flex-none"
+													/>
+													<span className="d-card-text">
+														<Skeleton
+															className="h-[11px] my-[3px]"
+															style={{ width: `${42 + (i % 4) * 7}%` }}
+														/>
+														<Skeleton
+															className="h-[9px] mt-[5px] mb-0.5"
+															style={{ width: `${30 + (i % 3) * 6}%` }}
+														/>
+													</span>
+												</div>
+											</li>
+										))}
+									</ul>
+								</div>
+							</div>
+						</section>
+					</div>
+				)}
 			</main>
 		</div>
 	);

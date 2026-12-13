@@ -469,3 +469,69 @@
 		animation: ds-rot 1s linear infinite;
 	}
 }
+
+/* Reserve the route's toolbar and content until its module is ready. */
+.ds-page-wait {
+	flex: 1;
+	width: 100%;
+	min-height: 0;
+	overflow: hidden;
+	padding: var(--sat, 0px) 16px 0;
+	pointer-events: none;
+	> div {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		height: 52px;
+		max-width: 800px;
+		margin-inline: auto;
+		> span:first-child {
+			width: 28px;
+			height: 28px;
+			border-radius: 8px;
+		}
+		> span:last-child {
+			width: 45%;
+			height: 11px;
+			border-radius: 6px;
+		}
+		&:nth-child(even) > span:last-child {
+			width: 32%;
+		}
+		&:first-child {
+			height: 56px;
+			margin-bottom: 12px;
+		}
+		&:first-child > span:last-child {
+			width: 28%;
+			height: 17px;
+		}
+	}
+	&[data-chat] > div {
+		&:first-child {
+			justify-content: center;
+			height: 44px;
+		}
+		&:not(:first-child) {
+			height: 26px;
+		}
+		&:not(:first-child) > span:first-child {
+			display: none;
+		}
+		&:not(:first-child) > span:last-child {
+			width: 84%;
+		}
+		&:nth-child(3n) > span:last-child {
+			width: 62%;
+		}
+		&:nth-child(4) {
+			justify-content: end;
+			height: 86px;
+		}
+		&:nth-child(4) > span:last-child {
+			width: 54%;
+			height: 44px;
+			border-radius: 18px;
+		}
+	}
+}

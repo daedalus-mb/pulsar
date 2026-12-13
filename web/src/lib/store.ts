@@ -278,6 +278,11 @@ export const lastKnown = (): TreeNode[] => load<TreeNode[]>("lastKnown", []);
 let liveTree = false;
 
 const snap = readSnapshot(sort.peek());
+// Empty arrays alone cannot distinguish startup from a known empty inbox.
+// Keep the last snapshot visible through background refreshes.
+type InitialRead = "pending" | "success" | "error";
+export const attentionRead = signal<InitialRead>(snap ? "success" : "pending");
+export const recentRead = signal<InitialRead>(snap ? "success" : "pending");
 if (snap) {
 	hello.value = snap.hello;
 	attention.value = snap.attention;

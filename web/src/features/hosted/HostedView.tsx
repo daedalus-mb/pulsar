@@ -12,6 +12,7 @@ import type {
 	HostedReport,
 } from "../../../../src/hosted/wire.ts";
 import { request } from "../../api/client.ts";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { Btn } from "../../components/ui/kit.tsx";
 import { queryClient } from "../../data/hooks.ts";
 import {
@@ -361,7 +362,7 @@ export function HostedView() {
 				</Btn>
 			</div>
 			<HostedReceipts />
-			{query.isPending && <HostedNote>Loading hosted agents…</HostedNote>}
+			{query.isPending && <ContentSkeleton label="Loading hosted agents" />}
 			{query.isError && (
 				<HostedNote tone="issue">
 					{report

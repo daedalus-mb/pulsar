@@ -2,7 +2,7 @@ import { Composer } from "../components/Composer.tsx";
 import { useAgents } from "../components/ScopeView.tsx";
 import { num, plural } from "../lib/format.ts";
 import { navigate } from "../lib/router.ts";
-import { AgentRowView } from "./rows.tsx";
+import { AgentRowView, RowShell } from "./rows.tsx";
 import { GroupedList, ListItem } from "./ui/GroupedList.tsx";
 import { PageShell } from "./ui/PageShell.tsx";
 
@@ -51,8 +51,19 @@ export default function IdsPage({ ids }: { ids: string[] }) {
 								onClick={() => navigate({ view: "agent", id: a.id })}
 							/>
 						))
-					: [0, 1, 2].map((i) => (
-							<ListItem key={i} title={<span className="p-sk p-sk-line" />} />
+					: Array.from({ length: Math.min(ids.length, SHOWN) }, (_, i) => (
+							<ListItem
+								key={i}
+								className="p-ids-row"
+								title={
+									<RowShell
+										kind="agent"
+										title=""
+										lead={<span className="p-avatar p-sk" />}
+										sk={{ title: 40, sub: 68 }}
+									/>
+								}
+							/>
 						))}
 			</GroupedList>
 		</PageShell>

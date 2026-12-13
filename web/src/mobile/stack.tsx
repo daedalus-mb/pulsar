@@ -3,7 +3,7 @@ import { sessionless } from "../approval/sessionless.ts";
 import { back, hrefFor, motion, type Route, stack } from "../lib/router.ts";
 import { effect } from "../lib/signals.ts";
 import { IonNav } from "./ionic.ts";
-import { ionicLazy, loadIonicLazy } from "./lazyIonic.ts";
+import { loadIonicLazy } from "./lazyIonic.ts";
 import { PageFor, preloadPage } from "./pages.tsx";
 import { tabStart } from "./tabs.ts";
 
@@ -50,35 +50,29 @@ export function PhoneNav() {
 		let chain: Promise<void> = Promise.resolve();
 
 		const reconcile = async () => {
-			const want = pagesOf(stack.peek());
+			const snapshot = stack.peek();
+			const want = pagesOf(snapshot);
 			const page = want.at(-1);
 			nav.swipeGesture = page?.view !== "agent" && page?.view !== "subagent";
 			const keys = want.map(hrefFor);
 			let p = 0;
 			while (p < actual.length && p < keys.length && actual[p] === keys[p]) p++;
 			const motionOn = motion.peek() !== "none" && actual.length > 0;
-			const ionicPromise = motionOn
-				? loadIonicLazy().then((lz) => {
-						if (lz && !nav.animation)
-							nav.animation = document.documentElement.classList.contains("md")
-								? lz.mdTransitionAnimation
-								: lz.iosTransitionAnimation;
-						return lz;
-					})
-				: null;
-			await Promise.race([
-				Promise.all([
-					...want.slice(p).map(preloadPage),
-					...(ionicPromise ? [ionicPromise] : []),
-				]).catch(() => {}),
-				new Promise((r) => setTimeout(r, 600)),
-			]);
-			const lazy = ionicLazy();
-			if (lazy && !nav.animation)
-				nav.animation = document.documentElement.classList.contains("md")
-					? lazy.mdTransitionAnimation
-					: lazy.iosTransitionAnimation;
-			const animated = motionOn && lazy !== null;
+			const ready = Promise.all([
+				...want.slice(p).map(preloadPage),
+				actual.length > 0 &&
+					!nav.animation &&
+					loadIonicLazy().then((lazy) => {
+						nav.animation ??= document.documentElement.classList.contains("md")
+							? lazy.mdTransitionAnimation
+							: lazy.iosTransitionAnimation;
+					}),
+			]).catch(() => {});
+			// Paint cold routes immediately. Keep the current view during short imports.
+			if (actual.length)
+				await Promise.race([ready, new Promise((r) => setTimeout(r, 100))]);
+			if (snapshot !== stack.peek()) return;
+			const animated = motionOn && !!nav.animation;
 			busy = true;
 			try {
 				if (p === actual.length && keys.length === p + 1 && p > 0)

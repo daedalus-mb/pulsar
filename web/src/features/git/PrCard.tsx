@@ -22,6 +22,7 @@ import type {
 	GitPrDetails,
 } from "../../api/types.ts";
 import { ExtLink } from "../../components/ExtLink.tsx";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { Btn } from "../../components/ui/kit.tsx";
 import { navigate } from "../../lib/router.ts";
 import { can } from "../../lib/store.ts";
@@ -133,11 +134,13 @@ export function PrCard({
 	const [deleteBranch, setDeleteBranch] = useState(true);
 	const [removeWorktree, setRemoveWorktree] = useState(false);
 	const [merging, setMerging] = useState(false);
+	if (!pr && q.isLoading)
+		return <ContentSkeleton label="Loading pull request" />;
 	if (!pr)
 		return (
 			<div className="ds-card grid gap-3 px-3.5 py-3 text-[13px] text-[var(--ds-text)]">
 				<p className="m-0 text-[var(--ds-text-3)] text-[12.5px]">
-					{q.isLoading ? "Loading…" : (d?.message ?? "No PR for this branch.")}
+					{d?.message ?? "No PR for this branch."}
 				</p>
 			</div>
 		);

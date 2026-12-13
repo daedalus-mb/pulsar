@@ -1,6 +1,7 @@
 import { ArrowUpRightIcon, FolderIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { api, errorText } from "../../api/client.ts";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import type { PageProps } from "../../lib/registry.tsx";
 import { navigate } from "../../lib/router.ts";
 import { observer } from "../../lib/signals.ts";
@@ -77,12 +78,7 @@ export const RoomsPhone = observer(function RoomsPhone({
 				}
 			>
 				{data.loadingDetail && !data.detail ? (
-					<div
-						className="flex flex-col items-center justify-center gap-2 p-6 text-center text-[var(--ds-text-2)]"
-						role="status"
-					>
-						Loading room:{arg}…
-					</div>
+					<ContentSkeleton label="Loading room" layout="messages" />
 				) : data.detailError ? (
 					<div className="p-4">
 						<p className="ds-alert" role="alert">

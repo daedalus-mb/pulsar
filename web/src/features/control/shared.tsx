@@ -2,6 +2,7 @@ import { Loader2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { errorText } from "../../api/client.ts";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { Btn } from "../../components/ui/kit.tsx";
 import "./control.css";
 
@@ -107,12 +108,7 @@ export function CtrlGate({
 	reload: () => void;
 	children: ReactNode;
 }) {
-	if (loading)
-		return (
-			<p className="ds-muted m-0" role="status">
-				{loadingText}
-			</p>
-		);
+	if (loading) return <ContentSkeleton label={loadingText} />;
 	if (error)
 		return (
 			<div className="ds-stack gap-3">

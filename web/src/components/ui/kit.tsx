@@ -34,18 +34,3 @@ export function Msg({
 		</p>
 	);
 }
-
-/** Accessible loading placeholder. */
-export function BusyBox({
-	label,
-	cls = "min-h-[120px]",
-}: {
-	label: string;
-	cls?: string;
-}) {
-	return (
-		<div className={cls} aria-busy="true">
-			<span className="ds-sr">{label}</span>
-		</div>
-	);
-}

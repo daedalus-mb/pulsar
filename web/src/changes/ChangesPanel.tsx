@@ -17,7 +17,9 @@ import type {
 	CommitAttribution,
 	TurnCheckpoint,
 } from "../api/types.ts";
-import { Btn, BusyBox, Ico, Msg } from "../components/ui/kit.tsx";
+import { ContentSkeleton } from "../components/ui/ContentSkeleton.tsx";
+import { Btn, Ico, Msg } from "../components/ui/kit.tsx";
+import { SkeletonText } from "../components/ui/skeleton.tsx";
 import { ago, fullDate } from "../lib/format.ts";
 import { navigate, route } from "../lib/router.ts";
 import { observer } from "../lib/signals.ts";
@@ -317,6 +319,11 @@ function ChangesPanelImpl({
 						<XIcon aria-hidden="true" />
 					</Btn>
 				</div>
+				{!child && !s && !q.isError && (
+					<div className="text-[12.5px]" aria-hidden="true">
+						<SkeletonText w={6} />
+					</div>
+				)}
 				{!child && s?.repo && <BranchLine s={s} />}
 				<div className="flex items-center gap-1.5 min-w-0 flex-wrap">
 					{!child && (
@@ -482,7 +489,14 @@ function ChangesPanelImpl({
 					}
 				/>
 			)}
-			{!s && !q.isError && <BusyBox cls="cv-loading" label="Loading changes" />}
+			{!s && !q.isError && (
+				<ContentSkeleton
+					layout="rows"
+					className="flex-none max-h-[34%] py-1"
+					rowClass="cv-file"
+					label="Loading changes"
+				/>
+			)}
 			{s && !s.available && <Msg cls="cv-empty" text={unavailableText(s)} />}
 			{s?.available && s.total === 0 && <Msg cls="cv-empty" text={title} />}
 			{s?.available && files.length > 0 && (

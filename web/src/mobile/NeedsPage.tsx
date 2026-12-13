@@ -5,15 +5,46 @@ import {
 	groupAttention,
 } from "../approval/attention.ts";
 import { observer } from "../lib/signals.ts";
-import { attention, filter } from "../lib/store.ts";
+import { attention, attentionRead, filter } from "../lib/store.ts";
 import { openNeeds } from "./actions.ts";
 import { splitTouch } from "./platform.ts";
-import { NeedsRowView } from "./rows.tsx";
+import { Bar, NeedsRowView, RowShell } from "./rows.tsx";
 import { GroupedList, ListItem } from "./ui/GroupedList.tsx";
 import { TabShell } from "./ui/PageShell.tsx";
 
 function RequestsImpl({ selectedAgent }: { selectedAgent?: string }) {
 	const items = attention.value;
+	if (attentionRead.value === "error")
+		return (
+			<p className="p-empty" role="alert">
+				Couldn’t load requests.
+			</p>
+		);
+	if (attentionRead.value === "pending" && !items.length)
+		return (
+			<GroupedList
+				title={<Bar w={36} />}
+				className="p-sk-item"
+				role="status"
+				label="Loading requests"
+			>
+				{[38, 54, 43].map((w) => (
+					<ListItem
+						key={w}
+						className="p-attn"
+						titleWrapClassName="p-attn-wrap"
+						title={
+							<RowShell
+								kind="needs"
+								lead={<span className="p-icon p-sk" />}
+								title=""
+								sk={{ title: w, sub: w + 24 }}
+							/>
+						}
+					/>
+				))}
+			</GroupedList>
+		);
 	const groups = groupAttention(items);
 	return (
 		<>

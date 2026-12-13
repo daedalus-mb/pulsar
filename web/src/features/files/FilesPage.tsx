@@ -11,7 +11,8 @@ import { type ReactNode, useEffect, useState } from "react";
 import { api } from "../../api/client.ts";
 import type { FileContent, FileEntry, FileTree } from "../../api/types.ts";
 import { useChangesPeek } from "../../changes/data.ts";
-import { Btn, BusyBox, Msg } from "../../components/ui/kit.tsx";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
+import { Btn, Msg } from "../../components/ui/kit.tsx";
 import { queryClient, useLiveEvent } from "../../data/hooks.ts";
 import { useAgent, useSubagent } from "../../data/index.ts";
 import { humanSize as formatBytes } from "../../lib/attachments.ts";
@@ -266,7 +267,10 @@ export function FolderPlaceholder({
 	tree: FileTree | undefined;
 }) {
 	if (isError) return <Msg role="alert" text="Couldn't read this folder." />;
-	if (!tree) return <BusyBox label="Loading folder" />;
+	if (!tree)
+		return (
+			<ContentSkeleton layout="rows" rowClass="fv-row" label="Loading folder" />
+		);
 	if (!tree.available)
 		return (
 			<Msg
@@ -361,7 +365,7 @@ function MediaView({
 		};
 	}, [agentId, path, pdf]);
 	if (failed) return <Msg role="alert" text="Couldn't load this preview." />;
-	if (!src) return <BusyBox label="Loading preview" />;
+	if (!src) return <ContentSkeleton layout="preview" label="Loading preview" />;
 	if (pdf)
 		return (
 			<DocumentCard
@@ -403,7 +407,7 @@ export function FileBody({
 	secret?: (onReveal: () => void) => ReactNode;
 }) {
 	if (isError) return <Msg role="alert" text="Couldn't read this file." />;
-	if (!content) return <BusyBox label="Loading file" />;
+	if (!content) return <ContentSkeleton layout="code" label="Loading file" />;
 	if (!content.available) return <Msg text={unavailableText(content.reason)} />;
 	const size = formatBytes(content.size ?? 0);
 	if (content.kind === "image" || content.kind === "pdf")
@@ -481,7 +485,16 @@ function TreeFolder({
 	currentIsDir,
 	depth,
 }: Omit<TreeP, "e"> & { path: string }) {
-	const t = useTree(agentId, path).data;
+	const query = useTree(agentId, path);
+	if (query.isPending)
+		return (
+			<ContentSkeleton
+				layout="rows"
+				label="Loading tree"
+				rowClass="fv-node pl-7"
+			/>
+		);
+	const t = query.data;
 	if (!t?.available) return null;
 	return (
 		<ul

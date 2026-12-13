@@ -22,12 +22,17 @@ import { openAttention } from "../../approval/focus.ts";
 import { terminalWhy } from "../../approval/terminal.ts";
 import { useNow } from "../../data/clock.ts";
 import { AgentAvatar, AgentStatus, Kbd } from "../../ds/index.ts";
-
 import { activityLine, age, fullDate, num } from "../../lib/format.ts";
-import { lazy } from "../../lib/lazy.tsx";
+import { lazy, PageWait } from "../../lib/lazy.tsx";
 import { navigate } from "../../lib/router.ts";
 import { observer } from "../../lib/signals.ts";
-import { attention, hello, recent } from "../../lib/store.ts";
+import {
+	attention,
+	attentionRead,
+	hello,
+	recent,
+	recentRead,
+} from "../../lib/store.ts";
 import { showHelp, showPalette } from "../chrome.tsx";
 import { needsLine } from "../TreeDesktop.tsx";
 import { Btn } from "../ui/kit.tsx";
@@ -273,7 +278,11 @@ function HomeImpl() {
 								</Btn>
 							)}
 						</div>
-						{items.length === 0 ? (
+						{attentionRead.value === "pending" ? (
+							<PageWait />
+						) : attentionRead.value === "error" ? (
+							<p role="alert">Couldn’t load requests.</p>
+						) : items.length === 0 ? (
 							<div className="d-card d-allclear" role="status">
 								<span className="d-allclear-icon" aria-hidden="true">
 									<CheckIcon />
@@ -299,7 +308,7 @@ function HomeImpl() {
 						)}
 					</section>
 
-					{rec.length > 0 && (
+					{(rec.length > 0 || recentRead.value === "pending") && (
 						<section
 							className="d-block d-deck-panel"
 							aria-labelledby="home-recent"
@@ -311,9 +320,13 @@ function HomeImpl() {
 								</h2>
 							</div>
 							<ul className="d-card">
-								{rec.map((a) => (
-									<AgentCardRow key={a.id} a={a} />
-								))}
+								{recentRead.value === "pending" ? (
+									<li>
+										<PageWait />
+									</li>
+								) : (
+									rec.map((a) => <AgentCardRow key={a.id} a={a} />)
+								)}
 							</ul>
 						</section>
 					)}

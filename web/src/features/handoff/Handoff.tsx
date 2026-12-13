@@ -1,3 +1,4 @@
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import "./handoff.css";
 import { useEffect, useState } from "react";
 import { api, SendCancelled } from "../../api/client.ts";
@@ -424,12 +425,12 @@ export const HandoffReviewView = observer(({ params }: PageProps) => {
 			: undefined
 		: agent.data;
 	if (!source)
-		return (
+		return (isChild ? child.isError : agent.isError) || !id ? (
 			<p role="status" className="ds-empty">
-				{(isChild ? child.isError : agent.isError) || !id
-					? "Source conversation unavailable."
-					: "Loading source conversation…"}
+				Source conversation unavailable.
 			</p>
+		) : (
+			<ContentSkeleton label="Loading source conversation" />
 		);
 	return (
 		<HandoffReview

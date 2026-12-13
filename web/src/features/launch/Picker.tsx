@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { usePopoverDismiss } from "../../lib/use-dismiss.ts";
 import { isMaterial } from "../../mobile/platform.ts";
 
@@ -136,12 +137,11 @@ export function Picker({
 				onKeyDown={search ? undefined : onKey}
 			>
 				{loading ? (
-					<p
-						className="lp-note m-0 px-2 py-2.5 text-muted-foreground text-(length:--ds-text-secondary)"
-						role="status"
-					>
-						{loading}
-					</p>
+					<ContentSkeleton
+						label={loading}
+						layout="rows"
+						rowClass="flex items-center gap-2 px-2 py-1.5"
+					/>
 				) : shown.length === 0 ? (
 					<p className="lp-note m-0 px-2 py-2.5 text-muted-foreground text-(length:--ds-text-secondary)">
 						{empty}

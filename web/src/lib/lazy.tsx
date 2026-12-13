@@ -23,6 +23,25 @@ export async function recoverChunk(err: unknown): Promise<Recovery> {
 
 const OFFLINE = new Error();
 
+export function PageWait({ chat }: { chat?: boolean } = {}) {
+	return (
+		<div
+			className="ds-page-wait ds-sk-group"
+			data-chat={chat || undefined}
+			role="status"
+			aria-label="Loading"
+			aria-busy="true"
+		>
+			{[1, 2, 3, 4, 5, 6].map((i) => (
+				<div key={i}>
+					<span className="ds-sk" />
+					<span className="ds-sk" />
+				</div>
+			))}
+		</div>
+	);
+}
+
 export function lazy<P extends object>(
 	load: () => Promise<{ default: ComponentType<P> }>,
 	fallback?: () => JSX.Element,

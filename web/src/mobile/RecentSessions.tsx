@@ -10,12 +10,13 @@ import {
 	loadMore,
 	nodes,
 	recent,
+	recentRead,
 	setExpanded,
 	treeVersion,
 } from "../lib/store.ts";
 import { IonItem } from "./ionic.ts";
 import { splitTouch } from "./platform.ts";
-import { AgentRowView } from "./rows.tsx";
+import { AgentRowView, RowShell } from "./rows.tsx";
 
 function revealRecent(agent: AgentRow, searchText: Signal<string>) {
 	const ancestors: string[] = [];
@@ -77,7 +78,24 @@ export default observer(function RecentSessions({
 			<div className="p-section p-recent-heading">
 				<h2 id="p-home-recent">Recent sessions</h2>
 			</div>
-			{agents.length ? (
+			{recentRead.value === "pending" ? (
+				<div
+					className="p-list is-static"
+					role="status"
+					aria-label="Loading sessions"
+				>
+					{[42, 53, 31, 38, 56, 48].map((w) => (
+						<IonItem key={w}>
+							<RowShell
+								kind="agent"
+								title=""
+								lead={<span className="p-avatar p-sk" />}
+								sk={{ title: w, sub: w + 24 }}
+							/>
+						</IonItem>
+					))}
+				</div>
+			) : agents.length ? (
 				<div className="p-vrow gf gl">
 					<div className="p-cell">
 						{agents.map((a, i) => (
@@ -101,7 +119,11 @@ export default observer(function RecentSessions({
 					</div>
 				</div>
 			) : (
-				<p className="p-recent-empty">No recent sessions.</p>
+				<p className="p-recent-empty">
+					{recentRead.value === "error"
+						? "Couldn’t load sessions."
+						: "No recent sessions."}
+				</p>
 			)}
 		</section>
 	);
@@ -109,6 +131,7 @@ export default observer(function RecentSessions({
 
 export const ActiveFleetRail = observer(function ActiveFleetRail() {
 	if (filter.value.trim()) return null;
+	if (recentRead.value === "pending") return <div className="p-rail-wait" />;
 	const items = recent.value.slice(0, 6);
 	if (!items.length) return null;
 	return (

@@ -8,6 +8,7 @@ import type {
 	WorkflowInfo,
 	WorkflowRunInfo,
 } from "../../api/types.ts";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import type { PageProps } from "../../lib/registry.tsx";
 import { navigate } from "../../lib/router.ts";
 import { observer } from "../../lib/signals.ts";
@@ -166,9 +167,7 @@ export const FlightDeckBody = observer(function FlightDeckBody({
 			</div>
 
 			{loading ? (
-				<div className="fd-card" role="status">
-					Loading Flight Deck…
-				</div>
+				<ContentSkeleton label="Loading Flight Deck" rowClass="fd-card" />
 			) : tab === "lanes" ? (
 				<LanesTab
 					lanes={lanes}

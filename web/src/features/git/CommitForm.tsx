@@ -8,6 +8,7 @@ import type {
 	GitSuggestResult,
 } from "../../api/types.ts";
 import { useChanges } from "../../changes/data.ts";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { branchFrom, draftMessage } from "./model.ts";
 import { GitStat, MOBILE_FOOT_CLS } from "./PrCard.tsx";
 import type { CommitChoice } from "./run.ts";
@@ -310,7 +311,13 @@ export function CommitForm({
 				aria-label="Files"
 			>
 				{!changes && (
-					<li className="p-1.5 text-muted-foreground">Loading files…</li>
+					<li>
+						<ContentSkeleton
+							label="Loading files"
+							layout="rows"
+							rowClass={FILE_ROW_CLS}
+						/>
+					</li>
 				)}
 				{files.map((f) => {
 					const on = !excluded.has(f.path);

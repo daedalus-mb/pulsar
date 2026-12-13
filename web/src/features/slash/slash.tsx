@@ -13,6 +13,7 @@ import type {
 	CommandCatalog,
 	CommandEntry,
 } from "../../api/types.ts";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import {
 	ComposerListbox,
 	useComposerAutocomplete,
@@ -231,9 +232,11 @@ function SlashMenuImpl(p: ComposerSlotProps) {
 			{error ? (
 				<p className="m-0 p-2 text-muted-foreground text-[12px]">{error}</p>
 			) : !cat ? (
-				<p className="m-0 p-2 text-muted-foreground text-[12px]" role="status">
-					Loading commands…
-				</p>
+				<ContentSkeleton
+					layout="rows"
+					rowClass="flex items-center gap-2 px-3 py-2"
+					label="Loading commands"
+				/>
 			) : !items.length ? (
 				<p className="m-0 p-2 text-muted-foreground text-[12px]">
 					No matching commands.

@@ -1,6 +1,11 @@
 import { Block, BlockTitle, Card, List, ListItem } from "konsta/react";
 import { useState } from "react";
 import type { UsageReport } from "../api/types.ts";
+import {
+	Skeleton,
+	SkeletonGroup,
+	SkeletonText,
+} from "../components/ui/skeleton.tsx";
 import { AgentAvatar, harnessName } from "../ds/index.ts";
 import Limits from "../features/limits/Limits.tsx";
 import { type ActionButton, showActions } from "../mobile/ui/actions.ts";
@@ -25,13 +30,13 @@ import {
 } from "./model.ts";
 import { seriesColor, UsageChart } from "./UsageChart.tsx";
 import {
+	ChartSkeleton,
 	MachineErrors,
 	ShareBar,
 	TypeShares,
 	UsageEmptyText,
 	UsageLoadError,
 	UsageModals,
-	UsageSkeleton,
 	UsageSummaryHeader,
 } from "./UsageView.tsx";
 import "./usage.css";
@@ -99,15 +104,15 @@ export default function UsagePhone() {
 						onChange={(metric) => update({ metric })}
 					/>
 				</Block>
-				{!report && (
+				{q.isError && (
 					<Block>
-						{q.isError ? (
-							<UsageLoadError onRetry={() => void q.refetch()} />
-						) : (
-							<UsageSkeleton />
-						)}
+						<UsageLoadError
+							onRetry={() => void q.refetch()}
+							cached={!!report}
+						/>
 					</Block>
 				)}
+				{!report && !q.isError && <PhoneUsageSkeleton />}
 				{report && (
 					<Body
 						report={report}
@@ -150,6 +155,38 @@ export default function UsagePhone() {
 	);
 }
 
+function PhoneUsageSkeleton() {
+	return (
+		<SkeletonGroup label="Loading usage">
+			<Block className="p-usage-summary my-4">
+				<div className="usage-figure ds-num m-0 text-[2.1rem] leading-[1.15]">
+					<SkeletonText w={4} />
+				</div>
+				<div className="mt-1 min-h-[max(2lh,44px)] text-[length:var(--ds-text-secondary)]">
+					<SkeletonText w={6} />
+					<SkeletonText w={4} />
+				</div>
+			</Block>
+			<Card
+				raised
+				className="p-usage-chart"
+				header={<Skeleton className="w-28 h-3" />}
+			>
+				<ChartSkeleton />
+			</Card>
+			<List strong inset>
+				{["Machine", "Harness", "Model prices"].map((title) => (
+					<ListItem
+						key={title}
+						title={title}
+						after={<Skeleton className="w-16 h-3" />}
+					/>
+				))}
+			</List>
+		</SkeletonGroup>
+	);
+}
+
 function Body({
 	report,
 	metric,
@@ -189,33 +226,36 @@ function Body({
 		totalItems,
 	} = useUsageMetrics(report, metric, filters);
 	const filterList = (
-		<List strong inset aria-label="Usage filters">
-			<ListItem
-				link
-				title="Machine"
-				titleWrapClassName="p-usage-picker"
-				after={machineName}
-				onClick={onMachine}
-				data-testid="usage-machine"
-			/>
-			<ListItem
-				link
-				title="Harness"
-				titleWrapClassName="p-usage-picker"
-				after={harnessLabel}
-				onClick={onHarness}
-				data-testid="usage-harness"
-			/>
-			<ListItem link title="Model prices" onClick={onPrices} />
-		</List>
-	);
-	return (
-		<div className={dim ? "opacity-40 delay-150" : undefined}>
+		<>
 			{errors.length > 0 && (
 				<Block className="my-3">
 					<MachineErrors errors={errors} />
 				</Block>
 			)}
+
+			<List strong inset aria-label="Usage filters">
+				<ListItem
+					link
+					title="Machine"
+					titleWrapClassName="p-usage-picker"
+					after={machineName}
+					onClick={onMachine}
+					data-testid="usage-machine"
+				/>
+				<ListItem
+					link
+					title="Harness"
+					titleWrapClassName="p-usage-picker"
+					after={harnessLabel}
+					onClick={onHarness}
+					data-testid="usage-harness"
+				/>
+				<ListItem link title="Model prices" onClick={onPrices} />
+			</List>
+		</>
+	);
+	return (
+		<div className={dim ? "opacity-40 delay-150" : undefined}>
 			{!rows.length ? (
 				<>
 					{filterList}
@@ -237,7 +277,7 @@ function Body({
 							unpricedRecords={t.unpricedRecords}
 							unpricedModels={t.unpricedModels}
 							figureCls="text-[2.1rem] leading-[1.15]"
-							subCls="mb-0 flex-wrap"
+							subCls="mb-0 min-h-[max(2lh,44px)]"
 						/>
 					</Block>
 					<Card raised className="p-usage-chart" header={chartLabel}>

@@ -18,6 +18,7 @@ import { Counts, StatusMark } from "../../changes/FileList.tsx";
 import { splitPath } from "../../changes/model.ts";
 import { parsePatch } from "../../changes/patch.ts";
 import { ExtLink } from "../../components/ExtLink.tsx";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { Btn } from "../../components/ui/kit.tsx";
 import { ago } from "../../lib/format.ts";
 import { DiffBody, type DiffRow, type DiffSide } from "../../session/Diff.tsx";
@@ -682,12 +683,7 @@ export function FileReview({
 		);
 	else if (q.error)
 		body = <p className="cv-placeholder">Couldn't load this diff.</p>;
-	else
-		body = (
-			<div className="cv-loading" aria-busy="true">
-				<span className="ds-sr">Loading diff</span>
-			</div>
-		);
+	else body = <ContentSkeleton layout="code" label="Loading diff" />;
 
 	return (
 		<div className="prv-file-body" ref={root}>

@@ -26,7 +26,7 @@ function DesktopAppImpl() {
 	const f = offlineView() ? null : failure.value;
 	const h = hello.value;
 	if (f) return <FailureScreen kind={f.kind} detail={f.detail} />;
-	if (!h) return <ShellSkeleton />;
+	if (!h) return <ShellSkeleton view={route.value.view} />;
 	return (
 		<>
 			{h.agents === 0 && route.value.view === "home" ? (

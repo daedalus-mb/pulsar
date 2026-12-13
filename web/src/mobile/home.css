@@ -414,3 +414,49 @@ html.md .p-search-plain svg {
 .p-workspace-list {
 	overflow-anchor: none;
 }
+
+/* Match both rows of cards above the tree, including scaled text. */
+.p-summary-wait,
+.p-rail-wait {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
+	padding-inline: 16px;
+	pointer-events: none;
+}
+.p-rail-wait {
+	margin-top: 2px;
+	padding-block: calc(2.1rem + 3px) 6px;
+	grid-template-columns: repeat(2, clamp(156px, 50%, 216px));
+	overflow: hidden;
+}
+.p-summary-wait::before,
+.p-summary-wait::after,
+.p-rail-wait::before,
+.p-rail-wait::after {
+	content: "";
+	--sk: linear-gradient(var(--p-skeleton) 0 0);
+	background:
+		var(--sk) 12px 10px / 24px 24px no-repeat,
+		var(--sk) 12px 45px / 55% 10px no-repeat,
+		var(--sk) 12px 65px / 72% 8px no-repeat,
+		var(--p-cell);
+	border: 1px solid var(--ds-border);
+	border-radius: 15px;
+	height: calc(56px + 1.25 * var(--p-sub) + 1.3 * var(--p-cap));
+	box-sizing: border-box;
+}
+.p-summary-wait::before,
+.p-summary-wait::after {
+	height: calc(72px + 1.25 * var(--p-body) + 1.3 * var(--p-foot));
+	background-size:
+		34px 34px,
+		55% 12px,
+		72% 9px,
+		auto;
+	background-position:
+		13px 12px,
+		13px 60px,
+		13px 84px,
+		center;
+}

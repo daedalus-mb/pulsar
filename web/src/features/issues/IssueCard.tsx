@@ -5,7 +5,6 @@ import {
 	CircleSlashIcon,
 	ExternalLinkIcon,
 	FolderGitIcon,
-	LoaderCircleIcon,
 } from "lucide-react";
 import { useEffect } from "react";
 import { api } from "../../api/client.ts";
@@ -18,6 +17,7 @@ import type {
 } from "../../api/types.ts";
 import { MessageResponse } from "../../components/ai-elements/message.tsx";
 import { ExtLink } from "../../components/ExtLink.tsx";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { queryClient } from "../../data/hooks.ts";
 import { ago } from "../../lib/format.ts";
 import { can } from "../../lib/store.ts";
@@ -127,16 +127,10 @@ export function IssueCard({
 		return (
 			<div className={`${CARD}${mobile ? " mobile text-[15px]" : ""}`}>
 				{q.isLoading ? (
-					<p
-						className="flex items-center gap-2 m-0 text-muted-foreground"
-						role="status"
-					>
-						<LoaderCircleIcon
-							aria-hidden="true"
-							className="ds-spin-anim size-3.5"
-						/>
-						Loading issue #{number}…
-					</p>
+					<ContentSkeleton
+						layout="messages"
+						label={`Loading issue #${number}`}
+					/>
 				) : (
 					<p className="flex items-center gap-2 m-0 text-muted-foreground">
 						{d

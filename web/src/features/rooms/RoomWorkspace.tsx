@@ -23,6 +23,7 @@ import {
 	useState,
 } from "react";
 import { api, errorText } from "../../api/client.ts";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import "../control/control.css";
 import "./rooms.css";
 import type {
@@ -128,12 +129,11 @@ export function RoomListPane({
 }) {
 	if (loading && !rooms.length)
 		return (
-			<div
-				className="flex flex-col items-center justify-center gap-2 p-6 text-center text-[var(--ds-text-2)]"
-				role="status"
-			>
-				Loading rooms…
-			</div>
+			<ContentSkeleton
+				label="Loading rooms"
+				className="rooms-list ds-stack gap-2"
+				rowClass="ds-card ds-stack gap-1 w-full p-3"
+			/>
 		);
 	if (error)
 		return (

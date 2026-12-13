@@ -2,6 +2,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { receiptLabel } from "../../../../src/receipt-label.ts";
 import { ApiError, api } from "../../api/client.ts";
+import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { queryClient, useReceipts } from "../../data/hooks.ts";
 import { RECEIPT_WORDS } from "../../lib/format.ts";
 import type { PageProps } from "../../lib/registry.tsx";
@@ -59,9 +60,7 @@ export function Audience({ id }: { id: string }) {
 				</button>
 			</div>
 		) : (
-			<p className={DETAIL_CLS} role="status">
-				Loading receipts…
-			</p>
+			<ContentSkeleton label="Loading receipts" layout="messages" />
 		);
 	const rows = new Map(live.data.items.map((row) => [row.agentId, row]));
 	for (const page of older.data?.pages ?? [])

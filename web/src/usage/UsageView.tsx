@@ -1,6 +1,7 @@
 import { InfoIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { UsagePeriod, UsageReport, UsageRow } from "../api/types.ts";
+import { Skeleton, SkeletonText } from "../components/ui/skeleton.tsx";
 import { AgentAvatar, harnessName, plural } from "../ds/index.ts";
 import Limits from "../features/limits/Limits.tsx";
 import {
@@ -70,13 +71,19 @@ function Segmented<T extends string>({
 	);
 }
 
-export function UsageLoadError({ onRetry }: { onRetry: () => void }) {
+export function UsageLoadError({
+	onRetry,
+	cached,
+}: {
+	onRetry: () => void;
+	cached?: boolean;
+}) {
 	return (
 		<p
 			className="mx-4 mt-3 mb-0 text-[length:var(--ds-text-secondary)] text-[var(--ds-danger-text)]"
 			role="alert"
 		>
-			Couldn't load usage.{" "}
+			Couldn't load usage.{cached && " Showing saved data."}{" "}
 			<button
 				type="button"
 				className="p-0 border-0 bg-transparent text-[var(--ds-link)] [font:inherit] cursor-pointer"
@@ -287,8 +294,8 @@ export function UsageView() {
 					/>
 				</div>
 			</header>
-			{!report && q.isError && (
-				<UsageLoadError onRetry={() => void q.refetch()} />
+			{q.isError && (
+				<UsageLoadError cached={!!report} onRetry={() => void q.refetch()} />
 			)}
 			{!report && !q.isError && <UsageSkeleton />}
 			{report && (
@@ -346,8 +353,6 @@ function Body({
 		);
 	return (
 		<div className={bodyCls}>
-			<MachineErrors errors={errors} />
-			<Limits report={report} />
 			<section className="usage-top">
 				<div className="usage-summary">
 					<UsageSummaryHeader
@@ -398,6 +403,8 @@ function Body({
 					/>
 				</div>
 			</section>
+			<MachineErrors errors={errors} />
+			<Limits report={report} />
 			<section aria-labelledby="usage-totals">
 				<h2 className="ds-label-cap m-0 mb-2" id="usage-totals">
 					Totals
@@ -611,10 +618,32 @@ export function TypeShares({
 	);
 }
 
-const skel = "block rounded-[var(--ds-radius-sm)] bg-[var(--ds-surface-2)]";
+export function ChartSkeleton() {
+	return (
+		<div className="usage-chart">
+			<div className="usage-chart-y">
+				<Skeleton className="w-7 h-3" />
+				<Skeleton className="w-5 h-3" />
+			</div>
+			<div className="grid grid-cols-7 grid-rows-1 items-end gap-2">
+				{[35, 58, 44, 70, 55, 81, 72].map((height) => (
+					<Skeleton
+						key={height}
+						className="w-full"
+						style={{ height: `${height}%` }}
+					/>
+				))}
+			</div>
+			<div className="col-start-2 h-5">
+				<SkeletonText w={9} />
+			</div>
+		</div>
+	);
+}
+const skel = "ds-sk block rounded-[var(--ds-radius-sm)]";
 export function UsageSkeleton() {
 	return (
-		<div className={USAGE_BODY} aria-busy="true">
+		<div className={`${USAGE_BODY} ds-sk-group`} role="status" aria-busy="true">
 			<span className="ds-sr">Loading usage</span>
 			<section className="usage-top">
 				<div className="usage-summary">
@@ -625,7 +654,11 @@ export function UsageSkeleton() {
 					))}
 				</div>
 				<div className="usage-chart-wrap">
-					<span className={`${skel} h-[244px]`} />
+					<h2 className="ds-label-cap m-0 mb-2">
+						<span className="ds-sr">Usage chart</span>
+						<SkeletonText w={3} />
+					</h2>
+					<ChartSkeleton />
 				</div>
 			</section>
 			<div className="usage-totals">
