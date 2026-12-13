@@ -12,16 +12,21 @@ import type {
 	LaneTaskInfo,
 	LaneTaskStatus,
 } from "../../api/types.ts";
+import { sentence } from "../../lib/format.ts";
 import { showToast } from "../../lib/store.ts";
 import { useFlightDeckAction } from "./FlightDeckBody.tsx";
 
 export const TASK_GROUPS: { status: LaneTaskStatus; label: string }[] = [
 	{ status: "pending", label: "Pending" },
-	{ status: "claimed", label: "In Progress" },
+	{ status: "claimed", label: "In progress" },
 	{ status: "done", label: "Done" },
 	{ status: "failed", label: "Failed" },
 	{ status: "cancelled", label: "Cancelled" },
 ];
+
+export function runLabel(status: string) {
+	return status === "ok" ? "OK" : sentence(status.replaceAll("_", " "));
+}
 
 export function pillTone(status: string): string {
 	if (status === "done" || status === "ok" || status === "active")
@@ -368,15 +373,13 @@ export function LanesTab({
 															<span className="fd-title">{t.title}</span>{" "}
 															<span className="ds-muted">({t.id})</span>
 														</div>
-														<span className={pillTone(t.status)}>
-															{t.status}
-														</span>
+														<span className={pillTone(t.status)}>{label}</span>
 													</div>
 													{t.description && (
 														<div className="fd-sub">{t.description}</div>
 													)}
 													<div className="fd-pills">
-														<span className="ds-pill">p{t.priority}</span>
+														<span className="ds-pill">P{t.priority}</span>
 														{t.ownerName && (
 															<span className="ds-pill ds-tone-busy">
 																@{t.ownerName}
@@ -384,7 +387,7 @@ export function LanesTab({
 														)}
 														{t.deps.map((d) => (
 															<span key={d} className="ds-pill">
-																dep:{d}
+																Depends on {d}
 															</span>
 														))}
 														{t.files.map((f) => (

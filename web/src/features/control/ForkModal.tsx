@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { launchable } from "../../../../src/harnesses/catalog.ts";
 import { errorText, ProveCancelled } from "../../api/client.ts";
 import type { AgentRow } from "../../api/types.ts";
+import { harnessName } from "../../components/ui/agent-avatar.tsx";
 import { Btn } from "../../components/ui/kit.tsx";
 import { navigate } from "../../lib/router.ts";
 import { refreshAll, showToast } from "../../lib/store.ts";
@@ -110,7 +111,7 @@ export function ForkBody({
 					>
 						{launchable.map((h) => (
 							<option key={h.id} value={h.id}>
-								{h.label}
+								{harnessName(h.id)}
 							</option>
 						))}
 						{!launchable.some((h) => h.id === harness) && (

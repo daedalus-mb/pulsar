@@ -160,7 +160,7 @@ export function DiffStat({
 }
 
 const STATUS_FACT =
-	/^(denied|interrupted|timed out|failed|stopped|in background|running)\b/;
+	/^(denied|interrupted|timed out|failed|stopped|in background|running|exit|lines|no matches)\b/;
 
 function Facts({ parts, error }: { parts: string[]; error?: boolean }) {
 	return (

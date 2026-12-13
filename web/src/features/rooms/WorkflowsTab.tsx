@@ -3,7 +3,7 @@ import { api } from "../../api/client.ts";
 import type { WorkflowInfo, WorkflowRunInfo } from "../../api/types.ts";
 import { ago, plural } from "../../ds/index.ts";
 import { useFlightDeckAction } from "./FlightDeckBody.tsx";
-import { pillTone } from "./LanesTab.tsx";
+import { pillTone, runLabel } from "./LanesTab.tsx";
 
 export function WorkflowsTab({
 	workflows,
@@ -80,7 +80,8 @@ export function WorkflowsTab({
 									<span className="ds-muted">({r.id})</span>
 								</div>
 								<span className={pillTone(r.status)}>
-									{r.status} {r.exitCode !== null ? `· exit ${r.exitCode}` : ""}
+									{runLabel(r.status)}{" "}
+									{r.exitCode !== null ? `· Exit ${r.exitCode}` : ""}
 								</span>
 							</div>
 							<div className="ds-muted">Started {ago(r.startedAt)}</div>

@@ -195,7 +195,7 @@ test.describe("Rooms, Swarm Boards & Flight Deck", () => {
 		).toBeVisible();
 		const verifyCard = view.locator('[data-task-id="t_verify"]');
 		await verifyCard.getByRole("button", { name: "Done" }).click();
-		await expect(verifyCard).toContainText("done");
+		await expect(verifyCard.locator(".ds-pill.ds-tone-ok")).toHaveText("Done");
 		if (!phone) {
 			await view.getByRole("button", { name: "New lane" }).click();
 			await view.getByLabel("Slug").fill("kernel-sync");

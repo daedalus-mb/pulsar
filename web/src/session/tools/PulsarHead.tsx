@@ -15,8 +15,9 @@ import {
 	type PulsarTool,
 	pulsarTool,
 } from "../../../../src/transcripts/pulsar.ts";
-import { AgentAvatar } from "../../components/ui/agent-avatar.tsx";
+import { AgentAvatar, harnessName } from "../../components/ui/agent-avatar.tsx";
 import type { ToolCard, ToolHeadProps } from "../../harnesses/types.ts";
+import { sentence } from "../../lib/format.ts";
 import { useKnownMessage } from "./pulsar-messages.ts";
 
 export function Chip({ chip }: { chip: LineChip }) {
@@ -112,7 +113,13 @@ export function PulsarHead({
 				) : line.facts.length ? (
 					<span className="ds-tool-sum">
 						{line.facts.map((f) => (
-							<span key={f}>{f}</span>
+							<span key={f}>
+								{tool === "manage_agent"
+									? harnessName(f)
+									: tool === "wait" && f.endsWith(" is idle")
+										? f
+										: sentence(f)}
+							</span>
 						))}
 					</span>
 				) : null}

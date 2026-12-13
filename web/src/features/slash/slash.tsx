@@ -50,11 +50,11 @@ const agentOf = (p: ComposerSlotProps): AgentRow | null =>
 	p.target.kind === "agent" ? p.target.agent : null;
 
 const SOURCE: Record<CommandEntry["source"], string> = {
-	builtin: "built-in",
-	project: "project",
-	user: "user",
-	plugin: "plugin",
-	agent: "agent",
+	builtin: "Built-in",
+	project: "Project",
+	user: "User",
+	plugin: "Plugin",
+	agent: "Agent",
 };
 
 function Badge({ c }: { c: CommandEntry }) {
@@ -68,7 +68,7 @@ function Badge({ c }: { c: CommandEntry }) {
 		>
 			{c.skill
 				? c.source === "builtin"
-					? "skill"
+					? "Skill"
 					: `${SOURCE[c.source]} skill`
 				: SOURCE[c.source]}
 		</span>

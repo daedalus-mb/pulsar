@@ -1,3 +1,4 @@
+import { harnessName } from "../../components/ui/agent-avatar.tsx";
 import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import "./handoff.css";
 import { useEffect, useState } from "react";
@@ -316,7 +317,8 @@ function HandoffReview({
 							<option value="">Choose a session</option>
 							{originalFirst.map((agent) => (
 								<option key={agent.id} value={agent.id}>
-									{agent.name} · {agent.harness} · {agent.machine || "local"}
+									{agent.name} · {harnessName(agent.harness)} ·{" "}
+									{agent.machine || "Local"}
 									{sameWorkspace(source, agent) ? " · Original worktree" : ""}
 									{limited(agent) ? " · Limit reached" : ""}
 								</option>

@@ -41,7 +41,7 @@ test("start agent locally, handle trust/fail states, and validate machine settin
 		await page.getByRole("button", { name: "New agent" }).click();
 		await page.getByTestId("launch-harness").click();
 		await expect(
-			page.getByRole("option", { name: /omp.*Not found on studio/ }),
+			page.getByRole("option", { name: /OMP.*Not found on studio/ }),
 		).toBeVisible();
 		await page.getByRole("option", { name: /Codex/ }).click();
 		await page.getByTestId("launch-workspace").click();

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { launchable } from "../../../../src/harnesses/catalog.ts";
 import { errorText, ProveCancelled } from "../../api/client.ts";
 import type { AgentControlPolicy, AgentProfile } from "../../api/types.ts";
+import { harnessName } from "../../components/ui/agent-avatar.tsx";
 import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { Btn } from "../../components/ui/kit.tsx";
 import { showToast } from "../../lib/store.ts";
@@ -391,7 +392,7 @@ export function ControlSettings({ mobile = false }: { mobile?: boolean }) {
 									<option value="">Default harness</option>
 									{launchable.map((h) => (
 										<option key={h.id} value={h.id}>
-											{h.label}
+											{harnessName(h.id)}
 										</option>
 									))}
 								</select>
@@ -482,7 +483,9 @@ export function ControlSettings({ mobile = false }: { mobile?: boolean }) {
 										{p.name}
 									</div>
 									<div className="flex flex-wrap gap-1.5 mt-0.5">
-										{p.harness && <span className="ds-pill">{p.harness}</span>}
+										{p.harness && (
+											<span className="ds-pill">{harnessName(p.harness)}</span>
+										)}
 										<span className="ds-pill">
 											{p.worktree ? "Worktree" : "Current"}
 										</span>
@@ -492,7 +495,7 @@ export function ControlSettings({ mobile = false }: { mobile?: boolean }) {
 											</span>
 										)}
 										{p.effort && (
-											<span className="ds-pill">effort: {p.effort}</span>
+											<span className="ds-pill">Effort · {p.effort}</span>
 										)}
 										{p.tags.map((t) => (
 											<span key={t} className="ds-pill">

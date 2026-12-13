@@ -55,7 +55,7 @@ function BranchLine({ s }: { s: ChangesSummary }) {
 			<span aria-hidden="true">/</span>
 			<span className="font-mono ds-ellipsis">
 				{s.branch ??
-					(s.head ? `detached at ${s.head.slice(0, 7)}` : "no commits yet")}
+					(s.head ? `Detached at ${s.head.slice(0, 7)}` : "No commits yet")}
 			</span>
 			{s.upstream && (s.upstream.ahead > 0 || s.upstream.behind > 0) && (
 				<span

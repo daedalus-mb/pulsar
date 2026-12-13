@@ -72,10 +72,10 @@ describe("Pulsar cards", () => {
 		}
 
 		expect(head(pick("mcp__pulsar__send"))).toBe(
-			"Sent to reviewer Urgent reply from reviewer",
+			"Sent to reviewer Urgent Reply from reviewer",
 		);
 		expect(head(pick("mcp__pulsar__send", 1))).toBe(
-			"Sent to everyone on demo Don't wake delivered to 2 1 queued",
+			"Sent to everyone on demo Don't wake Delivered to 2 1 queued",
 		);
 		expect(head(pick("mcp_pulsar_send"))).toContain("Sent to everyone");
 		const sendB = body(pick("mcp__pulsar__send"));
@@ -86,7 +86,7 @@ describe("Pulsar cards", () => {
 			"Working on it reviewer@demo",
 		);
 		expect(head(pick("mcp__pulsar__respond", 1))).toBe(
-			"Replied to reviewer@demo delivered to 1",
+			"Replied to reviewer@demo Delivered to 1",
 		);
 		expect(text(body(pick("mcp__pulsar__respond", 1)))).toContain(
 			"Fixed: the test now uses fake timers.",
@@ -101,14 +101,14 @@ describe("Pulsar cards", () => {
 			"respond done",
 		);
 		expect(head(pick("mcp_pulsar_reply"))).toBe(
-			"Replied to builder delivered to 1",
+			"Replied to builder Delivered to 1",
 		);
 
 		expect(head(pick("mcp__pulsar__wait"))).toBe(
-			"Waited for reviewer to finish timed out after 5 min",
+			"Waited for reviewer to finish Timed out after 5 min",
 		);
 		expect(head(pick("mcp_pulsar_wait"))).toBe(
-			"Waited for a message message from builder 4 s",
+			"Waited for a message Message from builder 4 s",
 		);
 		expect(head(pick("mcp__pulsar__list_agents"))).toBe(
 			"Looked up agents everyone on demo 3 agents",

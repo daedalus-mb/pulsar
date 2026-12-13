@@ -69,8 +69,8 @@ function ListPage({ id, mode }: { id: string; mode: ChangesMode }) {
 						<span className="font-mono ds-ellipsis">
 							{s.branch ??
 								(s.head
-									? `detached at ${s.head.slice(0, 7)}`
-									: "no commits yet")}
+									? `Detached at ${s.head.slice(0, 7)}`
+									: "No commits yet")}
 						</span>
 						{s.available && s.total > 0 && (
 							<span className="cv-total inline-flex gap-1.5 text-[12.5px] font-medium text-(--ds-text-2) ds-num">

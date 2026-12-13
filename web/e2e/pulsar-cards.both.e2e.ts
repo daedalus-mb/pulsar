@@ -41,8 +41,8 @@ test("Lost handoffs, withdrawals, and Pulsar tool cards render cleanly", async (
 	expect(Math.max(...offsets)).toBeLessThanOrEqual(1);
 
 	for (const [label, note] of [
-		["unconfirmed", "Pulsar could not confirm delivery."],
-		["withdrawn", "The operator withdrew it."],
+		["Unconfirmed", "Pulsar could not confirm delivery."],
+		["Withdrawn", "The operator withdrew it."],
 	] as const) {
 		const card = cards
 			.filter({ has: page.locator(".ds-tool-head", { hasText: label }) })

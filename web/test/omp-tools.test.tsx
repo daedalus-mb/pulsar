@@ -37,7 +37,7 @@ describe("omp tools", () => {
 		for (const [name, nth, re] of [
 			["bash", 0, /Ran hyperfine 'bun parse\.ts'/],
 			["bash", 1, /Ran bun bench --watch in background/i],
-			["read", 0, /Read \S*src\/ parse\.ts lines 12–14/],
+			["read", 0, /Read \S*src\/ parse\.ts Lines 12–14/],
 			["read", 1, /Read docs for issue_desk_label_issue/],
 			["read", 3, /Read output of bg_2/],
 			["read", 4, /Fetched docs\.example\.org \/json/],

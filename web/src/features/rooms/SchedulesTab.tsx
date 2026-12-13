@@ -9,9 +9,10 @@ import { type FormEvent, useState } from "react";
 import { api, errorText, request } from "../../api/client.ts";
 import type { ScheduleInfo, ScheduleRunInfo } from "../../api/types.ts";
 import { ago } from "../../ds/index.ts";
+import { sentence } from "../../lib/format.ts";
 import { showToast } from "../../lib/store.ts";
 import { useFlightDeckAction } from "./FlightDeckBody.tsx";
-import { FdForm, pillTone } from "./LanesTab.tsx";
+import { FdForm, pillTone, runLabel } from "./LanesTab.tsx";
 
 export function SchedulesTab({
 	schedules,
@@ -198,16 +199,18 @@ export function SchedulesTab({
 										<div className="fd-title">{s.name}</div>
 										<div className="fd-sub">
 											{s.kind === "cron"
-												? `cron "${s.expr}"`
-												: `every ${s.intervalSec}s`}{" "}
-											· target <code>{s.target}</code>
+												? `Cron "${s.expr}"`
+												: `Every ${s.intervalSec}s`}{" "}
+											· Target <code>{s.target}</code>
 										</div>
 									</div>
 									<div className="fd-pills">
-										<span className={pillTone(s.status)}>{s.status}</span>
+										<span className={pillTone(s.status)}>
+											{sentence(s.status)}
+										</span>
 										{s.lastStatus && (
 											<span className={pillTone(s.lastStatus)}>
-												last: {s.lastStatus}
+												Last run · {runLabel(s.lastStatus)}
 											</span>
 										)}
 									</div>
@@ -289,9 +292,11 @@ export function SchedulesTab({
 												<div key={r.id} className="fd-task">
 													<div className="fd-card-head">
 														<span className={pillTone(r.status)}>
-															{r.status}
+															{runLabel(r.status)}
 														</span>
-														<span className="ds-muted">{ago(r.startedAt)}</span>
+														<span className="ds-muted">
+															{sentence(ago(r.startedAt))}
+														</span>
 													</div>
 													{r.detail && <div className="fd-sub">{r.detail}</div>}
 												</div>

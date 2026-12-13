@@ -246,6 +246,10 @@ describe("chat blocks & harness adapters", () => {
 			new URL("../public/harness-marks.svg", import.meta.url),
 			"utf8",
 		);
+		expect([harnessUi("omp").name, harnessUi("pi").name]).toEqual([
+			"OMP",
+			"Pi",
+		]);
 		for (const { id } of HARNESSES) {
 			const ui = harnessUi(id);
 			expect([

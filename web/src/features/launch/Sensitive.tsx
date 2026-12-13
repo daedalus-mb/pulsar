@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ensureSession, post } from "../../api/client.ts";
+import { harnessName } from "../../components/ui/agent-avatar.tsx";
+import { sentence } from "../../lib/format.ts";
 
 type Summary = { id: string; harness: string };
 type View = Summary & {
@@ -104,7 +106,7 @@ export default function Sensitive({
 	return (
 		<section className="flex flex-col gap-3 p-4 overflow-auto h-full max-w-[760px] mx-auto w-full">
 			<header className="flex items-center justify-between">
-				<h1>Sensitive · {current?.harness ?? harness}</h1>
+				<h1>Sensitive · {harnessName(current?.harness ?? harness)}</h1>
 				<button type="button" className="lp-chip" onClick={back}>
 					Back
 				</button>
@@ -124,7 +126,7 @@ export default function Sensitive({
 							type="button"
 							onClick={() => run("read", { id: s.id })}
 						>
-							Reopen {s.harness} · {s.id.slice(0, 8)}
+							Reopen {harnessName(s.harness)} · {s.id.slice(0, 8)}
 						</button>
 					))}
 					<label>
@@ -216,7 +218,7 @@ export default function Sensitive({
 					<div className="flex-1 overflow-auto min-h-32">
 						{current.lines.map((line, i) => (
 							<p key={i} className="break-words whitespace-pre-wrap mb-2">
-								<strong>{line.role} </strong>
+								<strong>{sentence(line.role)} </strong>
 								{line.text}
 							</p>
 						))}

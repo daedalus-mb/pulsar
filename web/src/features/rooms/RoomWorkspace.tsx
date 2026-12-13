@@ -41,7 +41,7 @@ import {
 	plural,
 	StatusDot,
 } from "../../ds/index.ts";
-import { fullDate } from "../../lib/format.ts";
+import { fullDate, sentence } from "../../lib/format.ts";
 import { navigate } from "../../lib/router.ts";
 import { showToast } from "../../lib/store.ts";
 import { FILTER_TABS, KIND_LABEL, type KindFilter, ROLES } from "./useRooms.ts";
@@ -224,7 +224,7 @@ const Timestamp = ({
 		className={`text-[length:var(--ds-text-caption)] text-[var(--ds-text-3)] ${className}`.trim()}
 		title={fullDate(ts)}
 	>
-		{ago(ts)}
+		{sentence(ago(ts))}
 	</span>
 );
 
@@ -411,7 +411,7 @@ function MemberRoster({
 						)}
 						<span className="font-medium ds-ellipsis">{m.memberName}</span>
 						<span className="text-[var(--ds-text-3)] font-mono text-[11px]">
-							{m.role}
+							{sentence(m.role)}
 						</span>
 						{m.role !== "operator" && (
 							<button

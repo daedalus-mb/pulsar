@@ -21,6 +21,7 @@ import {
 } from "../../../../src/transcripts/pulsar.ts";
 import { MessageResponse } from "../../components/ai-elements/message.tsx";
 import { AgentAvatar } from "../../components/ui/agent-avatar.tsx";
+import { sentence } from "../../lib/format.ts";
 import { hrefFor } from "../../lib/hash.ts";
 import { Args, type BodyProps, Result, StateNote } from "./bodies.tsx";
 import { useKnownMessage } from "./pulsar-messages.ts";
@@ -131,7 +132,9 @@ function Receipts({ receipts }: { receipts: Receipt[] }) {
 			{receipts.map((r, i) => (
 				<li key={i}>
 					<AgentLink agent={{ name: r.name }} />
-					<span className={`ds-pulsar-state s-${r.state}`}>{r.state}</span>
+					<span className={`ds-pulsar-state s-${r.state}`}>
+						{sentence(r.state)}
+					</span>
 					{r.detail && <span className={META}>{r.detail}</span>}
 				</li>
 			))}
@@ -308,7 +311,7 @@ function statusWord(status: string): string {
 		offline: "Offline",
 		"needs-you": "Needs you",
 	};
-	return words[status] ?? status.charAt(0).toUpperCase() + status.slice(1);
+	return words[status] ?? sentence(status);
 }
 
 function AgentsView(p: BodyProps) {

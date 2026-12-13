@@ -556,7 +556,7 @@ function DraftImpl({
 
 	const harnessOptions: PickerOption[] = (opts?.harnesses ?? []).map((x) => ({
 		value: x.id,
-		label: x.label,
+		label: HARNESS_LABEL[x.id] ?? x.label,
 		icon: <HarnessGlyph harness={x.id} size={14} />,
 		...(x.mode
 			? { sub: x.mode === "acp" ? "Managed ACP" : "Native terminal" }

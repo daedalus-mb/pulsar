@@ -15,6 +15,7 @@ import { request } from "../../api/client.ts";
 import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { Btn } from "../../components/ui/kit.tsx";
 import { queryClient } from "../../data/hooks.ts";
+import { sentence } from "../../lib/format.ts";
 import {
 	HostedAction,
 	HostedNote,
@@ -79,9 +80,12 @@ function timestamp(ms: number | null) {
 }
 
 function taskStatus(status: string) {
-	return /^[A-Z_]+$/.test(status)
-		? status.toLowerCase().replaceAll("_", " ")
-		: status;
+	return sentence(
+		(/^[A-Z_]+$/.test(status) ? status.toLowerCase() : status).replaceAll(
+			"_",
+			" ",
+		),
+	);
 }
 
 function taskTone(status: string) {
@@ -93,7 +97,7 @@ function taskTone(status: string) {
 }
 
 const BADGE_CLS =
-	"px-[0.4rem] py-[0.15rem] rounded-[var(--ds-radius-sm)] bg-(--ds-surface-2) text-(--ds-text-2) text-(length:--ds-text-caption) first-letter:uppercase";
+	"px-[0.4rem] py-[0.15rem] rounded-[var(--ds-radius-sm)] bg-(--ds-surface-2) text-(--ds-text-2) text-(length:--ds-text-caption)";
 
 function TaskRow({
 	task,

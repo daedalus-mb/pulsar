@@ -21,7 +21,7 @@ export const omp: HarnessUi = {
 		if (approval.kind === "plan") return "Plan review";
 		return null;
 	},
-	name: "omp",
+	name: "OMP",
 	icon: {
 		viewBox: "10 12 44 44",
 		paths: ["M14 16h36v8H40v32h-8V24h-6v22h-8V24h-4z"],

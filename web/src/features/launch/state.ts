@@ -8,6 +8,7 @@ import type {
 	LaunchRefs,
 	LaunchState,
 } from "../../api/types.ts";
+import { harnessName } from "../../components/ui/agent-avatar.tsx";
 import { live } from "../../data/runtime.ts";
 import { signal } from "../../lib/signals.ts";
 import { hello } from "../../lib/store.ts";
@@ -243,7 +244,7 @@ export function launchError(e: unknown, machine: string): string {
 }
 
 export const HARNESS_LABEL = Object.fromEntries(
-	launchable.map((h) => [h.id, h.label]),
+	launchable.map((h) => [h.id, harnessName(h.id)]),
 ) as Record<LaunchHarness, string>;
 
 export function stepText(s: LaunchState): string {
