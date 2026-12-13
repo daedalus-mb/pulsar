@@ -178,7 +178,7 @@ export function CodeBody(p: BodyProps) {
 			{script && (
 				<CodeBlock
 					code={script}
-					lang={scriptLanguage(p.input)}
+					lang={scriptLanguage(p.input, p.name)}
 					title={bare ? "Script" : undefined}
 					maxLines={14}
 					format

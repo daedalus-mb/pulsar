@@ -717,6 +717,15 @@ export function codexLog(): string {
 	);
 	call(
 		"function_call",
+		"js",
+		{
+			title: "Checking the retry count",
+			code: "const retries=[1,2,3];for(const n of retries){console.log(n)}",
+		},
+		"1\n2\n3",
+	);
+	call(
+		"function_call",
 		"spawn_agent",
 		{
 			message: "Review the retry port for edge cases.",

@@ -104,8 +104,13 @@ export const permitsFileEdit = (kind: string | null | undefined) =>
 	kind === "move" ||
 	kind === "other";
 
+// Codex stores the bare tool name. Other harnesses keep the MCP namespace.
+const isJS = (name: string) => /^(?:js|javascript)$/i.test(name);
+
 export function toolKind(name: string, protocolKind?: string): ToolKind {
-	if (mcpName(name)) return "mcp";
+	const mcp = mcpName(name);
+	if (isJS(mcp?.tool ?? name)) return "code";
+	if (mcp) return "mcp";
 	return (
 		KINDS[name.toLowerCase()] ??
 		(protocolKind && Object.hasOwn(protocolKinds, protocolKind)
@@ -375,18 +380,18 @@ const LANG: Record<string, string> = {
 	ruby: "Ruby",
 };
 
-export function scriptLanguage(input: unknown): string | null {
-	return typeof input === "string"
+export function scriptLanguage(input: unknown, name = ""): string | null {
+	return typeof input === "string" || isJS(mcpName(name)?.tool ?? name)
 		? "javascript"
 		: asStr(rec(input).language) || null;
 }
 
-function scriptPreview(code: string, input: unknown): ToolLine["target"] {
+function scriptPreview(code: string, lang: string | null): ToolLine["target"] {
 	const text = code.trim();
 	if (!text) return undefined;
 	const end = text.indexOf("\n");
 	const length = Math.min(end < 0 ? text.length : end, 80);
-	const lang = scriptLanguage(input);
+
 	return {
 		as: "code",
 		text: text.slice(0, length) + (length < text.length ? " …" : ""),
@@ -459,16 +464,24 @@ export function describeCall(
 				const steps = name === "exec" ? execCalls(input) : [];
 				const cmds = steps.filter(isShell);
 				if (!cmds.length)
-					return l("Ran script|Running script", scriptPreview(input, input));
+					return l(
+						"Ran script|Running script",
+						scriptPreview(input, scriptLanguage(input)),
+					);
 				if (steps.length > 1) facts.push(`+${steps.length - 1} more`);
 				return l("Ran|Running", t(cmds[0]!.cmd, "cmd"));
 			}
-			const rawLang = asStr(a.language);
+			const rawLang = scriptLanguage(input, name) ?? "";
+			const target =
+				t(pick(a, "title", "i"), "text") ??
+				scriptPreview(asStr(a.code), rawLang);
+			if (isJS(mcpName(name)?.tool ?? name))
+				return l("Ran script|Running script", target);
 			const langKey = rawLang.toLowerCase();
 			const lang = Object.hasOwn(LANG, langKey) ? LANG[langKey]! : rawLang;
 			return l(
 				lang ? `Ran ${lang}|Running ${lang}` : "Ran code|Running code",
-				t(pick(a, "title", "i"), "text") ?? scriptPreview(asStr(a.code), input),
+				target,
 			);
 		}
 		case "read": {

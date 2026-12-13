@@ -162,3 +162,39 @@ test("Codex stored helper calls show literal shell input and preserve the wrappe
 	expect(commandRun("exec", 'eval(load("reply"))("id", "message")')).toBeNull();
 	expect(commandRun("exec", 'eval(load("wait"))(1234)')).toBeNull();
 });
+
+test("JS tools use script summaries and JavaScript previews across harnesses", () => {
+	for (const name of [
+		"js",
+		"Js",
+		"javascript",
+		"mcp__cua_repl__js",
+		"mcp__node_repl__js",
+		"mcp_demo_js",
+	]) {
+		expect(
+			describeCall(
+				name,
+				{ code: "const x=1", timeout_ms: 500 },
+				{ protocolKind: "execute" },
+			),
+		).toMatchObject({
+			kind: "code",
+			verb: "Ran script",
+			target: { as: "code", lang: "javascript", text: "const x=1" },
+		});
+		expect(
+			describeCall(
+				name,
+				{ code: "await inspect()", title: "Checking the layout" },
+				{ done: false },
+			),
+		).toMatchObject({
+			verb: "Running script",
+			target: { as: "text", text: "Checking the layout" },
+		});
+	}
+	expect(describeCall("Js", "text(1)").target?.lang).toBe("javascript");
+	expect(describeCall("mcp__node_repl__js_reset", {}).kind).toBe("mcp");
+	expect(describeCall("mcp__other__parse_js", {}).kind).toBe("mcp");
+});
