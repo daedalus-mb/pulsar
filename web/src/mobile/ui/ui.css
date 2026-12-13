@@ -202,6 +202,10 @@ ion-content.p-tab-bare::part(scroll) {
 html[data-platform="phone"] [data-sonner-toaster] {
 	--offset-top: max(12px, calc(var(--sat, 0px) + 6px)) !important;
 	--mobile-offset-top: var(--offset-top) !important;
+	/* Sonner already subtracts the mobile gutters from each card's width. */
+	@media (max-width: 600px) {
+		inset-inline: 0;
+	}
 }
 html[data-platform="phone"]
 	[data-sonner-toaster]

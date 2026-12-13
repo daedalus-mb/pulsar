@@ -78,6 +78,16 @@ test("activity toasts open agents and operator push settings persist", async ({
 				}),
 			)
 			.toBe(true);
+	if (isPhone()) {
+		const viewport = page.viewportSize()!;
+		for (const width of [viewport.width, 430, viewport.width]) {
+			if (width !== page.viewportSize()?.width)
+				await page.setViewportSize({ ...viewport, width });
+			const box = (await card.boundingBox())!;
+			expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(1);
+			expect(box.width).toBeCloseTo(Math.min(width - 32, 380), 0);
+		}
+	}
 	await tap(card.getByRole("button", { name: "Open agent" }));
 	await expect(page).toHaveURL(new RegExp(`#/a/${encodeURIComponent(id)}$`));
 
