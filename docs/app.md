@@ -160,6 +160,10 @@ To reopen a closed session, search by title, session name, project, or harness a
 
 Open **Usage** to compare tokens or estimated API cost by period, machine, or harness. Select the session's usage control to see its totals and model breakdown. Set custom token prices from **Model prices…** if needed. A subscription charge can differ from the API estimate.
 
+**Session usage** separates the current context from all tokens processed in the session. Cache hit rate is the share of input tokens read from cache, including writes in the denominator. A dash means the harness did not provide a complete split. A subtotal includes only priced records.
+
+Pulsar reads local history for Claude Code, Codex, OpenCode, pi, omp, Antigravity, Goose, Qwen, and Kimi. For OpenCode, native records take priority over ACP totals for the same session. Other ACP sessions show the counters their provider reports. A harness that supplies only context or limits cannot contribute token totals.
+
 ### Limits
 
 The **Limits** section shows usage windows, reset times, and reached limits that harnesses report. To update the Claude Code reading, open `/usage` in Claude Code. Change alert thresholds under **Settings → Usage limits**.

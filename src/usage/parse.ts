@@ -5,6 +5,7 @@ import { hasHaikuContextTier } from "./prices.ts";
 import { type Json, obj, str, time } from "./shared.ts";
 
 export interface UsageRecord {
+	piAuxiliary?: true;
 	sessionId?: string;
 	t: number;
 	model: string;
@@ -34,6 +35,8 @@ export interface FileState {
 	total?: CodexTotals;
 	context?: { used: number; window: number | null };
 	claudeIterations?: true;
+	piAuxiliary?: true;
+	piReplayUntil?: number;
 	claudeContextReplay?: boolean;
 	claudeReplayUntil?: number;
 	fileId?: string;
@@ -273,23 +276,39 @@ function piLine(d: Json, state: FileState): UsageRecord | null {
 		state.cwd = str(d.cwd) ?? state.cwd;
 		return null;
 	}
-	if (d.type !== "message") return null;
-	const m = obj(d.message);
+	const m = d.type === "message" ? obj(d.message) : d;
 	const u = obj(m?.usage);
-	if (!m || !u || m.role !== "assistant") return null;
+	if (!m || !u) return null;
+	const assistant = d.type === "message" && m.role === "assistant";
+	if (
+		!assistant &&
+		!(d.type === "message" && m.role === "toolResult") &&
+		d.type !== "usage" &&
+		d.type !== "model_usage" &&
+		d.type !== "compaction" &&
+		d.type !== "branch_summary"
+	)
+		return null;
 	const t = time(d.timestamp) ?? time(m.timestamp);
 	if (t === null) return null;
-	const model = str(m.model) ?? state.model ?? "unknown";
+	const model =
+		str(m.responseModel) ??
+		str(m.model) ??
+		(assistant ? (state.model ?? "unknown") : "Tools/summaries");
 	const write = num(u.cacheWrite);
 	const w1h = Math.min(write, num(u.cacheWrite1h));
-	const id = str(m.responseId);
+	const id =
+		str(m.responseId) ?? (str(d.id) ? JSON.stringify([d.id, t]) : null);
 	const provider =
 		str(m.provider) ?? (model === state.model ? state.provider : undefined);
-	state.provider = provider;
-	state.model = model;
+	if (assistant) {
+		state.provider = provider;
+		state.model = model;
+	}
 	const r: UsageRecord = {
 		t,
 		model,
+		...(!assistant && { piAuxiliary: true as const }),
 		input: num(u.input),
 		cacheRead: num(u.cacheRead),
 		cacheWrite5m: write - w1h,
@@ -298,6 +317,7 @@ function piLine(d: Json, state: FileState): UsageRecord | null {
 		...(id && { dedupeId: id }),
 		...(provider && { account: provider, provider }),
 	};
-	state.context = { used: r.input + r.cacheRead + write, window: null };
+	if (assistant && !empty(r))
+		state.context = { used: r.input + r.cacheRead + write, window: null };
 	return empty(r) ? null : r;
 }

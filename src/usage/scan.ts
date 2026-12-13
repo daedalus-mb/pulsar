@@ -38,6 +38,7 @@ import {
 	type Providers,
 	tagLocal,
 } from "./local.ts";
+import { OpenCodeHistory } from "./opencode.ts";
 import {
 	type FileState,
 	parseLine,
@@ -138,6 +139,7 @@ export interface ScanTuning {
 }
 
 export class UsageScanner {
+	private opencode = new OpenCodeHistory();
 	private readonly store: Store;
 	private readonly roots: () => UsageRoots;
 	private running: Promise<void> | null = null;
@@ -270,7 +272,8 @@ export class UsageScanner {
 				k.size === f.size &&
 				k.mtime === f.mtime &&
 				(!f.fileId || k.state.fileId === f.fileId) &&
-				(f.harness !== "claude" || k.state.claudeIterations)
+				(f.harness !== "claude" || k.state.claudeIterations) &&
+				((f.harness !== "pi" && f.harness !== "omp") || k.state.piAuxiliary)
 			)
 				continue;
 			await this.readFile(f, k, since);
@@ -283,6 +286,10 @@ export class UsageScanner {
 				roots.gooseDb,
 				since,
 			).catch(() => 0);
+		if (roots.opencodeDb)
+			this.stored += await this.opencode
+				.scan(this.store, roots.opencodeDb, since, now)
+				.catch(() => 0);
 		await this.readOtherLimits(roots, now);
 		this.prune(now);
 		this.scannedAt = Date.now();
@@ -536,6 +543,10 @@ ${USAGE_HOURLY_CONFLICT_UPDATE}`);
 			};
 			offset = 0;
 		}
+		if ((f.harness === "pi" || f.harness === "omp") && !state.piAuxiliary) {
+			state = { piAuxiliary: true, piReplayUntil: offset };
+			offset = 0;
+		}
 		if (f.fileId) state.fileId = f.fileId;
 		const fh = await open(f.path, "r").catch(() => null);
 		if (!fh) return;
@@ -564,7 +575,10 @@ ${USAGE_HOURLY_CONFLICT_UPDATE}`);
 					carryLen = 0;
 					start = nl + 1;
 					offset = chunkAt + start;
-					const replay = offset <= (state.claudeReplayUntil ?? 0);
+					// Older scans already counted assistant responses, including ones without IDs.
+					const replay =
+						offset <= (state.claudeReplayUntil ?? 0) ||
+						offset <= (state.piReplayUntil ?? 0);
 					if (!replay) delete state.claudeReplayUntil;
 					const rec = !line
 						? null
@@ -581,7 +595,7 @@ ${USAGE_HOURLY_CONFLICT_UPDATE}`);
 					if (rec && rec.t >= since) {
 						if (f.harness !== "qwen" && f.harness !== "kimi")
 							this.tag(rec, f.harness);
-						batch.add(rec, state, f.harness, replay);
+						batch.add(rec, state, f.harness, replay && !rec.piAuxiliary);
 					}
 				}
 				if (start < bytesRead) {

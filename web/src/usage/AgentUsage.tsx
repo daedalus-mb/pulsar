@@ -1,6 +1,8 @@
 import { Popover } from "radix-ui";
 import { useAgentUsage } from "./data.ts";
 import {
+	cacheRateLabel,
+	cacheWrites,
 	compact,
 	costSourcesLabel,
 	modelName,
@@ -73,9 +75,60 @@ export default function AgentUsage({
 			: u.cost === null
 				? label
 				: `${sessionCost(u.cost)} · ${scopeLabel}`;
+	const tokenParts: [string, number, string][] = [
+		["Uncached input", u.tokens.input, "primary"],
+		["Cache reads", u.tokens.cacheRead, "success"],
+		["Cache writes", cacheWrites(u.tokens), "needs"],
+		["Output", u.tokens.output, "peer"],
+	];
+	if (u.tokens.inputUnspecified)
+		tokenParts.push(["Unsplit input", u.tokens.inputUnspecified, "text-3"]);
 	const breakdown = (
 		<>
 			{period && <p>{period}</p>}
+			{c && (
+				<p>
+					Context · {c.used.toLocaleString()}
+					{c.window ? ` of ${c.window.toLocaleString()}` : ""} tokens
+				</p>
+			)}
+			{u.tokens.records > 0 ? (
+				<section aria-label="Session tokens" className="my-3">
+					<div className="flex justify-between gap-2">
+						<strong className="ds-num">{total.toLocaleString()} tokens</strong>
+						{cacheRateLabel(u.tokens) !== "—" && (
+							<span>{cacheRateLabel(u.tokens)} cached</span>
+						)}
+					</div>
+					<div
+						className="my-2 flex overflow-hidden rounded-full h-2"
+						aria-hidden="true"
+					>
+						{tokenParts.map(([name, n, color]) => (
+							<span
+								key={name}
+								style={{ flex: n, background: `var(--ds-${color})` }}
+							/>
+						))}
+					</div>
+					<dl className="grid grid-cols-2 gap-x-4 gap-y-1">
+						{tokenParts.map(([name, n, color]) => (
+							<div key={name}>
+								<dt className="flex items-center gap-1">
+									<span
+										className="size-2 rounded-full"
+										style={{ background: `var(--ds-${color})` }}
+									/>
+									{name}
+								</dt>
+								<dd className="ds-num m-0">{n.toLocaleString()}</dd>
+							</div>
+						))}
+					</dl>
+				</section>
+			) : (
+				<p>No token counts reported for this session.</p>
+			)}
 			{!!u.byModel?.length && (
 				<table>
 					<thead>
@@ -119,6 +172,7 @@ export default function AgentUsage({
 				className="usage-agent ds-num inline-flex items-center gap-2 whitespace-nowrap text-[length:var(--ds-text-caption)] text-[var(--ds-text-3)]"
 				data-high={pct !== null && pct >= 80}
 			>
+				{c && !c.window && <span>Context · {compact(c.used)}</span>}
 				{pct !== null && c?.window && (
 					<span
 						className="inline-flex items-center gap-1"
@@ -142,7 +196,7 @@ export default function AgentUsage({
 				)}
 				{expanded ? (
 					<strong>{costLabel}</strong>
-				) : u.byModel?.length ? (
+				) : u.byModel?.length || u.tokens.records || c ? (
 					<Popover.Root>
 						<Popover.Trigger asChild>
 							<button

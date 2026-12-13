@@ -1,5 +1,6 @@
 import type { UsageReport } from "../../api/types.ts";
 import { AgentAvatar, harnessName } from "../../ds/index.ts";
+import { type Filters, filterRows } from "../../usage/model.ts";
 import {
 	asOfText,
 	DEFAULT_SETTINGS,
@@ -11,8 +12,14 @@ import {
 } from "./model.ts";
 import "./limits.css";
 
-export default function Limits({ report }: { report: UsageReport }) {
-	const limits = report.limits ?? [];
+export default function Limits({
+	report,
+	filters,
+}: {
+	report: UsageReport;
+	filters: Filters;
+}) {
+	const limits = filterRows(report.limits ?? [], filters);
 	if (!limits.length) return null;
 	const thresholds =
 		report.limitSettings?.thresholds ?? DEFAULT_SETTINGS.thresholds;
@@ -82,11 +89,11 @@ export default function Limits({ report }: { report: UsageReport }) {
 					);
 				})}
 			</ul>
-			<p className="limits-note mt-2 mb-0 text-muted-foreground text-[length:var(--ds-text-caption)]">
-				Codex, Claude Code, Google Antigravity and OpenCode Go report how much
-				of each limit is used (Claude Code as of the last time you opened
-				/usage). pi and omp show here only when a limit is reached.
-			</p>
+			{limits.some((l) => l.harness === "claude") && (
+				<p className="limits-note mt-2 mb-0 text-muted-foreground text-[length:var(--ds-text-caption)]">
+					Open <code>/usage</code> in Claude Code to refresh its limits.
+				</p>
+			)}
 		</section>
 	);
 }

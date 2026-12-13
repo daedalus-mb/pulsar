@@ -104,7 +104,10 @@ export function addTokens(a: UsageTokens, b: UsageTokens): UsageTokens {
 	};
 }
 
-export const filterRows = (rows: UsageRow[], f: Filters) =>
+export const filterRows = <T extends Pick<UsageRow, "machine" | "harness">>(
+	rows: T[],
+	f: Filters,
+) =>
 	rows.filter(
 		(r) =>
 			(!f.machine || r.machine === f.machine) &&
@@ -159,6 +162,8 @@ export interface Group {
 	tokens: UsageTokens;
 	cost: number;
 	share: number;
+	priced: boolean;
+	partial: boolean;
 }
 
 function groupBy(
@@ -166,11 +171,24 @@ function groupBy(
 	key: (r: UsageRow) => string,
 	metric: Metric,
 ): Group[] {
-	const m = new Map<string, { tokens: UsageTokens; cost: number }>();
+	const m = new Map<
+		string,
+		{ tokens: UsageTokens; cost: number; priced: boolean; partial: boolean }
+	>();
 	for (const r of rows) {
 		const k = key(r);
-		const g = m.get(k) ?? { tokens: ZERO, cost: 0 };
-		m.set(k, { tokens: addTokens(g.tokens, r), cost: g.cost + (r.cost ?? 0) });
+		const g = m.get(k) ?? {
+			tokens: ZERO,
+			cost: 0,
+			priced: false,
+			partial: false,
+		};
+		m.set(k, {
+			priced: g.priced || r.cost !== null,
+			partial: g.partial || r.cost === null,
+			tokens: addTokens(g.tokens, r),
+			cost: g.cost + (r.cost ?? 0),
+		});
 	}
 	const all = [...m.values()].reduce(
 		(n, g) => n + value(metric, g.cost, g.tokens),
@@ -366,18 +384,48 @@ export function loadPrefs(): Prefs {
 }
 
 export const harnessesOf = (report: UsageReport | undefined) =>
-	report ? [...new Set(report.rows.map((r) => r.harness))].sort() : [];
+	report
+		? [
+				...new Set([
+					...report.rows.map((r) => r.harness),
+					...(report.limits ?? []).map((l) => l.harness),
+				]),
+			].sort()
+		: [];
 
+export function cacheRateLabel(t: UsageTokens) {
+	return t.inputUnspecified || !(t.input + t.cacheRead + cacheWrites(t))
+		? "—"
+		: percent(cacheHitRate(t));
+}
+export function groupAmount(
+	g: Group,
+	metric: Metric,
+	fmt: (n: number) => string,
+) {
+	if (metric === "tokens") return fmt(processed(g.tokens));
+	if (!g.priced) return "No price";
+	return fmt(g.cost) + (g.partial ? " subtotal" : "");
+}
 export const usageTotalsList = (
 	report: UsageReport,
 	rows: UsageRow[],
 	t: UsageTokens,
 ): [string, string][] => [
 	["Processed tokens", compact(processed(t))],
+	["Cache hit rate", cacheRateLabel(t)],
 	["Cached input", compact(t.cacheRead)],
-	["Uncached input", compact(t.input)],
+	[
+		"Other input",
+		compact(t.input + (t.inputUnspecified ?? 0) + cacheWrites(t)),
+	],
 	["Output", compact(t.output)],
-	["Cache savings", money(cacheSavings(rows, report.prices))],
+	[
+		"Est. cache savings",
+		rows.some((r) => r.cost !== null)
+			? money(cacheSavings(rows, report.prices))
+			: "—",
+	],
 ];
 
 export function modelBreakdownAmount(

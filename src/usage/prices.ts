@@ -221,7 +221,8 @@ export const tokenCosts = (t: TokenCounts, p: Price) => ({
 	output: (t.output * p.output) / 1_000_000,
 	cacheRead: (t.cacheRead * p.cacheRead) / 1_000_000,
 	cacheWrite:
-		(t.cacheWrite5m * p.cacheWrite5m + t.cacheWrite1h * p.cacheWrite1h) /
+		((t.cacheWrite5m + (t.cacheWriteUnspecified ?? 0)) * p.cacheWrite5m +
+			t.cacheWrite1h * p.cacheWrite1h) /
 		1_000_000,
 });
 

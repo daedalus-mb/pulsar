@@ -5,16 +5,19 @@ import {
 	byHarness,
 	byModel,
 	cacheHitRate,
+	cacheRateLabel,
 	cacheSavings,
 	compact,
 	costByType,
 	filterRows,
+	groupAmount,
 	money,
 	percent,
 	processed,
 	series,
 	totals,
 	usageSourceLabel,
+	usageTotalsList,
 } from "../src/usage/model.ts";
 
 const DAY = 86_400_000;
@@ -194,5 +197,34 @@ describe("usage model", () => {
 			compact(326_464_571),
 		]).toEqual(["950", "1.5K", "2M", "326M"]);
 		expect([percent(0.004), percent(0.5)]).toEqual(["<1%", "50%"]);
+	});
+});
+
+test("unknown costs stay distinct from zero and cache rates require a complete split", () => {
+	const [priced, unknown] = byHarness(report.rows, "cost");
+	expect(groupAmount(priced!, "cost", money)).toBe("$4.20");
+	expect(groupAmount(unknown!, "cost", money)).toBe("No price");
+	expect(
+		groupAmount(byHarness([row({ cost: 0 })], "cost")[0]!, "cost", money),
+	).toBe("$0");
+	expect(
+		groupAmount(
+			byHarness([row({ cost: 1 }), row({ cost: null })], "cost")[0]!,
+			"cost",
+			money,
+		),
+	).toBe("$1.00 subtotal");
+	const t = row({
+		input: 20,
+		cacheRead: 60,
+		cacheWriteUnspecified: 20,
+		output: 8,
+	});
+	expect(cacheRateLabel(t)).toBe("60%");
+	expect(cacheRateLabel({ ...t, inputUnspecified: 8 })).toBe("—");
+	expect(cacheRateLabel(row({ output: 10 }))).toBe("—");
+	expect(Object.fromEntries(usageTotalsList(report, [t], t))).toMatchObject({
+		"Other input": "40",
+		"Processed tokens": "108",
 	});
 });

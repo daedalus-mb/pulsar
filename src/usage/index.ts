@@ -23,6 +23,7 @@ import type { Agent } from "../types.ts";
 import { type AcpUsage, loadAcpUsage } from "./acp.ts";
 import { supportsAcpTurnUsage } from "./acp-turn.ts";
 import { cleanLimits, current, Limits } from "./limits.ts";
+import { preferNative } from "./opencode.ts";
 import {
 	billableTokens,
 	costOf,
@@ -56,6 +57,7 @@ const PERIOD_MS: Record<UsagePeriod, number> = {
 const PRICES_KEY = "usage.prices";
 const USAGE_HARNESSES = new Set([
 	...Object.keys(usageSources),
+	"opencode",
 	"antigravity",
 	"goose",
 	"qwen",
@@ -366,7 +368,7 @@ export class Usage {
 		const rows = this.store.db
 			.prepare(
 				`SELECT ${t} AS t, harness, model, ${USAGE_SUM_COLS}
-FROM usage_hourly WHERE hour >= ? GROUP BY 1, harness, model ORDER BY 1`,
+FROM usage_hourly WHERE hour >= ? AND ${preferNative} GROUP BY 1, harness, model ORDER BY 1`,
 			)
 			.all(from) as Row[];
 		const context = contextTotals(this.store, t, "hour >= ?", [from]);
@@ -374,7 +376,7 @@ FROM usage_hourly WHERE hour >= ? GROUP BY 1, harness, model ORDER BY 1`,
 			.prepare(
 				`SELECT harness, COUNT(DISTINCT CASE WHEN harness = 'kimi' AND instr(session, '/sub:') > 0
 THEN substr(session, 1, instr(session, '/sub:') - 1) ELSE session END) AS count FROM usage_hourly
-WHERE hour >= ? GROUP BY harness`,
+WHERE hour >= ? AND ${preferNative} GROUP BY harness`,
 			)
 			.all(from) as Row[];
 		return {
@@ -455,7 +457,7 @@ WHERE hour >= ? GROUP BY harness`,
 		const rows = this.store.db
 			.prepare(
 				`SELECT model, MIN(hour) AS firstHour, MAX(hour) AS lastHour, ${USAGE_SUM_COLS}
-FROM usage_hourly WHERE harness = ? AND ${family ? "(session = ? OR session GLOB ?)" : "session = ?"} GROUP BY model`,
+FROM usage_hourly WHERE harness = ? AND ${preferNative} AND ${family ? "(session = ? OR session GLOB ?)" : "session = ?"} GROUP BY model`,
 			)
 			.all(
 				harness,
@@ -507,14 +509,15 @@ ORDER BY (path LIKE '%' || ? || '.jsonl') DESC, last_at DESC LIMIT 1`,
 		const cache = new Map<string, Price | null>();
 		return (model: string, t: UsageTokens, harness: string): number | null => {
 			if (isLocalModel(model)) return 0;
-			if (t.cacheWriteUnspecified || t.inputUnspecified) return null;
+			if (t.inputUnspecified) return null;
 			const key = `${harness}\0${model}`;
 			let p = cache.get(key);
 			if (p === undefined) {
 				p = priceFor(model, table, harness);
 				cache.set(key, p);
 			}
-			if (!p) return null;
+			if (!p || (t.cacheWriteUnspecified && p.cacheWrite5m !== p.cacheWrite1h))
+				return null;
 			return costOf(
 				billableTokens(
 					t,

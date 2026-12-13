@@ -22,11 +22,11 @@ import type { SheetFrame } from "./ModelSheet.tsx";
 import {
 	bucketLabel,
 	type Filters,
+	groupAmount,
 	harnessesOf,
 	METRICS,
 	type Metric,
 	PERIODS,
-	value,
 } from "./model.ts";
 import { seriesColor, UsageChart } from "./UsageChart.tsx";
 import {
@@ -260,7 +260,7 @@ function Body({
 				<>
 					{filterList}
 					<Block className="my-4">
-						<Limits report={report} />
+						<Limits report={report} filters={filters} />
 					</Block>
 					<Block>
 						<UsageEmptyText report={report} />
@@ -292,7 +292,7 @@ function Body({
 					</Card>
 					{filterList}
 					<Block className="my-4">
-						<Limits report={report} />
+						<Limits report={report} filters={filters} />
 					</Block>
 					<BlockTitle>By harness</BlockTitle>
 					<List strong inset aria-label="By harness">
@@ -311,9 +311,7 @@ function Body({
 								}
 								title={harnessName(h.key)}
 								after={
-									<span className="ds-num">
-										{fmt(value(metric, h.cost, h.tokens))}
-									</span>
+									<span className="ds-num">{groupAmount(h, metric, fmt)}</span>
 								}
 								footer={harnessSubtitle(h, metric)}
 							/>

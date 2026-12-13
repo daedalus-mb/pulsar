@@ -17,6 +17,7 @@ import {
 	costByType,
 	type Filters,
 	filterRows,
+	groupAmount,
 	harnessesOf,
 	METRICS,
 	type Metric,
@@ -24,7 +25,6 @@ import {
 	PERIODS,
 	percent,
 	usageSourceLabel,
-	value,
 } from "./model.ts";
 import { seriesColor, UsageChart } from "./UsageChart.tsx";
 import "./usage.css";
@@ -347,7 +347,7 @@ function Body({
 		return (
 			<div className={bodyCls}>
 				<MachineErrors errors={errors} />
-				<Limits report={report} />
+				<Limits report={report} filters={filters} />
 				<UsageEmptyText report={report} />
 			</div>
 		);
@@ -381,9 +381,7 @@ function Body({
 								/>
 								<AgentAvatar harness={h.key} size="xs" />
 								<span className="ds-ellipsis">{harnessName(h.key)}</span>
-								<span className="ds-num">
-									{fmt(value(metric, h.cost, h.tokens))}
-								</span>
+								<span className="ds-num">{groupAmount(h, metric, fmt)}</span>
 								<span className="col-[3/-1] text-[length:var(--ds-text-caption)] text-[var(--ds-text-3)]">
 									{harnessSubtitle(h, metric)}
 								</span>
@@ -404,7 +402,7 @@ function Body({
 				</div>
 			</section>
 			<MachineErrors errors={errors} />
-			<Limits report={report} />
+			<Limits report={report} filters={filters} />
 			<section aria-labelledby="usage-totals">
 				<h2 className="ds-label-cap m-0 mb-2" id="usage-totals">
 					Totals
@@ -662,7 +660,7 @@ export function UsageSkeleton() {
 				</div>
 			</section>
 			<div className="usage-totals">
-				{[0, 1, 2, 3, 4].map((i) => (
+				{[0, 1, 2, 3, 4, 5].map((i) => (
 					<span key={i} className={`${skel} h-10`} />
 				))}
 			</div>

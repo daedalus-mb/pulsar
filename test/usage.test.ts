@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { Store } from "../src/store.ts";
 import type { Agent } from "../src/types.ts";
 import { AcpUsageWriter } from "../src/usage/acp.ts";
+import { storeAcpTurnUsage } from "../src/usage/acp-turn.ts";
 import { cleanAgentUsage, range, Usage } from "../src/usage/index.ts";
 import { type FileState, parseLine } from "../src/usage/parse.ts";
 import {
@@ -298,4 +301,151 @@ describe("usage parsers, scanner & pricing", () => {
 			tokenSources: ["reported", "local"],
 		});
 	});
+});
+
+test("OpenCode combines native generations, skips fork copies and prefers native counts over ACP", async () => {
+	const path = join(dir, "opencode", "opencode.db");
+	mkdirSync(join(dir, "opencode"));
+	const db = new DatabaseSync(path);
+	try {
+		db.exec(`CREATE TABLE message(id TEXT PRIMARY KEY,session_id TEXT,time_created INTEGER,time_updated INTEGER,data TEXT);
+ CREATE TABLE session_message(id TEXT PRIMARY KEY,session_id TEXT,time_created INTEGER,time_updated INTEGER,data TEXT,type TEXT,seq INTEGER);
+ CREATE TABLE session_v2(id TEXT PRIMARY KEY,fork_session_id TEXT,fork_boundary TEXT,time_created INTEGER);`);
+		const data = JSON.stringify({
+			model: { id: "gpt-6" },
+			tokens: {
+				input: 12,
+				output: 4,
+				reasoning: 2,
+				cache: { read: 80, write: 3 },
+			},
+		});
+		const put = db.prepare(
+			"INSERT INTO session_message VALUES (?,?,?,?,?,?,?)",
+		);
+		put.run("a", "s", T, T, data, "assistant", 1);
+		put.run("b", "s", T, T, data, "compaction", 2);
+		put.run("bad", "s", T, T, "{", "assistant", 3);
+		put.run("user", "s", T, T, data, "user", 4);
+		db.prepare("INSERT INTO session_v2 VALUES (?,?,?,?)").run(
+			"fork",
+			"s",
+			JSON.stringify({ type: "through", messageID: "b" }),
+			T + 1,
+		);
+		put.run("copy", "fork", T, T, data, "assistant", 1);
+		put.run("new", "fork", T + 2, T + 2, data, "assistant", 2);
+		const old = db.prepare("INSERT INTO message VALUES (?,?,?,?,?)");
+		old.run("a", "s", T, T, data);
+		old.run(
+			"older",
+			"legacy",
+			T,
+			T,
+			JSON.stringify({
+				role: "assistant",
+				modelID: "gpt-6",
+				tokens: { input: 4, output: 1 },
+			}),
+		);
+		const fallback = (sessionId: string) =>
+			storeAcpTurnUsage(
+				store,
+				{ harness: "opencode", sessionId, project: null },
+				{
+					id: randomUUID(),
+					at: T,
+					usage: { inputTokens: 200, outputTokens: 1, totalTokens: 201 },
+				},
+			);
+		fallback("s");
+		fallback("onlyACP");
+		await usage.scanner.scan();
+		fallback("s");
+		const read = async (id: string) =>
+			(await usage.localAgent(agent("opencode", id))).tokens;
+		expect(await read("s")).toMatchObject({
+			input: 24,
+			output: 12,
+			cacheRead: 160,
+			cacheWriteUnspecified: 6,
+			records: 2,
+		});
+		expect(await read("legacy")).toMatchObject({ input: 4, records: 1 });
+		expect(await read("fork")).toMatchObject({ input: 12, records: 1 });
+		expect(await read("onlyACP")).toMatchObject({ input: 200, records: 1 });
+		expect(totals()).toMatchObject({ records: 5, input: 240 });
+		db.prepare(
+			"UPDATE session_message SET data=?, time_updated=? WHERE id='a'",
+		).run(JSON.stringify({ modelID: "new", tokens: { input: 9 } }), T + 5);
+		await usage.scanner.scan();
+		await usage.scanner.scan();
+		expect(await read("s")).toMatchObject({ input: 21, records: 2 });
+		expect(totals()).toMatchObject({ records: 5, input: 237 });
+	} finally {
+		db.close();
+	}
+});
+
+test("pi and omp backfill auxiliary entries without replaying assistant spend", async () => {
+	for (const h of ["pi", "omp"] as const) {
+		const file = join(rootsIn(dir)[h]!, "work", "date_session.jsonl");
+		const records = [
+			{
+				type: "message",
+				message: {
+					role: "assistant",
+					model: "alias",
+					responseModel: "actual",
+					usage: { input: 12, output: 2 },
+				},
+			},
+			{ type: "message", message: { role: "toolResult", usage: { input: 4 } } },
+			{ type: "branch_summary", usage: { input: 8 } },
+			{ type: "compaction", usage: { input: 16 } },
+			{ type: "usage", model: "aux", usage: { output: 3, reasoning: 1 } },
+			{
+				type: "model_usage",
+				purpose: "job-caption",
+				provider: "opencode-go",
+				model: "deepseek-v4.1-flash",
+				usage: {
+					input: 316,
+					output: 120,
+					cacheRead: 256,
+					reasoningTokens: 120,
+					totalTokens: 692,
+				},
+			},
+		];
+		write(
+			file,
+			records.map((r, i) =>
+				JSON.stringify({ ...r, id: String(i), timestamp: T + i }),
+			),
+		);
+		await usage.scanner.scan();
+		const read = () => usage.localAgent(agent(h, "session"));
+		expect((await read()).tokens).toMatchObject({
+			input: 356,
+			cacheRead: 256,
+			output: 125,
+			records: 6,
+		});
+		expect((await read()).model).toBe("actual");
+		store.db
+			.prepare("UPDATE usage_files SET state='{}' WHERE path=?")
+			.run(file);
+		store.db
+			.prepare("DELETE FROM usage_hourly WHERE harness=? AND model<>'actual'")
+			.run(h);
+		store.db.exec("DELETE FROM usage_seen");
+		await usage.scanner.scan();
+		expect((await read()).tokens).toMatchObject({
+			input: 356,
+			cacheRead: 256,
+			output: 125,
+			records: 6,
+		});
+	}
 });

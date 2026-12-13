@@ -41,6 +41,9 @@ test("usage metrics, pricing edit, empty/error states, session meter, and 320px 
 			.click();
 		const sheet = page.getByTestId("session-usage-sheet");
 		await expect(sheet).toContainText("$3,070.94");
+		await expect(sheet.getByLabel("Session tokens")).toContainText(
+			"Cache reads",
+		);
 		await expect(
 			sheet.getByRole("cell", { name: "1,234,567,890" }),
 		).toBeVisible();
@@ -72,6 +75,7 @@ test("usage metrics, pricing edit, empty/error states, session meter, and 320px 
 		await page.goto("/#/usage");
 		const p = topPage(page);
 		await expect(p.getByTestId("usage-total")).toHaveText(/^\$[\d,.]+$/);
+		await expect(p.getByText("Cache hit rate", { exact: true })).toBeVisible();
 		expect(await contrastFailures(page, ".p-usage *")).toEqual([]);
 		await mockPost(request, "realtime", {
 			action: "limit",
@@ -114,12 +118,16 @@ test("usage metrics, pricing edit, empty/error states, session meter, and 320px 
 	await expect(
 		u.getByRole("list", { name: "Machines not counted" }),
 	).toContainText("mbp-b is asleep");
+	await expect(u.getByText("Cache hit rate", { exact: true })).toBeVisible();
 	expect(await contrastFailures(page, ".usage *")).toEqual([]);
 	await page.keyboard.press("t");
 	await expect(u.getByTestId("usage-total")).toHaveText(/^[\d.]+[KMBT]$/);
 	await page.keyboard.press("c");
 	await u.getByRole("combobox", { name: "Harness" }).selectOption("codex");
 	await expect(u.locator(".usage-sub")).toContainText("5 sessions");
+	await expect(
+		u.getByTestId("limit-row").filter({ hasNotText: "Codex" }),
+	).toHaveCount(0);
 	await u.getByRole("combobox", { name: "Harness" }).selectOption("");
 
 	const row = u.locator(".usage-breakdown .usage-row", {
@@ -164,4 +172,6 @@ test("usage metrics, pricing edit, empty/error states, session meter, and 320px 
 	await expect(page.locator(".d-session-head .usage-agent")).toContainText(
 		/Context: \d+% used/,
 	);
+	await page.locator(".d-session-head .usage-agent button").click();
+	await expect(page.getByLabel("Session tokens")).toContainText("Cache writes");
 });

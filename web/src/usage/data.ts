@@ -8,9 +8,12 @@ import {
 	byBucket,
 	byHarness,
 	byModel,
+	cacheRateLabel,
 	compact,
 	type Filters,
 	filterRows,
+	type Group,
+	groupAmount,
 	loadPrefs,
 	localTz,
 	type Metric,
@@ -38,7 +41,11 @@ export function useUsage(period: UsagePeriod) {
 			queryKey: usageKey(period),
 			queryFn: () => api.usage({ period, tz: localTz() }),
 			refetchInterval: (q) =>
-				!covered || (q.state.data?.machines.length ?? 0) > 1 ? POLL_MS : false,
+				q.state.data?.scanning
+					? 3000
+					: !covered || (q.state.data?.machines.length ?? 0) > 1
+						? POLL_MS
+						: false,
 			placeholderData: keepPreviousData,
 			retry: 1,
 		},
@@ -57,7 +64,8 @@ export function useAgentUsage(agentId: string, enabled = true) {
 			queryKey: ["agentUsage", agentId],
 			queryFn: () => api.agentUsage(agentId),
 			enabled,
-			refetchInterval: covered ? false : 30_000,
+			// ACP snapshots can change without a history event.
+			refetchInterval: covered ? 60_000 : 30_000,
 			staleTime: 15_000,
 			retry: false,
 		},
@@ -112,7 +120,9 @@ export function useUsageMetrics(
 		[report, rows, metric],
 	);
 	const fmt = metric === "cost" ? money : compact;
-	const errors = report.machines.filter((m) => m.error);
+	const errors = report.machines.filter(
+		(m) => m.error && (!filters.machine || filters.machine === m.id),
+	);
 	const whole = value(metric, t.cost, t.tokens);
 	const chartLabel = `${report.bucket === "hour" ? "Hourly" : "Daily"} ${metric === "cost" ? "cost" : "tokens"}`;
 	const summaryFigure =
@@ -133,11 +143,19 @@ export function useUsageMetrics(
 	};
 }
 
-export function harnessSubtitle(
-	h: { share: number; tokens: Parameters<typeof processed>[0] },
-	metric: Metric,
-): string {
-	return `${percent(h.share)} of ${metric === "cost" ? "cost" : "tokens"}${metric === "cost" ? ` · ${compact(processed(h.tokens))} tokens` : ""}`;
+export function harnessSubtitle(h: Group, metric: Metric): string {
+	const rate = cacheRateLabel(h.tokens);
+	const share =
+		metric === "cost" && !h.priced
+			? ""
+			: percent(h.share) + (metric === "cost" ? " of cost" : " of tokens");
+	return [
+		share,
+		metric === "cost" && `${compact(processed(h.tokens))} tokens`,
+		rate !== "—" && `${rate} cached`,
+	]
+		.filter(Boolean)
+		.join(" · ");
 }
 
 export function breakdownItems(
@@ -158,6 +176,6 @@ export function breakdownItems(
 				key: String(g.key),
 				label: bucketLabel(Number(g.key), bucket),
 				share: g.share,
-				amount: fmt(value(metric, g.cost, g.tokens)),
+				amount: groupAmount(g, metric, fmt),
 			}));
 }

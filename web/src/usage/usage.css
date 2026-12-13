@@ -9,9 +9,6 @@
 	.usage-compact {
 		@apply block;
 	}
-	.usage-totals {
-		@apply grid-cols-2;
-	}
 }
 .usage-top {
 	@apply grid gap-[var(--ds-space-6)];
@@ -91,7 +88,13 @@
 	grid-template-columns: auto minmax(0, 1fr) auto;
 }
 .usage-totals {
-	@apply grid grid-cols-5 gap-[var(--ds-space-3)] m-0;
+	@apply grid grid-cols-6 gap-[var(--ds-space-3)] m-0;
+	@container usage (max-width: 900px) {
+		@apply grid-cols-3;
+	}
+	@container usage (max-width: 520px) {
+		@apply grid-cols-2;
+	}
 	& > div {
 		padding: var(--ds-space-3);
 		@apply rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-surface)];
