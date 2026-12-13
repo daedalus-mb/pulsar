@@ -42,7 +42,7 @@ function RequestsImpl({ selectedAgent }: { selectedAgent?: string }) {
 											? "page"
 											: undefined,
 									onClick: () => openNeeds(item),
-									"aria-label": `${attentionAction(item)}, ${item.agent.name}, ${item.title}`,
+									"aria-label": `${attentionAction(item)}, ${item.agent.name}, ${item.title}, ${item.agent.machine}`,
 								}}
 								title={<NeedsRowView item={item} />}
 							/>

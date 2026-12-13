@@ -896,12 +896,6 @@ html.ios
 	background: var(--ds-surface-3);
 	color: var(--ds-text-2);
 }
-.p-set-check {
-	width: 1.2rem;
-	height: 1.2rem;
-	color: var(--p-tint);
-	stroke-width: 2.4;
-}
 .p-set-action {
 	appearance: none;
 	border: 0;
@@ -1095,4 +1089,20 @@ ion-header.header-collapse-condense ion-toolbar {
 /* Material's grabber sits over the body's own header: room for it. */
 html.md .p-overlay .p-sheet-body {
 	padding-top: 16px;
+}
+
+.p-row.is-needs .p-sub:has(.p-request-meta) {
+	height: auto;
+}
+.p-request-meta,
+.p-request-detail {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.p-request-meta {
+	font-size: var(--p-foot);
+}
+.p-request-detail {
+	color: var(--p-label);
 }

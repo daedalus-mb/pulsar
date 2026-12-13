@@ -312,16 +312,20 @@ export const NeedsRowView = memo(function NeedsRowView({
 			title={item.agent.name}
 			sub={
 				<>
-					<span className="p-tool">{attentionAction(item)}</span>
-					{" · "}
+					{!permission && (
+						<span className="p-tool">{attentionAction(item)} · </span>
+					)}
 					{terminal ? (
 						`${terminalTitle(item.agent.machine)}${why ? `. ${why}` : ""}`
 					) : permission ? (
 						<>
-							{item.approval?.tool && (
-								<span className="p-tool">{item.approval.tool} </span>
-							)}
-							{requestLine(item)}
+							<span className="p-request-meta">
+								<span className="p-tool">
+									{item.approval?.tool ?? "Permission"}
+								</span>{" "}
+								· {item.agent.machine}
+							</span>
+							<span className="p-request-detail">{requestLine(item)}</span>
 						</>
 					) : (
 						item.title

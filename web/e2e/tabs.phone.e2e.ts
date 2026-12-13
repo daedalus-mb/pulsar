@@ -112,3 +112,28 @@ test("platform styling, metrics, tab scroll/history, back button, pushed hide, a
 	await tab(page, "agents").click();
 	await expect.poll(() => scrollTop(page)).toBe(0);
 });
+
+test("small phone shows the tool, machine and command on permission requests", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 320, height: 568 });
+	await setInsets(page, { top: 20, bottom: 0, fontSize: 17 });
+	await page.goto("/#/needs");
+	const row = page.locator(".p-attn:has(.p-request-meta)").first();
+	const meta = row.locator(".p-request-meta");
+	const detail = row.locator(".p-request-detail");
+	await expect(meta).toHaveText(/.+ · .+/);
+	await expect(detail).not.toBeEmpty();
+	const a = await meta.boundingBox(),
+		b = await detail.boundingBox();
+	expect(b!.y).toBeGreaterThanOrEqual(a!.y + a!.height - 1);
+	expect(b!.x + b!.width).toBeLessThanOrEqual(320);
+	await page.getByTestId("tab-settings").tap();
+	const picker = page.getByRole("radiogroup", { name: "Appearance" });
+	await expect(picker.getByRole("radio")).toHaveCount(3);
+	for (const name of ["Dark", "Light", "System"]) {
+		const radio = picker.getByRole("radio", { name });
+		await radio.tap();
+		await expect(radio).toBeChecked();
+	}
+});

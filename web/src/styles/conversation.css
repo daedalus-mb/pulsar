@@ -1132,6 +1132,24 @@
 	}
 	.ds-bubble {
 		@apply max-w-[84%] py-2 px-3.5 rounded-br-[6px];
+		background: color-mix(in srgb, var(--ds-primary) 15%, var(--ds-surface));
+		box-shadow: none;
+	}
+	/* Plain outgoing text uses the send button color. Rich content keeps
+	   the softer tint for syntax, badges and attachment controls. */
+	.ds-bubble:has(> div:only-child > p:only-child):not(:has(p > :not(br))) {
+		background: var(--ds-primary);
+		color: var(--ds-on-primary);
+	}
+	.ds-author .ds-time {
+		font-size: max(12px, var(--p-foot));
+	}
+	.ds-tool-head .ds-tool-verb {
+		font-size: max(13px, var(--p-foot));
+		font-weight: 600;
+	}
+	.ds-tool-head .ds-tool-main {
+		font-size: max(13px, var(--ds-text-code));
 	}
 	.ds-tool {
 		--tool-h: 44px;

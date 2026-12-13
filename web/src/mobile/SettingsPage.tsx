@@ -1,10 +1,14 @@
 import {
+	ActivityIcon,
+	AudioLinesIcon,
 	BellIcon,
-	CheckIcon,
 	FingerprintIcon,
+	GaugeIcon,
 	GlobeIcon,
 	InfoIcon,
 	MonitorIcon,
+	PlugIcon,
+	SlidersHorizontalIcon,
 	WorkflowIcon,
 } from "lucide-react";
 import { lazy, Suspense } from "react";
@@ -20,12 +24,18 @@ import { setShowInactive, showInactive } from "../lib/subagents.ts";
 import { APPEARANCES, appearance, setAppearance } from "../lib/theme.ts";
 import { ProvePhoneRow } from "../prove/ProvePhoneRow.tsx";
 import { PUSH_TEXT, useSettings } from "../settings/useSettings.ts";
-import { isMaterial } from "./platform.ts";
+import "./settings.css";
 import { Bar, linkWord } from "./rows.tsx";
 import { showActions } from "./ui/actions.ts";
 import { GroupedList, ListItem } from "./ui/GroupedList.tsx";
 import { PageShell, TabShell } from "./ui/PageShell.tsx";
-import { LinkRow, RowIcon, ToggleRow, ValueRow } from "./ui/rows.tsx";
+import {
+	LinkRow,
+	RowIcon,
+	ToggleRow,
+	type Tone,
+	ValueRow,
+} from "./ui/rows.tsx";
 
 const ControlSettings = lazy(() =>
 	import("../features/control/AgentControlPanels.tsx").then((m) => ({
@@ -69,6 +79,27 @@ function SkeletonItem() {
 	);
 }
 
+const sectionIcons: Record<string, [typeof BellIcon, Tone]> = {
+	push: [BellIcon, "red"],
+	keys: [FingerprintIcon, "green"],
+	sessions: [GlobeIcon, "blue"],
+	machines: [MonitorIcon, "blue"],
+	voice: [AudioLinesIcon, "orange"],
+	control: [SlidersHorizontalIcon, "blue"],
+	integrations: [PlugIcon, "gray"],
+	"x-usage-limits": [GaugeIcon, "orange"],
+	"x-agent-activity": [ActivityIcon, "green"],
+};
+
+function SectionIcon({ id }: { id: string }) {
+	const [Icon, tone] = sectionIcons[id] ?? [InfoIcon, "gray"];
+	return (
+		<RowIcon tone={tone}>
+			<Icon />
+		</RowIcon>
+	);
+}
+
 function SettingsPageImpl({ section }: { section?: string }) {
 	const {
 		keys: allKeys,
@@ -84,8 +115,7 @@ function SettingsPageImpl({ section }: { section?: string }) {
 	const h = hello.value;
 	const machines = (branches.get("")?.ids ?? [])
 		.map((id) => nodes.get(id))
-		.filter((n) => n?.kind === "machine")
-		.slice(0, 50);
+		.filter((n) => n?.kind === "machine");
 	const removeKey = (k: PasskeyInfo) =>
 		void confirm(
 			`Remove “${k.label}”?`,
@@ -111,13 +141,13 @@ function SettingsPageImpl({ section }: { section?: string }) {
 		{
 			id: "keys",
 			title: "Proven Devices",
-			summary: keys ? `${keys.length} registered` : "Passkeys",
+			summary: keys ? String(keys.length) : "Passkeys",
 			visible: can("approvals"),
 		},
 		{
 			id: "sessions",
 			title: "Signed-In Browsers",
-			summary: sessions ? `${sessions.length} signed in` : "Sessions",
+			summary: sessions ? String(sessions.length) : "Sessions",
 		},
 		{
 			id: "machines",
@@ -328,34 +358,32 @@ function SettingsPageImpl({ section }: { section?: string }) {
 				<ProvePhoneRow />
 			</GroupedList>
 
-			<GroupedList
-				title="Appearance"
-				role="radiogroup"
-				footer={`System follows your ${isMaterial ? "phone" : "iPhone"}’s appearance.`}
-			>
-				{APPEARANCES.map(([value, label]) => {
-					const on = appearance.value === value;
-					return (
-						<LinkRow
-							key={value}
-							title={label}
-							role="radio"
-							checked={on}
-							chevron={false}
-							after={
-								on ? (
-									<CheckIcon className="p-set-check" aria-hidden="true" />
-								) : undefined
-							}
-							onClick={() => setAppearance(value)}
-						/>
-					);
-				})}
-			</GroupedList>
+			<div className="p-theme-picker">
+				<h2>Appearance</h2>
+				<div role="radiogroup" aria-label="Appearance">
+					{APPEARANCES.map(([value, label]) => (
+						<label key={value}>
+							<input
+								type="radio"
+								name="appearance"
+								value={value}
+								checked={appearance.value === value}
+								onChange={() => setAppearance(value)}
+							/>
+							<span
+								className="p-theme-preview"
+								data-scheme={value}
+								aria-hidden="true"
+							/>
+							{label}
+						</label>
+					))}
+				</div>
+			</div>
 
 			<GroupedList
-				title="Subagents"
-				footer="Show idle subagents and those that finished in the last day on this device."
+				label="Subagents"
+				footer="Includes idle sessions and those finished in the last 24 hours."
 			>
 				<ToggleRow
 					icon={
@@ -363,7 +391,7 @@ function SettingsPageImpl({ section }: { section?: string }) {
 							<WorkflowIcon />
 						</RowIcon>
 					}
-					title="Show Idle and Finished Subagents"
+					title="Show inactive subagents"
 					checked={showInactive.value}
 					onChange={setShowInactive}
 					setting="show-finished-subagents"
@@ -375,8 +403,9 @@ function SettingsPageImpl({ section }: { section?: string }) {
 					<LinkRow
 						key={x.id}
 						title={x.title}
+						icon={<SectionIcon id={x.id} />}
 						label={x.title}
-						after={x.summary}
+						after={<span className="p-setting-summary">{x.summary}</span>}
 						onClick={() => navigate({ view: "settings", section: x.id })}
 					/>
 				))}
