@@ -1,11 +1,13 @@
 import { startAuthentication } from "@simplewebauthn/browser";
 import { useEffect, useState } from "react";
 import { post, request } from "../api/client.ts";
+import { showActions } from "./ui/actions.ts";
 import { GroupedList } from "./ui/GroupedList.tsx";
 import { LinkRow, NoteRow } from "./ui/rows.tsx";
 
 type State = {
 	message: string;
+	tailnet?: boolean;
 	managed?: boolean;
 	canOpen?: boolean;
 	connections?: number;
@@ -46,6 +48,8 @@ export default function RemoteDesktop({ target }: { target: string }) {
 		</>
 	);
 }
+const warning =
+	"Anyone on your Tailscale network could see your screen and control this Mac without a Pulsar passkey.";
 function LocalDesktop() {
 	const [state, setState] = useState<State>();
 	const [busy, setBusy] = useState("");
@@ -71,6 +75,7 @@ function LocalDesktop() {
 				setState((old) => ({
 					message: "Mac unavailable. Check its connection.",
 					managed: old?.managed,
+					tailnet: old?.tailnet,
 				}));
 			}
 		}
@@ -80,7 +85,23 @@ function LocalDesktop() {
 			clearTimeout(timer);
 		};
 	}, [tick, busy]);
+	function launch() {
+		if (!state?.tailnet) return void act(false);
+		void showActions({
+			header: "Allow tailnet access?",
+			subHeader: warning,
+			buttons: [
+				{
+					text: "Allow for up to 15 minutes",
+					role: "destructive",
+					handler: () => void act(false),
+				},
+				{ text: "Cancel", role: "cancel" },
+			],
+		});
+	}
 	async function act(stop: boolean) {
+		const wide = state?.tailnet === true;
 		setError("");
 		setUrl("");
 		setBusy(stop ? "Stopping…" : "Opening…");
@@ -92,7 +113,7 @@ function LocalDesktop() {
 			const challenge = await post<{
 				requestId: string;
 				options: Parameters<typeof startAuthentication>[0]["optionsJSON"];
-			}>("/desktop/options");
+			}>(wide ? "/desktop/options?audience=tailnet" : "/desktop/options");
 			const assertion = await startAuthentication({
 				optionsJSON: challenge.options,
 			});
@@ -117,8 +138,13 @@ function LocalDesktop() {
 	return (
 		<GroupedList
 			title="Remote desktop"
-			footer="A saved link can control this Mac while TailRemote runs. Stop access when you finish."
+			footer={
+				state?.managed
+					? "Tap Stop desktop to disconnect all viewers."
+					: undefined
+			}
 		>
+			{state?.tailnet && <NoteRow alert>{warning}</NoteRow>}
 			<NoteRow>{busy || state?.message || "Checking this Mac…"}</NoteRow>
 			{error && <NoteRow alert>{error}</NoteRow>}
 			{url ? (
@@ -135,9 +161,13 @@ function LocalDesktop() {
 			) : (
 				state?.canOpen && (
 					<LinkRow
-						title="Open desktop"
+						title={
+							state?.tailnet && !state.managed
+								? "Start tailnet session"
+								: "Open desktop"
+						}
 						disabled={!!busy}
-						onClick={() => void act(false)}
+						onClick={launch}
 					/>
 				)
 			)}

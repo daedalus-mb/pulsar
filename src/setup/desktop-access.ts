@@ -123,3 +123,14 @@ export function policyReview(n: Network, peer: string) {
 	);
 	return { grants: [{ src, dst, ip: ["tcp:7443"] }], tests };
 }
+
+// Never widen a running private session if the network policy changes.
+export function desktopAudience(
+	privateOnly: boolean,
+	allowTailnet: boolean,
+	active?: boolean,
+) {
+	if (active === true) return allowTailnet ? "tailnet" : "blocked";
+	if (privateOnly) return "private";
+	return active === undefined && allowTailnet ? "tailnet" : "blocked";
+}

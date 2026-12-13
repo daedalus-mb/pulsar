@@ -13,6 +13,7 @@ import { z } from "zod";
 import { ensureStateDir, stateDir } from "../paths.ts";
 import {
 	candidates,
+	desktopAudience,
 	exclusive,
 	network,
 	policyReview,
@@ -35,12 +36,14 @@ const config = z.object({
 	peer: z.string(),
 	version: z.literal(version),
 	revision: z.string().uuid(),
+	allowTailnet: z.boolean().optional(),
 	managed: z
 		.object({
 			pid: z.number().int().positive(),
 			birth: z.string(),
 			dns: z.string(),
 			until: z.number(),
+			tailnet: z.boolean().optional(),
 		})
 		.optional(),
 });
@@ -153,6 +156,7 @@ async function hostStatus(url: string) {
 }
 export interface DesktopState {
 	message: string;
+	tailnet?: boolean;
 	canOpen?: boolean;
 	managed?: boolean;
 	connections?: number;
@@ -182,16 +186,19 @@ async function inspect(
 		return {
 			message: "Check Tailscale Serve and Funnel for conflicting routes.",
 		};
-	if (
-		!exclusive(
+	const audience = desktopAudience(
+		exclusive(
 			JSON.parse(await ts("debug", "netmap")).PacketFilter,
 			n.Self.TailscaleIPs,
 			v.phone.TailscaleIPs,
-		)
-	)
-		return { message: policyMessage };
+		),
+		c.allowTailnet === true,
+		m ? m.tailnet === true : undefined,
+	);
+	if (audience === "blocked") return { message: policyMessage };
+	const tailnet = audience === "tailnet";
 	if (!(await unlocked()))
-		return { message: "Unlock this Mac to use its desktop." };
+		return { tailnet, message: "Unlock this Mac, then tap Check again." };
 	if (full) await verifyApp();
 
 	if (m) {
@@ -208,7 +215,8 @@ async function inspect(
 					"Allow Screen Recording and Accessibility for TailRemote on the Mac.",
 			};
 		return {
-			message: info.connections ? "Connected" : "Waiting for the phone",
+			tailnet,
+			message: info.connections ? "Connected" : "Waiting for a connection",
 			connections: info.connections,
 			canOpen: true,
 			managed: true,
@@ -217,7 +225,10 @@ async function inspect(
 	if ((await listeners()).length)
 		return { message: "Close the app using port 7443 or 17581." };
 	return {
-		message: "Only the selected device can connect for 15 minutes.",
+		tailnet,
+		message: tailnet
+			? "Tailnet access · 15 minutes"
+			: "Only the selected device can connect for 15 minutes.",
 		canOpen: true,
 	};
 }
@@ -233,7 +244,11 @@ export async function desktopState(node?: string): Promise<DesktopState> {
 						: "Run pulsar setup --desktop on this Mac.",
 			};
 		const c = read();
-		return { ...(await inspect(c, node)), managed: !!c.managed };
+		return {
+			tailnet: c.managed?.tailnet,
+			...(await inspect(c, node)),
+			managed: !!c.managed,
+		};
 	} catch {
 		return { message: failed, managed: configured() };
 	}
@@ -312,13 +327,13 @@ export function guardDesktop() {
 	});
 	process.send("watching");
 }
-export function openDesktop(node: string, revision: string) {
+export function openDesktop(node: string, revision: string, tailnet = false) {
 	return serial(async () => {
 		const c = read();
 		if (node !== c.peer || revision !== c.revision)
 			throw Error("Policy changed");
 		const state = await inspect(c, node);
-		if (!state.canOpen) throw Error("Blocked");
+		if (!state.canOpen || !!state.tailnet !== tailnet) throw Error("Blocked");
 		const v = viewer(await net(), c.host, c.peer);
 		if (!v) throw Error("Identity changed");
 		if (c.managed) return v.url;
@@ -351,6 +366,7 @@ export function openDesktop(node: string, revision: string) {
 				birth: await birth(pid),
 				dns: new URL(v.url).hostname,
 				until: Date.now() + 900000,
+				tailnet,
 			};
 			save(c);
 			const guard = fork(process.argv[1]!, ["worker", "desktop-guard"], {
@@ -444,7 +460,13 @@ async function permissions() {
 			]);
 	}
 }
-export async function enrollDesktop(peer: string) {
+async function chooseAudience() {
+	return confirm(
+		"If private access is unavailable, allow a 15-minute session where anyone on your Tailscale network could control this Mac without a Pulsar passkey?",
+		false,
+	);
+}
+export async function enrollDesktop(peer: string, allowTailnet = false) {
 	const n = await net();
 	const v = viewer(n, n.Self.ID, peer);
 	if (!v || (await running()) || !safeSettings())
@@ -453,8 +475,14 @@ export async function enrollDesktop(peer: string) {
 	await ensureStateDir();
 	if (configured() && read().managed)
 		throw Error("Stop the current desktop first.");
-	save({ host: n.Self.ID, peer, version, revision: crypto.randomUUID() });
-	await reviewDesktop();
+	save({
+		host: n.Self.ID,
+		peer,
+		version,
+		allowTailnet,
+		revision: crypto.randomUUID(),
+	});
+	if (!allowTailnet) await reviewDesktop();
 	console.log((await desktopState()).message);
 }
 export async function setupDesktop(
@@ -485,13 +513,20 @@ export async function setupDesktop(
 				return 0;
 			}
 			if (!(await confirm("Change the selected device?", false))) {
-				await reviewDesktop();
+				const c = read();
+				if (c.managed) {
+					console.log("Stop the desktop before changing access.");
+					return 0;
+				}
+				if (await confirm("Change who can connect to the desktop?", false)) {
+					await enrollDesktop(c.peer, await chooseAudience());
+				} else if (!c.allowTailnet) await reviewDesktop();
 				await permissions();
 				return 0;
 			}
 		}
 		console.log(
-			"TailRemote gives one device control of your logged-in apps, screen, audio, clipboard and files. A saved link works while the host runs. Team access is unavailable.",
+			"TailRemote gives connected devices control of your logged-in apps, screen, audio, clipboard and files. Anyone who can reach the viewer can control the Mac while the host runs.",
 		);
 		if (
 			!(await confirm(
@@ -508,13 +543,13 @@ export async function setupDesktop(
 		for (const p of candidates(n)) {
 			if (
 				!(await confirm(
-					`Allow only ${p.DNSName} (${p.TailscaleIPs.join(", ")})?`,
+					`Use ${p.DNSName} (${p.TailscaleIPs.join(", ")}) to start sessions?`,
 					false,
 				))
 			)
 				continue;
 			await installDesktop();
-			await enrollDesktop(p.ID);
+			await enrollDesktop(p.ID, await chooseAudience());
 			await permissions();
 			return 0;
 		}

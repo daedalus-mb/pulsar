@@ -46,3 +46,33 @@ test("Owner can stop from Machines with no agent selected", async ({
 	await page.getByText("Stop desktop", { exact: true }).click();
 	await expect(page.getByText("Desktop stopped")).toBeVisible();
 });
+test("tailnet warning is visible before launch and cancellation sends nothing", async ({
+	page,
+}) => {
+	let posts = 0;
+	await page.route("**/api/v1/desktop/**", async (route) => {
+		if (route.request().method() === "POST") posts++;
+		return route.fulfill({
+			json: route.request().url().endsWith("/machines")
+				? []
+				: {
+						message: "Tailnet access · 15 minutes",
+						tailnet: true,
+						canOpen: true,
+					},
+		});
+	});
+	await page.goto("/#/settings/machines");
+	await expect(
+		page.getByText(/Anyone on your Tailscale network/),
+	).toBeVisible();
+	await page.getByText("Start tailnet session", { exact: true }).click();
+	await expect(
+		page.getByText("Allow for up to 15 minutes", { exact: true }),
+	).toBeVisible();
+	await page.getByText("Cancel", { exact: true }).last().click();
+	await expect(
+		page.getByText("Allow for up to 15 minutes", { exact: true }),
+	).toBeHidden();
+	expect(posts).toBe(0);
+});

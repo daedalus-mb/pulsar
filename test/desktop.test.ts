@@ -1,6 +1,11 @@
 import { expect, test } from "bun:test";
 import { setupDesktop } from "../src/setup/desktop.ts";
-import { candidates, exclusive, viewer } from "../src/setup/desktop-access.ts";
+import {
+	candidates,
+	desktopAudience,
+	exclusive,
+	viewer,
+} from "../src/setup/desktop-access.ts";
 
 const host = ["100.80.0.1", "fd7a:115c:a1e0::1"];
 const trusted = ["100.80.0.2", "fd7a:115c:a1e0::2"];
@@ -80,4 +85,13 @@ test("only verified host and untagged personal peer are eligible", () => {
 test("unattended desktop setup cannot enroll", async () => {
 	expect(await setupDesktop(true, true, false)).toBe(1);
 	expect(await setupDesktop(true, false, true)).toBe(0);
+});
+
+test("tailnet access requires opt-in and cannot widen an active private session", () => {
+	expect(desktopAudience(false, false)).toBe("blocked");
+	expect(desktopAudience(true, true)).toBe("private");
+	expect(desktopAudience(false, true)).toBe("tailnet");
+	expect(desktopAudience(false, true, false)).toBe("blocked");
+	expect(desktopAudience(false, true, true)).toBe("tailnet");
+	expect(desktopAudience(false, false, true)).toBe("blocked");
 });

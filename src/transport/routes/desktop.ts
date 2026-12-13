@@ -82,7 +82,9 @@ export function registerDesktop(
 		const me = who(c);
 		const revision = host.desktopRevision(me.nodeId);
 		if (!revision) fail("forbidden", "Device not selected.");
-		const requestId = `${Date.now()}.${crypto.randomUUID()}`;
+		const audience =
+			c.req.query("audience") === "tailnet" ? "tailnet" : "private";
+		const requestId = `${Date.now()}.${audience}.${crypto.randomUUID()}`;
 		const options = await service.passkeys.sessionOptions(
 			me.login,
 			relyingParty(),
@@ -94,12 +96,14 @@ export function registerDesktop(
 	api.post("/desktop/open", async (c) => {
 		const me = who(c);
 		let ok = false;
+		let tailnet = false;
 		try {
 			const revision = host.desktopRevision(me.nodeId);
 			const { requestId, assertion } = parse(
 				SessionVerifyBody,
 				await jsonBody(c),
 			);
+			tailnet = requestId.split(".")[1] === "tailnet";
 			const age = Date.now() - Number(requestId.split(".")[0]);
 			if (!revision || !Number.isFinite(age) || age < 0 || age > 60000)
 				fail("forbidden", "Prove again on the selected device.");
@@ -110,7 +114,7 @@ export function registerDesktop(
 				assertion,
 			);
 			const url = await host
-				.openDesktop(me.nodeId, revision)
+				.openDesktop(me.nodeId, revision, tailnet)
 				.catch(() =>
 					fail(
 						"unavailable",
@@ -120,7 +124,7 @@ export function registerDesktop(
 			ok = true;
 			return c.json({ url });
 		} finally {
-			audit(me.nodeId, "open", ok);
+			audit(me.nodeId, tailnet ? "open.tailnet" : "open", ok);
 		}
 	});
 	const timer = host.watchDesktop(() => audit("host", "safety-stop", true));

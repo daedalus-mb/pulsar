@@ -23,6 +23,7 @@ test("desktop launch requires fresh device-bound proof even with a cached sessio
 	});
 	api.onError((_, c) => c.json({ blocked: true }, 403));
 	let pending = "";
+	let wide = false;
 	const service = {
 		store: { audit() {} },
 		passkeys: {
@@ -47,7 +48,8 @@ test("desktop launch requires fresh device-bound proof even with a cached sessio
 		{
 			desktopRevision: (id) => (id === "phone" ? "rev" : null),
 			desktopState: async () => ({ message: "ok" }),
-			openDesktop: async () => {
+			openDesktop: async (_node, _revision, tailnet) => {
+				wide = !!tailnet;
 				opens++;
 				return `${origin}:7443`;
 			},
@@ -91,6 +93,22 @@ test("desktop launch requires fresh device-bound proof even with a cached sessio
 		expect((await post("open", body)).status).toBe(200);
 		expect((await post("open", body)).status).toBe(403);
 		expect(opens).toBe(1);
+		expect(wide).toBe(false);
+		const next = (await (await post("options?audience=tailnet")).json()) as {
+			requestId: string;
+		};
+		expect(
+			(
+				await post("open", {
+					...body,
+					requestId: next.requestId.replace(".tailnet.", ".private."),
+				})
+			).status,
+		).toBe(403);
+		expect(
+			(await post("open", { ...body, requestId: next.requestId })).status,
+		).toBe(200);
+		expect(wide).toBe(true);
 		expect((await post("stop")).status).toBe(200);
 		expect(stops).toBe(1);
 	} finally {
