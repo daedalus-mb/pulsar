@@ -1322,14 +1322,28 @@ export class Registry {
 					agent.pid !== null,
 			)
 			.map((agent) => agent.pid!);
-		const found = await scan.sessions(pids);
+		const seenFor = Math.max(15_000, scan.intervalMs * 3);
+		const found = await scan.sessions(
+			pids,
+			scan.discoveryOnly
+				? (rows) =>
+						this.applyScan(
+							rows,
+							new Set([harness]),
+							startedAt,
+							false,
+							true,
+							seenFor,
+						)
+				: undefined,
+		);
 		await this.applyScan(
 			Array.isArray(found) ? found : found.sessions,
 			new Set([harness]),
 			startedAt,
 			scan.tracksPid === true,
 			!Array.isArray(found),
-			Math.max(15_000, scan.intervalMs * 3),
+			seenFor,
 		);
 	}
 

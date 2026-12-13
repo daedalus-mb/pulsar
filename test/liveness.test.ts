@@ -10,6 +10,7 @@ import {
 	loadedThreads,
 } from "../src/harnesses/codex-threads.ts";
 import { attachedDriver, DRIVERS } from "../src/harnesses/index.ts";
+import { journalOwners } from "../src/harnesses/standalone.ts";
 import { freshProcessSnapshot } from "../src/processes.ts";
 import { Liveness } from "../src/service/liveness.ts";
 import { FakeCodex } from "./codex-fake.ts";
@@ -119,6 +120,22 @@ test.skipIf(process.platform === "win32")(
 			await server.listen();
 			await freshProcessSnapshot(0);
 			server.loaded.add(one);
+			let published = false;
+			await reg.runScan("codex", {
+				...codex.scan!,
+				async sessions(known, publish) {
+					return codex.scan!.sessions(known, async (rows) => {
+						await publish!(rows);
+						expect([state(one), state(two), state(child)]).toEqual([
+							"busy",
+							"busy",
+							undefined,
+						]);
+						published = true;
+					});
+				},
+			});
+			expect(published).toBe(true);
 			await scan();
 			expect([state(one), state(two), state(child)]).toEqual([
 				"busy",
@@ -149,3 +166,16 @@ test.skipIf(process.platform === "win32")(
 		}
 	},
 );
+
+test("batched discovery keeps journal ownership and ambiguity per process", () => {
+	const owners = journalOwners(
+		"p21\nn/root/a.jsonl\nn/root/a.jsonl\np22\nn/root/a.jsonl\nn/root/b.jsonl\np23\nn/other/c.jsonl\nn/root/data.db",
+		"/root/",
+	);
+	expect(owners).toEqual(
+		new Map([
+			[21, new Set(["/root/a.jsonl"])],
+			[22, new Set(["/root/a.jsonl", "/root/b.jsonl"])],
+		]),
+	);
+});

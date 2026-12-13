@@ -566,11 +566,8 @@ export const codex: HarnessDriver = {
 	scan: {
 		discoveryOnly: true,
 		intervalMs: 5000,
-		async sessions(known) {
-			const [host, standalone] = await Promise.all([
-				codexHost(),
-				standaloneSessions("codex", known),
-			]);
+		async sessions(known, publish) {
+			const host = await codexHost();
 			const rows: Scanned[] =
 				host?.pid != null
 					? [...host.threads.values()]
@@ -589,10 +586,12 @@ export const codex: HarnessDriver = {
 								}),
 							)
 					: [];
+			if (publish && rows.length) await publish(rows);
+			const standalone = await standaloneSessions("codex", known);
 			// Threads outside the shared app-server are judged by liveness, not by absence here.
 			return {
 				sessions: [
-					...rows,
+					...(publish ? [] : rows),
 					...standalone.filter((row) => !host?.loaded.has(row.sessionId)),
 				],
 				partial: true,

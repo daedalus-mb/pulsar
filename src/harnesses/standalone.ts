@@ -1,13 +1,31 @@
 import { basename, join, sep } from "node:path";
-import { freshProcessSnapshot, processStart } from "../processes.ts";
+import { execLsof, freshProcessSnapshot, processStart } from "../processes.ts";
 import { headAsync } from "../util.ts";
 import { codexRolloutIdentity } from "./codex-child-ident.ts";
 import { codexHome } from "./codex-rpc.ts";
 import { CODEX_THREAD_ID, rolloutThreadId } from "./codex-spawn.ts";
 import { piAgentDir } from "./pi-paths.ts";
-import { openFilesSource, readNativeJournal } from "./pi-sessions.ts";
+import { readNativeJournal } from "./pi-sessions.ts";
 import { ompWorkerKind } from "./simple-ident.ts";
 import type { Scanned } from "./types.ts";
+
+export function journalOwners(stdout: string, root: string) {
+	const files = new Map<number, Set<string>>();
+	let pid = 0;
+	for (const line of stdout.split("\n")) {
+		if (line.startsWith("p")) pid = Number(line.slice(1));
+		if (!pid || !line.startsWith("n") || !line.endsWith(".jsonl")) continue;
+		const path = line.slice(1);
+		if (!path.startsWith(root)) continue;
+		let set = files.get(pid);
+		if (!set) {
+			set = new Set();
+			files.set(pid, set);
+		}
+		set.add(path);
+	}
+	return files;
+}
 
 // Discover only sessions whose own process holds an unambiguous journal.
 // Existing registrations own their status and are never replaced by this fallback.
@@ -22,6 +40,7 @@ export async function standaloneSessions(
 		join(harness === "codex" ? codexHome() : piAgentDir(harness), "sessions") +
 		sep;
 	const skip = new Set(known);
+	const candidates: number[] = [];
 	for (const { pid, args } of table.values()) {
 		const [exe, command] = args.split(/\s+/, 2);
 		if (
@@ -32,12 +51,25 @@ export async function standaloneSessions(
 			command === "acp"
 		)
 			continue;
-		const files = await openFilesSource.fn(pid).catch(() => []);
-		const held = [...new Set(files)].filter(
-			(file) => file.startsWith(root) && file.endsWith(".jsonl"),
-		);
-		if (held.length !== 1) continue;
-		const file = held[0]!;
+		candidates.push(pid);
+	}
+	if (!candidates.length) return sessions;
+	const result = await execLsof(
+		["-n", "-P", "-w", "-Fpn", "-p", candidates.join(",")],
+		{
+			timeoutMs: 3000,
+			maxBuffer: 8 * 1024 * 1024,
+			lane: "background",
+		},
+	);
+	// Truncation can make multiple journals appear unambiguous.
+	if (result.overflow || result.timedOut || (!result.ok && result.code !== 1))
+		return sessions;
+	const owners = journalOwners(result.stdout, root);
+	for (const pid of candidates) {
+		const held = owners.get(pid);
+		if (held?.size !== 1) continue;
+		const file = [...held][0]!;
 		const id =
 			harness === "codex"
 				? rolloutThreadId(file)

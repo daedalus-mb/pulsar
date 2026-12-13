@@ -219,6 +219,8 @@ export interface HarnessDriver {
 		intervalMs: number;
 		sessions(
 			knownPids?: readonly number[],
+			/** Discovery-only scans can publish verified sightings before slower fallbacks. */
+			publish?: (rows: Scanned[]) => Promise<void>,
 		):
 			| Scanned[]
 			| { sessions: Scanned[]; partial: true }
