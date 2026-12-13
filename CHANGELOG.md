@@ -1,21 +1,26 @@
 # Changelog
 
-## Unreleased
+## 2.6.0 - 2026-12-13
 
-- Direct messages wait in the browser outbox during outages and survive reloads. Cancel or retry them in the conversation or on Home. Pulsar checks the host and account before retrying.
-- Previously viewed conversations and other personal reads remain visible offline. Pulsar labels saved data and refreshes it on reconnect.
-- Codex sessions use the live thread title even when the local name index is missing.
+### Sessions and controls
 
-- Conversation views load a smaller first page, keep queued messages in the queue, and follow new replies when the keyboard closes. Older turns remain available.
-- Show provider-supplied reasoning summaries from more Codex and OpenCode records. Expand a command to inspect its original wrapper.
-- Phone updates wait for a complete app shell and a visible tab. The chat menu groups actions, Settings controls automatic speech, and image paste accepts clipboard files.
-- Improved handoff, notifications, image previews, empty states, and alignment of tool messages on small screens.
+- Pulsar discovers loaded Codex threads before their first Pulsar call and recovers them after a restart. Native session checks distinguish a lost connection from an ended session.
+- See live Codex titles, paginated history and inherited turns. Active sessions appear in order of recent activity.
+- Change models from the conversation when the harness supports it. See active goals, budgets and model effort changes.
+- One YOLO switch uses native controls where available and Pulsar approvals elsewhere.
+- Agent control now defaults to Auto-owned. Agents can launch sessions and control their descendants. Restores and control of unrelated sessions still require approval.
+- Optional TailRemote support lets you control a Mac from your phone. It is off by default. Review tailnet access before enabling it.
+- Choose an installed harness to draft commits and pull requests. Usage reports show provider coverage, context, cache and costs.
 
-- Push notifications now default to weekdays from 9 AM to 5 PM. Choose delivery days and hours per device. Settings separate requests for action from activity updates.
-- The mode button now shows YOLO without a redundant Default label. The menu identifies Default as the work mode.
-- Fixed desktop spacing on the home welcome card and group pages: the welcome card now has proper padding, group pages keep their content column centered, agent rows use full height, and Overlapping edits is a styled disclosure instead of raw text.
-- Pulsar discovers loaded Codex threads even before their first Pulsar call and recovers them after a daemon restart.
-- Session checks now use native session and process information across harnesses. A missed scan no longer reports an active turn as idle.
+### Conversations and mobile
+
+- Direct messages survive reloads in the browser outbox. Cancel or retry them on Home or in the conversation. Pulsar checks the host and account before retrying.
+- Previously viewed conversations and other saved data stay visible offline and refresh on reconnect.
+- Queued messages appear in chat after delivery. Next Turn wakes an idle recipient immediately.
+- Read agent replies directly, expand groups of completed actions and inspect formatted scripts, shell commands and MCP results.
+- Conversation views load recent turns first and keep older turns available. Navigation and app updates preserve the active view.
+- Improved Catch Up, Settings, room scrolling, phone menus, desktop groups, approvals, image previews and clipboard paste.
+- Push notifications default to weekdays from 9 AM to 5 PM local time. Choose delivery days, hours and categories per device.
 
 ## 2.5.2 - 2026-12-11
 
