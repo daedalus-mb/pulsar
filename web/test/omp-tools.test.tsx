@@ -50,7 +50,7 @@ describe("omp tools", () => {
 			["todo", 0, /Checked off Benchmark parse/],
 			["web_fetch", 0, /Fetch.*bench\.example\.org.*Failed/i],
 			["goal", 0, /Goal complete/],
-			["mcp__issue-desk__label_issue", 0, /Called issue-desk\.label_issue/],
+			["mcp__issue-desk__label_issue", 0, /Label issue PARSE-7 Issue Desk/],
 		] as Array<[string, number, RegExp]>)
 			expect(head(named(name, nth))).toMatch(re);
 

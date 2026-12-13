@@ -352,6 +352,43 @@ export function claudeLog(): string {
 		{ type: "tool_reference", tool_name: "WebFetch" },
 	]);
 	tool(
+		"mcp__plugin_context-mode_context-mode__ctx_execute",
+		{
+			language: "python",
+			code: "from pathlib import Path\n\nfor path in Path('docs').glob('*.md'):\n    print(path.name)",
+		},
+		"Setup.md\nContributing.md",
+	);
+	tool(
+		"mcp__context_mode__ctx_batch",
+		{
+			commands: ["git status --short", "git diff --stat"],
+			queries: ["Changed files", "New tests"],
+		},
+		"2 files changed",
+	);
+	tool(
+		"mcp__Neon__run_sql",
+		{ sql: "SELECT count(*) AS projects FROM projects", project_id: "demo" },
+		'[{"projects":42}]',
+	);
+	tool(
+		"mcp__claude-in-chrome__browser_batch",
+		{
+			actions: [
+				{ name: "navigate", input: { url: "https://example.org/docs" } },
+				{
+					name: "computer",
+					input: {
+						action: "left_click",
+						action_summary: "Open installation guide",
+					},
+				},
+			],
+		},
+		"Done",
+	);
+	tool(
 		"mcp__tracker__create_issue",
 		{
 			title: "Refresh race in session.ts",

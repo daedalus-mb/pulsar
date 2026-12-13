@@ -76,7 +76,13 @@ const KINDS: Record<string, ToolKind> = Object.create(null);
 for (const [kind, names] of KIND_ALIASES)
 	for (const n of names.split(",")) KINDS[n] = kind;
 
-function mcpName(name: string): { server: string; tool: string } | null {
+export function mcpName(name: string): { server: string; tool: string } | null {
+	// Some transcripts retain only the tool, or flatten the server separator.
+	const context =
+		/^(?:mcp__?)?(?:(?:plugin_)?(?:context[-_]mode_+){1,2})?(ctx_(?:execute(?:_file)?|batch(?:_execute)?|search|index|fetch_and_index|stats|doctor|purge|resume|upgrade))$/i.exec(
+			name,
+		);
+	if (context) return { server: "context-mode", tool: context[1]! };
 	const m =
 		/^mcp__(.+?)__(.+)$/i.exec(name) ??
 		/^mcp_([a-z0-9-]+)_(.+)$/i.exec(name) ??

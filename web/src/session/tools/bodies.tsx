@@ -28,6 +28,7 @@ import { CodeBlock, TerminalBlock } from "../CodeBlock.tsx";
 import { Diff, DiffBody } from "../Diff.tsx";
 import { langForPath, useTokens } from "../highlight.tsx";
 import { CommandBody } from "./CommandBody.tsx";
+import { browserStep, mcpView } from "./mcp.ts";
 import { readCells } from "./notebook.ts";
 
 export { CommandBody } from "./CommandBody.tsx";
@@ -913,6 +914,132 @@ export function Result(p: BodyProps & { truncated?: boolean }) {
 	);
 }
 
+function SqlResult(p: BodyProps & { truncated?: boolean }) {
+	const rows = !settled(p) && !p.truncated && asJson(p.output);
+	if (!Array.isArray(rows) || !rows.length || rows.length > 100)
+		return <Result {...p} />;
+	const keys = Object.keys(rec(rows[0]));
+	if (
+		!keys.length ||
+		keys.length > 12 ||
+		!rows.every(
+			(row) =>
+				Object.keys(rec(row)).length === keys.length &&
+				keys.every((k) => Object.hasOwn(row, k) && isScalar(row[k])),
+		)
+	)
+		return <Result {...p} />;
+	return (
+		<>
+			<div className="mcp-rows">
+				<table aria-label="Query result">
+					<thead>
+						<tr>
+							{keys.map((k) => (
+								<th key={k} scope="col">
+									{k}
+								</th>
+							))}
+						</tr>
+					</thead>
+					<tbody>
+						{rows.map((row, i) => (
+							<tr key={i}>
+								{keys.map((k) => (
+									<td key={k}>{String(row[k])}</td>
+								))}
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+			<details className="mcp-options">
+				<summary>Raw result</summary>
+				<Result {...p} />
+			</details>
+		</>
+	);
+}
+
+function McpBody(p: BodyProps & { truncated?: boolean }) {
+	const view = mcpView(p.name, p.input);
+	if (!view) return <GenericBody {...p} />;
+	const { script, commands, steps, queries } = view;
+	if (commands.length > 30 || queries.length > 100 || steps.length > 100)
+		return <GenericBody {...p} />;
+	const args = { ...rec(p.input) };
+	if (script) {
+		delete args[script.key];
+		if (typeof args.language === "string") delete args.language;
+	}
+	const rows = commands.map((item) => ({
+		label: str(rec(item).label),
+		cmd: str(item) || str(rec(item).command),
+	}));
+	if (
+		rows.length &&
+		rows.every((r) => r.cmd) &&
+		commands.every(
+			(v) =>
+				typeof v === "string" ||
+				Object.keys(rec(v)).every((k) => k === "command" || k === "label"),
+		)
+	)
+		delete args.commands;
+	if (
+		queries.length &&
+		(!Array.isArray(args.queries) || queries.length === args.queries.length)
+	)
+		delete args.queries;
+	const actions = steps.map(browserStep);
+	const details = script || queries.length || rows.length || actions.length;
+	const remaining = details ? Object.keys(args).length > 0 : !!p.input;
+	return (
+		<>
+			{script && (
+				<CodeBlock code={script.code} lang={script.lang} maxLines={14} format />
+			)}
+			{rows.map(({ label, cmd }, i) =>
+				cmd ? (
+					<CodeBlock
+						key={i}
+						code={cmd}
+						lang="bash"
+						title={label || `Command ${i + 1}`}
+						maxLines={8}
+					/>
+				) : null,
+			)}
+			{queries.length > 0 && (
+				<ul className="ds-chips mcp-queries" aria-label="Search queries">
+					{queries.map((query, i) => (
+						<li key={i}>{query}</li>
+					))}
+				</ul>
+			)}
+			{actions.length > 0 && (
+				<ol className="mcp-steps">
+					{actions.map((a, i) => (
+						<li key={i}>
+							<strong>{a.title || "Action"}</strong> {a.detail}
+						</li>
+					))}
+				</ol>
+			)}
+			{remaining &&
+				(details ? (
+					<details className="mcp-options">
+						<summary>{actions.length ? "Action details" : "Options"}</summary>
+						<Args input={args} />
+					</details>
+				) : (
+					<Args input={p.input} />
+				))}
+			{script?.lang === "sql" ? <SqlResult {...p} /> : <Result {...p} />}
+		</>
+	);
+}
+
 const GenericBody = (p: BodyProps & { truncated?: boolean }) => (
 	<>
 		<Args input={p.input} />
@@ -950,6 +1077,7 @@ export default function ToolBody({
 	...p
 }: BodyProps & { kind: ToolKind; hasCall: boolean; truncated?: boolean }) {
 	if (!hasCall) return <Result {...p} truncated={truncated} />;
+	if (kind === "mcp") return <McpBody {...p} truncated={truncated} />;
 	const Body = BODY[kind];
 	return Body ? <Body {...p} /> : <GenericBody {...p} truncated={truncated} />;
 }

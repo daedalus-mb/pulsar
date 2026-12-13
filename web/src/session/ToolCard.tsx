@@ -47,6 +47,7 @@ import type { Item } from "./items.ts";
 import { MessageParticipant } from "./subagent-colors.tsx";
 import { stripAnsi } from "./tools/ansi.ts";
 import type { BodyProps } from "./tools/bodies.tsx";
+import { mcpView } from "./tools/mcp.ts";
 import { pulsarCard } from "./tools/PulsarHead.tsx";
 
 export { type ToolKind, toolKind, toolLabel };
@@ -293,6 +294,10 @@ export function ToolCard({
 	);
 	const custom = harnessUi(harness).toolCards?.[name] ?? pulsarCard(name);
 	const kind = edits?.length ? "edit" : (custom?.kind ?? line.kind);
+	const mcp = useMemo(
+		() => (kind === "mcp" && !custom ? mcpView(name, input) : null),
+		[kind, custom, name, input],
+	);
 	const out = readableToolText(textOf(res));
 	const summary = readableToolText(
 		res?.tool?.summary ?? call?.tool?.summary ?? "",
@@ -393,10 +398,26 @@ export function ToolCard({
 					{state === "denied" || state === "stopped" ? (
 						<CircleSlashIcon />
 					) : (
-						(custom?.icon ?? ICON[kind])
+						(custom?.icon ?? ICON[mcp?.icon ?? kind])
 					)}
 				</span>
-				{custom?.Head && call ? (
+				{mcp ? (
+					<>
+						<span className="ds-tool-verb">{mcp.title}</span>
+						<span className="ds-tool-main">{mcp.preview}</span>
+						<span className="ds-tool-meta tool-summary">
+							{state === "denied" ||
+							state === "stopped" ||
+							state === "error" ? (
+								<Facts
+									parts={[state === "error" ? "failed" : state]}
+									error={state === "error"}
+								/>
+							) : null}
+							<span className="mcp-provider">{mcp.provider}</span>
+						</span>
+					</>
+				) : custom?.Head && call ? (
 					<custom.Head
 						name={name}
 						input={input}

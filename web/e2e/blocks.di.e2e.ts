@@ -70,7 +70,26 @@ test("blocks gallery, sans/mono fonts, copy code, lightbox/PDF viewer, and omp t
 			.toBeGreaterThanOrEqual(1);
 	await expect(
 		conv.locator('[data-tool="mcp__issue-desk__label_issue"] .ds-tool-head'),
-	).toContainText("issue-desk.label_issue");
+	).toContainText("Label issue");
+	const ctx = conv.locator(
+		'[data-tool="mcp__plugin_context-mode_context-mode__ctx_execute"]',
+	);
+	await expect(ctx.locator(".ds-tool-verb")).toHaveText("Python script");
+	await expect(ctx.locator(".mcp-provider")).toHaveText("Context Mode");
+	await expect(ctx.locator('[data-lang="python"] pre')).toContainText(
+		"from pathlib",
+	);
+	await expect(ctx).not.toContainText("Arguments");
+	await expect(
+		ctx.locator('[data-lang="python"] pre span[style*="color"]').first(),
+	).toBeAttached();
+	expect(
+		await conv
+			.locator(".k-mcp")
+			.evaluateAll((nodes) =>
+				nodes.every((el) => el.scrollWidth <= el.clientWidth + 1),
+			),
+	).toBe(true);
 	const bash = conv
 		.locator('.ev.tool[data-tool="Bash"]:has(.ds-tool-cmd)')
 		.first();

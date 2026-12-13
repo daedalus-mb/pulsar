@@ -1515,3 +1515,64 @@
 		background: none;
 	}
 }
+
+.k-mcp {
+	.ds-tool-icon,
+	.mcp-provider {
+		color: var(--ds-accent-text);
+		background: var(--ds-accent-soft);
+	}
+	.ds-tool-meta {
+		flex-shrink: 0;
+		max-width: 38%;
+	}
+	.mcp-provider {
+		@apply truncate px-2 py-0.5 rounded-full text-xs font-medium;
+	}
+	.ds-tool-main {
+		color: var(--ds-text-2);
+	}
+	.ds-tool-verb {
+		color: var(--ds-text);
+	}
+	.ds-args {
+		@apply rounded-xl bg-[var(--ds-surface-2)] px-3 py-2;
+		> div {
+			grid-template-columns: minmax(0, 34%) minmax(0, 1fr);
+			overflow-wrap: anywhere;
+		}
+	}
+}
+.mcp-options summary {
+	@apply cursor-pointer py-1.5 text-[var(--ds-text-2)] text-sm;
+}
+.mcp-queries {
+	@apply flex flex-wrap gap-1.5;
+	li {
+		@apply px-2 py-1 rounded-lg bg-[var(--ds-surface-2)] text-[var(--ds-text)] font-mono text-xs;
+		overflow-wrap: anywhere;
+	}
+}
+.mcp-steps {
+	@apply m-0 pl-6 text-sm text-[var(--ds-text-2)] list-decimal;
+	li {
+		@apply py-1;
+		overflow-wrap: anywhere;
+	}
+	strong {
+		color: var(--ds-text);
+	}
+}
+.mcp-rows {
+	@apply min-w-0 overflow-auto max-h-72 rounded-xl bg-[var(--ds-surface-2)];
+	table {
+		@apply w-full text-left text-xs font-mono;
+	}
+	th,
+	td {
+		@apply px-3 py-2 whitespace-pre;
+	}
+	th {
+		@apply sticky top-0 bg-[var(--ds-surface-2)] text-[var(--ds-text-2)];
+	}
+}

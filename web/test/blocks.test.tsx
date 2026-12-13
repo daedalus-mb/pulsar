@@ -89,6 +89,26 @@ const EXPECT: Array<[string, number, RegExp]> = [
 	["Skill", 0, /instructions went to the agent/],
 	["SendMessage", 0, /ds-sent[\s\S]*Delivered/],
 	["ToolSearch", 0, /ds-chips[\s\S]*WebSearch[\s\S]*WebFetch/],
+	[
+		"mcp__plugin_context-mode_context-mode__ctx_execute",
+		0,
+		/data-lang="python"[\s\S]*pathlib[\s\S]*Setup.md/,
+	],
+	[
+		"mcp__context_mode__ctx_batch",
+		0,
+		/data-lang="bash"[\s\S]*git status[\s\S]*git diff[\s\S]*Changed files/,
+	],
+	[
+		"mcp__Neon__run_sql",
+		0,
+		/data-lang="sql"[\s\S]*SELECT[\s\S]*Options[\s\S]*project_id[\s\S]*<td>42<\/td>/,
+	],
+	[
+		"mcp__claude-in-chrome__browser_batch",
+		0,
+		/Navigate[\s\S]*Left click[\s\S]*Open installation guide/,
+	],
 	["mcp__tracker__create_issue", 0, /ds-args|Arguments/],
 	["FrobnicateWidget", 0, /Arguments[\s\S]*Result/],
 	["advisor", 0, /went to the agent only/],
@@ -247,4 +267,24 @@ describe("chat blocks & harness adapters", () => {
 			harnessUi("omp").toolCards?.task?.kind,
 		]).toEqual([true, { id: "aider" }, true, true, "task"]);
 	});
+});
+
+test("Context Mode recognizes bare and namespaced calls without claiming other servers", async () => {
+	const { mcpView } = await import("../src/session/tools/mcp.ts");
+	const input = { language: "shell", code: "pwd" };
+	for (const name of [
+		"ctx_execute",
+		"mcp__ctx_execute",
+		"mcp_context-mode_ctx_execute",
+		"mcp__context_mode__ctx_execute_file",
+	]) {
+		expect(mcpView(name, input)).toMatchObject({
+			provider: "Context Mode",
+			script: { lang: "bash", code: "pwd" },
+		});
+	}
+	expect(mcpView("mcp__other__ctx_execute", input)?.script).toBeUndefined();
+	expect(
+		mcpView("ctx_search", { queries: ["alpha", "beta"] })?.queries,
+	).toEqual(["alpha", "beta"]);
 });
