@@ -154,12 +154,16 @@ async function hostStatus(url: string) {
 		.parse(await res.json());
 	return info;
 }
+export class DesktopNotReady extends Error {}
 export interface DesktopState {
 	message: string;
 	tailnet?: boolean;
 	canOpen?: boolean;
 	managed?: boolean;
 	connections?: number;
+	until?: number;
+	retry?: boolean;
+	setup?: boolean;
 }
 async function inspect(
 	c: Config,
@@ -198,7 +202,12 @@ async function inspect(
 	if (audience === "blocked") return { message: policyMessage };
 	const tailnet = audience === "tailnet";
 	if (!(await unlocked()))
-		return { tailnet, message: "Unlock this Mac, then tap Check again." };
+		return {
+			tailnet,
+			retry: true,
+			message:
+				"Unlock the Mac to continue. Pulsar will check again automatically.",
+		};
 	if (full) await verifyApp();
 
 	if (m) {
@@ -209,15 +218,22 @@ async function inspect(
 		)
 			return { message: "Desktop access expired." };
 		const info = await hostStatus(v.url);
-		if (!info.screenRecording || !info.accessibility)
+		if (!info.screenRecording || !info.accessibility) {
+			const missing = [
+				!info.screenRecording && "Screen & System Audio Recording",
+				!info.accessibility && "Accessibility",
+			]
+				.filter(Boolean)
+				.join(" and ");
 			return {
-				message:
-					"Allow Screen Recording and Accessibility for TailRemote on the Mac.",
+				message: `On the Mac, allow TailRemote in System Settings → Privacy & Security → ${missing}.`,
 			};
+		}
 		return {
 			tailnet,
 			message: info.connections ? "Connected" : "Waiting for a connection",
 			connections: info.connections,
+			until: m.until,
 			canOpen: true,
 			managed: true,
 		};
@@ -235,22 +251,29 @@ async function inspect(
 const failed =
 	"Cannot verify TailRemote. Run pulsar setup --desktop on the Mac.";
 export async function desktopState(node?: string): Promise<DesktopState> {
+	let managed = false;
+	let tailnet: boolean | undefined;
 	try {
 		if (!configured())
 			return {
+				setup: supported,
 				message:
 					supported && (await running())
-						? "TailRemote runs outside Pulsar."
-						: "Run pulsar setup --desktop on this Mac.",
+						? "Quit TailRemote before setup."
+						: supported
+							? "Set up this Mac in Terminal."
+							: "Desktop control requires an Apple silicon Mac.",
 			};
 		const c = read();
+		managed = !!c.managed;
+		tailnet = c.managed?.tailnet;
 		return {
-			tailnet: c.managed?.tailnet,
+			tailnet,
 			...(await inspect(c, node)),
-			managed: !!c.managed,
+			managed,
 		};
 	} catch {
-		return { message: failed, managed: configured() };
+		return { message: failed, managed, tailnet, retry: true };
 	}
 }
 export function desktopRevision(node: string) {
@@ -333,7 +356,11 @@ export function openDesktop(node: string, revision: string, tailnet = false) {
 		if (node !== c.peer || revision !== c.revision)
 			throw Error("Policy changed");
 		const state = await inspect(c, node);
-		if (!state.canOpen || !!state.tailnet !== tailnet) throw Error("Blocked");
+		if (!state.canOpen) throw new DesktopNotReady(state.message);
+		if (!!state.tailnet !== tailnet)
+			throw new DesktopNotReady(
+				"Access changed. Check again before connecting.",
+			);
 		const v = viewer(await net(), c.host, c.peer);
 		if (!v) throw Error("Identity changed");
 		if (c.managed) return v.url;
@@ -403,10 +430,11 @@ export function openDesktop(node: string, revision: string, tailnet = false) {
 			const sockets = await listeners();
 			if (
 				!sockets.some((l) => l.includes("127.0.0.1.17581")) ||
-				sockets.some((l) => !l.includes("127.0.0.1.17581")) ||
-				!(await inspect(c, node)).canOpen
+				sockets.some((l) => !l.includes("127.0.0.1.17581"))
 			)
 				throw Error("Host verification failed");
+			const ready = await inspect(c, node);
+			if (!ready.canOpen) throw new DesktopNotReady(ready.message);
 			return v.url;
 		} catch (e) {
 			child.kill();

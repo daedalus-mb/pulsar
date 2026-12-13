@@ -1,5 +1,6 @@
 import { fail } from "../../rpc.ts";
 import {
+	DesktopNotReady,
 	desktopRevision,
 	desktopState,
 	openDesktop,
@@ -115,10 +116,12 @@ export function registerDesktop(
 			);
 			const url = await host
 				.openDesktop(me.nodeId, revision, tailnet)
-				.catch(() =>
+				.catch((error) =>
 					fail(
 						"unavailable",
-						"Check TailRemote permissions and Tailscale on the Mac.",
+						error instanceof DesktopNotReady
+							? error.message
+							: "Check TailRemote permissions and Tailscale on the Mac.",
 					),
 				);
 			ok = true;

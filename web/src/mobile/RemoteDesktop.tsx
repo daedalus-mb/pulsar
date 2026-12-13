@@ -1,38 +1,65 @@
 import { startAuthentication } from "@simplewebauthn/browser";
+import { MonitorIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { post, request } from "../api/client.ts";
+import type { DesktopState as State } from "../../../src/setup/desktop.ts";
+import { ApiError, request } from "../api/client.ts";
 import { showActions } from "./ui/actions.ts";
 import { GroupedList } from "./ui/GroupedList.tsx";
-import { LinkRow, NoteRow } from "./ui/rows.tsx";
+import { LinkRow, NoteRow, RowIcon, ValueRow } from "./ui/rows.tsx";
 
-type State = {
-	message: string;
-	tailnet?: boolean;
-	managed?: boolean;
-	canOpen?: boolean;
-	connections?: number;
-};
+// Resume checks after switching back from the viewer or reconnecting Tailscale.
+// Never repeat a launch, verification or stop request in the background.
+function useRefresh() {
+	const [tick, update] = useState(0);
+	useEffect(() => {
+		const refresh = () => {
+			if (!document.hidden) update((n) => n + 1);
+		};
+		document.addEventListener("visibilitychange", refresh);
+		window.addEventListener("online", refresh);
+		window.addEventListener("pageshow", refresh);
+		return () => {
+			document.removeEventListener("visibilitychange", refresh);
+			window.removeEventListener("online", refresh);
+			window.removeEventListener("pageshow", refresh);
+		};
+	}, []);
+	return [tick, () => update((n) => n + 1)] as const;
+}
+function Remaining({ until, now }: { until: number; now: number }) {
+	const seconds = Math.ceil((until - now) / 1000);
+	return (
+		<span className="tabular-nums">
+			{seconds > 0
+				? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} left`
+				: "Ending…"}
+		</span>
+	);
+}
 export default function RemoteDesktop({ target }: { target: string }) {
+	const [tick, refresh] = useRefresh();
 	const [machines, setMachines] =
 		useState<{ name: string; url: string; id: string }[]>();
 	useEffect(() => {
 		const ctrl = new AbortController();
 		void request<NonNullable<typeof machines>>("/desktop/machines", {
 			signal: ctrl.signal,
-		}).then(setMachines, () => setMachines([]));
+		}).then(setMachines, () => {
+			if (!ctrl.signal.aborted) setMachines([]);
+		});
 		return () => ctrl.abort();
-	}, []);
+	}, [tick]);
 	const peers = machines?.filter((m) => !target || m.id === target);
 	return (
 		<>
 			{!target && <LocalDesktop />}
 			{(target || !!peers?.length) && (
-				<GroupedList title="Open on another Mac">
+				<GroupedList title="Other Macs">
 					{peers?.length ? (
 						peers.map((m) => (
 							<NoteRow key={m.id}>
 								<a href={m.url} target="_blank" rel="noopener noreferrer">
-									Open desktop on {m.name} ↗
+									Open {m.name} ↗
 								</a>
 							</NoteRow>
 						))
@@ -43,6 +70,9 @@ export default function RemoteDesktop({ target }: { target: string }) {
 								: "Checking machine…"}
 						</NoteRow>
 					)}
+					{machines && !peers?.length && (
+						<LinkRow title="Check again" chevron={false} onClick={refresh} />
+					)}
 				</GroupedList>
 			)}
 		</>
@@ -50,36 +80,64 @@ export default function RemoteDesktop({ target }: { target: string }) {
 }
 const warning =
 	"Anyone on your Tailscale network could see your screen and control this Mac without a Pulsar passkey.";
+function post<T>(path: string, body?: unknown) {
+	return request<T>(path, {
+		method: "POST",
+		body,
+		signal: AbortSignal.timeout(45000),
+	});
+}
+function statusLabel(state?: State) {
+	if (!state) return "Checking this Mac…";
+	if (!state.canOpen) return state.setup ? "Setup required" : "Needs attention";
+	if (!state.managed) return "Ready to connect";
+	return state.connections
+		? `${state.connections} connected`
+		: "Waiting for a connection";
+}
 function LocalDesktop() {
 	const [state, setState] = useState<State>();
 	const [busy, setBusy] = useState("");
 	const [url, setUrl] = useState("");
 	const [error, setError] = useState("");
-	const [tick, setTick] = useState(0);
+	const [tick, refresh] = useRefresh();
+	const [checking, setChecking] = useState(true);
 	useEffect(() => {
 		if (busy) return;
 		const ctrl = new AbortController();
 		let timer: number | undefined;
-		async function check() {
+		async function check(manual = false) {
+			if (document.hidden) return;
+			if (manual) setChecking(true);
+			let retry = true;
 			try {
 				const next = await request<State>("/desktop/status", {
-					signal: ctrl.signal,
+					signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(15000)]),
 				});
 				if (ctrl.signal.aborted) return;
 				setState(next);
 				if (!next.managed || !next.canOpen) setUrl("");
-				if (next.managed) timer = window.setTimeout(check, 5000);
-			} catch {
+				retry = !!(next.managed || next.retry);
+			} catch (e) {
 				if (ctrl.signal.aborted) return;
 				setUrl("");
+				const denied = e instanceof ApiError && e.status === 403;
+				retry = !denied;
 				setState((old) => ({
-					message: "Mac unavailable. Check its connection.",
+					message: denied
+						? "Use your personal Pulsar session on this Mac."
+						: "Mac unreachable. Check Tailscale and wake the Mac.",
 					managed: old?.managed,
 					tailnet: old?.tailnet,
 				}));
+			} finally {
+				if (!ctrl.signal.aborted) {
+					setChecking(false);
+					if (retry) timer = window.setTimeout(() => void check(), 5000);
+				}
 			}
 		}
-		void check();
+		void check(true);
 		return () => {
 			ctrl.abort();
 			clearTimeout(timer);
@@ -108,20 +166,36 @@ function LocalDesktop() {
 		try {
 			if (stop) {
 				await post("/desktop/stop");
+				setState({ message: "Desktop stopped" });
 				return;
 			}
 			const challenge = await post<{
 				requestId: string;
 				options: Parameters<typeof startAuthentication>[0]["optionsJSON"];
 			}>(wide ? "/desktop/options?audience=tailnet" : "/desktop/options");
+			setBusy("Confirm with your passkey…");
 			const assertion = await startAuthentication({
 				optionsJSON: challenge.options,
 			});
+			setBusy("Starting TailRemote…");
+			// A lost reply can still mean the host started. Keep Stop available until verified.
+			setState((old) => ({
+				...old,
+				message: "Checking access…",
+				managed: true,
+				canOpen: false,
+			}));
 			const result = await post<{ url: string }>("/desktop/open", {
 				requestId: challenge.requestId,
 				assertion,
 			});
 			if (result.url !== `https://${location.hostname}:7443`) throw Error();
+			setState((old) => ({
+				...old,
+				managed: true,
+				canOpen: true,
+				message: "Waiting for a connection",
+			}));
 			setUrl(result.url);
 		} catch (e) {
 			setError(
@@ -129,28 +203,61 @@ function LocalDesktop() {
 					? "Could not confirm stop. Quit TailRemote on the Mac."
 					: e instanceof Error && e.name === "NotAllowedError"
 						? "Verification cancelled."
-						: "Check your passkey and TailRemote permissions on the Mac.",
+						: e instanceof ApiError && e.body?.error?.message
+							? e.message
+							: "Could not verify the connection. Check the desktop status.",
 			);
 		} finally {
 			setBusy("");
 		}
 	}
+	const [now, setNow] = useState(Date.now);
+	useEffect(() => {
+		if (!state?.until) return;
+		setNow(Date.now());
+		const timer = setInterval(() => setNow(Date.now()), 1000);
+		return () => clearInterval(timer);
+	}, [state?.until]);
+	const expired = !!state?.until && state.until <= now;
 	return (
 		<GroupedList
 			title="Remote desktop"
 			footer={
 				state?.managed
-					? "Tap Stop desktop to disconnect all viewers."
+					? "Closing the viewer keeps access open. Stop desktop disconnects everyone."
 					: undefined
 			}
 		>
+			<ValueRow
+				icon={
+					<RowIcon tone={state?.canOpen ? "green" : "gray"}>
+						<MonitorIcon />
+					</RowIcon>
+				}
+				title={location.hostname.split(".")[0]}
+				sub={
+					<span role="status">
+						{busy || (expired ? "Checking shutdown…" : statusLabel(state))}
+					</span>
+				}
+				after={
+					state?.until ? <Remaining until={state.until} now={now} /> : null
+				}
+			/>
+			{state && !busy && (!state.canOpen || !state.managed) && (
+				<NoteRow>{state.message}</NoteRow>
+			)}
+			{state?.setup && (
+				<NoteRow>
+					<code className="select-all">pulsar setup --desktop</code>
+				</NoteRow>
+			)}
 			{state?.tailnet && <NoteRow alert>{warning}</NoteRow>}
-			<NoteRow>{busy || state?.message || "Checking this Mac…"}</NoteRow>
 			{error && <NoteRow alert>{error}</NoteRow>}
-			{url ? (
+			{url && !expired ? (
 				<NoteRow>
 					<a
-						className="text-primary"
+						className="m-btn w-full"
 						target="_blank"
 						rel="noopener noreferrer"
 						href={url}
@@ -159,33 +266,34 @@ function LocalDesktop() {
 					</a>
 				</NoteRow>
 			) : (
-				state?.canOpen && (
+				state?.canOpen &&
+				!expired && (
 					<LinkRow
 						title={
 							state?.tailnet && !state.managed
 								? "Start tailnet session"
 								: "Open desktop"
 						}
-						disabled={!!busy}
+						disabled={!!busy || checking}
 						onClick={launch}
 					/>
 				)
 			)}
 			{state?.managed && (
 				<LinkRow
-					title="Stop desktop"
+					title={<span className="text-(--ds-danger-text)">Stop desktop</span>}
 					disabled={!!busy}
 					chevron={false}
 					onClick={() => void act(true)}
 				/>
 			)}
 			<LinkRow
-				title="Check again"
-				disabled={!!busy}
+				title={checking ? "Checking…" : "Check again"}
+				disabled={!!busy || checking}
 				chevron={false}
 				onClick={() => {
 					setError("");
-					setTick((t) => t + 1);
+					refresh();
 				}}
 			/>
 		</GroupedList>
