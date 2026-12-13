@@ -10,7 +10,7 @@ import {
 } from "../processes.ts";
 import { jsonAction, skillFor } from "../setup/actions.ts";
 import { exists, getPath, readJsonc, which } from "../setup/files.ts";
-import { type Agent, isFolderGuess } from "../types.ts";
+import { type Agent, deliverNow, isFolderGuess } from "../types.ts";
 import { headAsync, statAsync } from "../util.ts";
 import { listOpencodeSubagents } from "./more-subagents.ts";
 import {
@@ -396,7 +396,9 @@ export const opencode: HarnessDriver = {
 					body: {
 						id,
 						text,
-						delivery: priority === "urgent" ? "steer" : "queue",
+						delivery: deliverNow(priority, agent.status === "idle")
+							? "steer"
+							: "queue",
 						resume: true,
 					},
 					timeoutMs: 20_000,

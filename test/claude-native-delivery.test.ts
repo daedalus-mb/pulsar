@@ -23,11 +23,12 @@ test("Claude refuses a different conversation on the same PID, including a cache
 		});
 		await mkdir(join(home, "sessions"));
 		const record = join(home, "sessions", `${process.pid}.json`);
-		const setSession = (sessionId: string) =>
+		const setSession = (sessionId: string, status = "idle") =>
 			writeFile(
 				record,
 				JSON.stringify({
 					pid: process.pid,
+					status,
 					sessionId,
 					messagingSocketPath: socket,
 				}),
@@ -57,6 +58,10 @@ test("Claude refuses a different conversation on the same PID, including a cache
 			await claude.push!.deliver(agent, "original prompt", "normal", "tester"),
 		).toMatchObject({ ok: true });
 		expect(received.join("")).toContain("original prompt");
+		expect(received.join("")).toContain('"priority":"next"');
+		await setSession("original", "busy");
+		await claude.push!.deliver(agent, "queued prompt", "normal", "tester");
+		expect(received.join("")).toContain('"priority":"later"');
 		await setSession("replacement");
 		expect(
 			await claude.push!.deliver(agent, "wrong turn", "urgent", "tester"),
@@ -68,7 +73,7 @@ test("Claude refuses a different conversation on the same PID, including a cache
 		expect(
 			await claude.push!.deliver(agent, "cached fallback", "normal", "tester"),
 		).toMatchObject({ ok: false });
-		expect(received).toHaveLength(1);
+		expect(received).toHaveLength(2);
 	} finally {
 		await new Promise<void>((resolve) => server.close(() => resolve()));
 		restoreEnv("CLAUDE_CONFIG_DIR", previous);

@@ -263,6 +263,7 @@ describe("OpenCode scan, push & binary selection", () => {
 
 	const agent = agentRecord({
 		id: "opencode:ses_busy",
+		status: "busy",
 		meta: { sessionFrom: "active" },
 		harness: "opencode",
 		sessionId: "ses_busy",
@@ -288,11 +289,21 @@ describe("OpenCode scan, push & binary selection", () => {
 			},
 		});
 
+		await opencode.push!.deliver(
+			{ ...agent, status: "idle" },
+			"idle",
+			"normal",
+			"x",
+		);
+		expect(posts.at(-1)?.body).toMatchObject({
+			delivery: "steer",
+			resume: true,
+		});
 		postStatus = 500;
 		expect(
 			await opencode.push!.deliver(agent, "once", "normal", "x"),
 		).toMatchObject({ ok: false, uncertain: true });
-		expect([posts.length, existsSync(cliLog)]).toEqual([2, false]);
+		expect([posts.length, existsSync(cliLog)]).toEqual([3, false]);
 
 		password = "changed";
 		expect(

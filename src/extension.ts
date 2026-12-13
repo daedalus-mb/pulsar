@@ -357,7 +357,7 @@ export default function pulsarExtension(
 			noteSession(ctx);
 			if (targetKey && targetKey !== resumeKey)
 				throw new Error("the addressed conversation is no longer active");
-			await deliverExtensionMessage(pi, message, text);
+			await deliverExtensionMessage(pi, message, text, ctx);
 			ack(message.id, true);
 		} catch (e) {
 			client

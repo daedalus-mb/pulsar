@@ -21,7 +21,7 @@ import {
 } from "./mcp-tools.ts";
 import { RpcError } from "./rpc.ts";
 import type { DeliveredMessage, PublicAgent, Registration } from "./types.ts";
-import { PROTOCOL_VERSION } from "./types.ts";
+import { deliverNow, PROTOCOL_VERSION } from "./types.ts";
 import { VERSION } from "./version.ts";
 
 export interface OmpChildContext extends ControlContext {
@@ -210,6 +210,7 @@ export function deliverExtensionMessage(
 	api: Pick<OmpChildApi, "sendMessage">,
 	message: Pick<DeliveredMessage, "id" | "from" | "priority">,
 	text: string,
+	ctx: ControlContext | undefined,
 ) {
 	return api.sendMessage(
 		{
@@ -220,7 +221,9 @@ export function deliverExtensionMessage(
 		},
 		{
 			triggerTurn: true,
-			deliverAs: message.priority === "urgent" ? "steer" : "followUp",
+			deliverAs: deliverNow(message.priority, ctx?.isIdle?.() === true)
+				? "steer"
+				: "followUp",
 		},
 	);
 }
@@ -364,7 +367,7 @@ export function ompChildMessaging(
 		if (pendingAcks.has(message.id)) return ack(message.id);
 		try {
 			if (!ownsRoute(current)) throw new Error("OMP child session changed");
-			await deliverExtensionMessage(api, message, text);
+			await deliverExtensionMessage(api, message, text, current);
 		} catch (e) {
 			await client
 				.call("nack", { messageId: message.id, reason: (e as Error).message })

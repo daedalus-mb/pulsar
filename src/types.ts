@@ -7,6 +7,10 @@ export const MAX_BLOCK_SECONDS = 1800;
 export type AgentStatus = "busy" | "idle" | "unknown" | "gone";
 export type InboundPolicy = "accept" | "hold" | "refuse";
 export type Priority = "urgent" | "normal" | "fyi";
+
+// Choose a host delivery path without changing the message's stored priority.
+export const deliverNow = (priority: Priority, idle: boolean) =>
+	priority === "urgent" || (priority === "normal" && idle);
 export type HitlPayload = import("./http/wire.ts").HitlPayload;
 
 type Reach = "push" | "pull";

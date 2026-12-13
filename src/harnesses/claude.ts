@@ -27,7 +27,7 @@ import {
 } from "../setup/files.ts";
 import { isPane, panePid as panePidOf, sendKeys } from "../tmux.ts";
 import { claudeTurnFailed } from "../transcripts/turn-outcome.ts";
-import type { Agent, AgentStatus } from "../types.ts";
+import { type Agent, type AgentStatus, deliverNow } from "../types.ts";
 import {
 	BoundedMap,
 	claudeProjectSlug,
@@ -568,7 +568,12 @@ export const claude: HarnessDriver = {
 			if (!socketFile) return changed;
 			const tokenKey = `${pid}:${socketFile}`;
 			const token = await claudePeerToken(pid, socketFile);
-			const claudePriority = priority === "urgent" ? "next" : "later";
+			const claudePriority = deliverNow(
+				priority,
+				(record?.status ?? agent.status) === "idle",
+			)
+				? "next"
+				: "later";
 			const lines = [
 				...(token ? [JSON.stringify({ type: "auth", token })] : []),
 				JSON.stringify({

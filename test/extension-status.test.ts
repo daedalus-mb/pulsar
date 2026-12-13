@@ -181,7 +181,7 @@ test("omp confirms push only after host accepts & keeps staged queue across rest
 						d.accept();
 						await until(() => receipt()?.state === "delivered");
 					} else {
-						expect(d.as).toBe("followUp");
+						expect(d.as).toBe("steer");
 						d.reject(new Error("host unavailable"));
 						await until(() => receipt()?.state === "queued");
 					}
@@ -395,3 +395,49 @@ describe("omp busy/idle & extension lifecycle", () => {
 		});
 	});
 });
+
+for (const omp of [false, true]) {
+	test(`${omp ? "omp" : "pi"} starts an idle turn for normal delivery and leaves FYI in the inbox`, async () => {
+		const pushes: unknown[] = [];
+		await withDaemonHost(
+			{
+				omp,
+				sendMessage: (_, opts) => {
+					pushes.push(opts);
+				},
+			},
+			async ({ daemon, host }) => {
+				const sender = await operator();
+				try {
+					await host.fire("session_start");
+					await until(() => statusOf(daemon) === "idle");
+					const target = daemon.service.registry
+						.live()
+						.find((a) => a.pid === process.pid)!;
+					const send = (priority: string) =>
+						sender.call<{ message: { id: string } }>("send", {
+							to: `agent:${target.id}`,
+							body: priority,
+							priority,
+						});
+					const quiet = await send("fyi");
+					const normal = await send("normal");
+					await until(
+						() =>
+							daemon.store.receipt(normal.message.id, target.id)?.state ===
+							"delivered",
+					);
+					expect(pushes).toEqual([{ triggerTurn: true, deliverAs: "steer" }]);
+					expect(daemon.store.getMessage(normal.message.id)?.priority).toBe(
+						"normal",
+					);
+					expect(daemon.store.receipt(quiet.message.id, target.id)?.state).toBe(
+						"queued",
+					);
+				} finally {
+					sender.close();
+				}
+			},
+		);
+	});
+}
