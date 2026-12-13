@@ -399,6 +399,12 @@ export async function runHook(
 	name: string | undefined,
 	args: readonly string[] = [],
 ) {
+	if (name === "claude-limits") {
+		const { captureClaudeStatus } = await import("./usage/claude-status.ts");
+		const line = await captureClaudeStatus(await readStdin()).catch(() => "");
+		if (line) process.stdout.write(`${line}\n`);
+		return;
+	}
 	if (name === "antigravity-session") {
 		const { antigravitySessionHook } = await import(
 			"./harnesses/antigravity-session-hook.ts"

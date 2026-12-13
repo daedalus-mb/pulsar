@@ -6,11 +6,21 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
+import { configureClaudeLimits } from "../src/setup/claude-limits.ts";
+import { harnessPath, which } from "../src/setup/files.ts";
+import { loadJsonc } from "../src/setup/jsonc.ts";
 import { Store } from "../src/store.ts";
+import { captureClaudeStatus } from "../src/usage/claude-status.ts";
 import { Usage } from "../src/usage/index.ts";
 import {
 	type AntigravityUsageAnswer,
@@ -314,4 +324,69 @@ describe("OpenCode database & scanner limits", () => {
 		await usage.scanner.scan(NOW + 6 * MIN);
 		expect(agyAsked).toBe(2);
 	});
+});
+
+test("Claude status line meters survive a missing /usage cache and expire at reset", async () => {
+	const path = join(dir, "meter.json");
+	const reset = Math.floor((NOW + HOUR) / 1000);
+	const input = {
+		transcript_path: "private/path",
+		rate_limits: {
+			five_hour: { used_percentage: 0, resets_at: reset },
+			seven_day: { used_percentage: 72.5, resets_at: reset + 86400 },
+			private: "secret",
+		},
+	};
+	expect(await captureClaudeStatus(JSON.stringify(input), path, NOW)).toBe(
+		"5h 0% · 7d 73%",
+	);
+	const saved = readFileSync(path, "utf8");
+	expect(saved).not.toContain("private");
+	expect(saved).not.toContain("secret");
+	expect(await captureClaudeStatus("{}", path, NOW)).toBe("");
+	expect(readFileSync(path, "utf8")).toBe(saved);
+	const store = new Store(join(dir, "pulsar.db"));
+	try {
+		const usage = new Usage(store, {
+			roots: () => ({ ...rootsIn(dir), claudeStatus: path }),
+		});
+		await usage.scanner.scan(NOW);
+		const rows = usage.limits.local(NOW);
+		expect(rows.map((r) => r.usedPercent)).toEqual([0, 72.5]);
+		expect(usage.limits.local(reset * 1000).map((r) => r.window)).toEqual([
+			"seven_day",
+		]);
+	} finally {
+		store.close();
+	}
+});
+
+test("Claude limits setup preserves other settings and custom status lines", async () => {
+	await loadJsonc();
+	const file = join(dir, "settings.json");
+	writeFileSync(file, '{"theme":"dark"}');
+	const configure = (remove = false, dry = false) =>
+		configureClaudeLimits(remove, dry, file, process.execPath);
+	expect(configure(false, true)).toBe(0);
+	expect(readFileSync(file, "utf8")).not.toContain("statusLine");
+	expect(configure()).toBe(0);
+	expect(readFileSync(file, "utf8")).toContain("hook claude-limits");
+	expect(configure(true)).toBe(0);
+	expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ theme: "dark" });
+	const custom = '{"statusLine":{"type":"command","command":"custom"}}';
+	writeFileSync(file, custom);
+	expect(configure()).toBe(1);
+	configure(true);
+	expect(readFileSync(file, "utf8")).toBe(custom);
+});
+test("service search path includes user-installed agy", () => {
+	const bin = join(dir, ".local/bin");
+	mkdirSync(bin, { recursive: true });
+	const file = join(bin, process.platform === "win32" ? "agy.exe" : "agy");
+	writeFileSync(file, "", { mode: 0o700 });
+	const path = harnessPath(dir)
+		.split(delimiter)
+		.filter((p) => p.startsWith(dir))
+		.join(delimiter);
+	expect(which("agy", path)).toBe(file);
 });

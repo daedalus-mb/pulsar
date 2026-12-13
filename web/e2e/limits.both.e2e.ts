@@ -59,6 +59,7 @@ test("Usage lists limits across plans, chip/toast open Usage, and Settings updat
 
 	await mockPost(request, "usage", {
 		limits: [
+			reading("studio", "antigravity", "5h", "5-hour", 0),
 			{
 				...reading("studio", "claude", "five_hour", "5-hour", 41),
 				resetsAt: now + 3 * 3_600_000,
@@ -78,7 +79,10 @@ test("Usage lists limits across plans, chip/toast open Usage, and Settings updat
 		],
 	});
 	await page.reload();
-	await expect(rows).toHaveCount(3);
+	await expect(rows).toHaveCount(4);
+	await expect(
+		rows.filter({ hasText: /Antigravity · 5-hour/ }).getByRole("meter"),
+	).toHaveAttribute("aria-valuenow", "0");
 	await expect(rows.filter({ hasText: "Claude Code · 5-hour" })).toContainText(
 		"(Test Plan)",
 	);

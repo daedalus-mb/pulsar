@@ -20,7 +20,14 @@ export default function Limits({
 	filters: Filters;
 }) {
 	const limits = filterRows(report.limits ?? [], filters);
-	if (!limits.length) return null;
+	const missing = ["claude", "antigravity"].filter(
+		(h) =>
+			!limits.some((l) => l.harness === h) &&
+			(filters.harness === h ||
+				filterRows(report.sessions, filters).some((r) => r.harness === h) ||
+				filterRows(report.rows, filters).some((r) => r.harness === h)),
+	);
+	if (!limits.length && !missing.length) return null;
 	const thresholds =
 		report.limitSettings?.thresholds ?? DEFAULT_SETTINGS.thresholds;
 	const names = new Map(report.machines.map((m) => [m.id, m.name]));
@@ -89,11 +96,25 @@ export default function Limits({
 					);
 				})}
 			</ul>
-			{limits.some((l) => l.harness === "claude") && (
-				<p className="limits-note mt-2 mb-0 text-muted-foreground text-[length:var(--ds-text-caption)]">
-					Open <code>/usage</code> in Claude Code to refresh its limits.
+			{missing.map((h) => (
+				<p
+					key={h}
+					className="limits-note mt-2 mb-0 text-muted-foreground text-[length:var(--ds-text-caption)]"
+				>
+					{h === "claude" ? (
+						<>
+							Claude Code limits unavailable. Run{" "}
+							<code>pulsar setup --claude-limits</code> on the host, then
+							restart Claude Code.
+						</>
+					) : (
+						<>
+							Antigravity limits unavailable. Check{" "}
+							<code>agy usage --json</code> on the host.
+						</>
+					)}
 				</p>
-			)}
+			))}
 		</section>
 	);
 }

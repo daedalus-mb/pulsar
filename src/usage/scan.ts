@@ -17,6 +17,7 @@ import { lazyCrypto } from "../lazy.ts";
 import type { Store } from "../store.ts";
 import { headAsync, parseJsonSafe } from "../util.ts";
 import { replaceAntigravityUsage } from "./antigravity.ts";
+import { claudeStatusPath } from "./claude-status.ts";
 import { gooseUsagePath, scanGooseUsage } from "./goose.ts";
 import { kimiUsageDir, kimiUsageLine } from "./kimi.ts";
 import {
@@ -63,6 +64,7 @@ export type UsageRoots = Record<UsageHarness, string | null> & {
 	qwenUsage?: string | null;
 	kimiSessions?: string | null;
 	claudeState: string | null;
+	claudeStatus?: string;
 	opencodeDb: string | null;
 	opencodeUsage: (() => Promise<OpencodeUsageAnswer>) | null;
 	antigravityUsage?: (() => Promise<AntigravityUsageAnswer>) | null;
@@ -78,6 +80,7 @@ export function defaultRoots(): UsageRoots {
 		qwenUsage: qwenUsageDir(),
 		kimiSessions: kimiUsageDir(),
 		claudeState: claudeStatePath(),
+		claudeStatus: claudeStatusPath(),
 		opencodeDb: opencodeDbPath(),
 		opencodeUsage: askOpencodeUsage,
 		antigravityUsage: askAntigravityUsage,
@@ -147,7 +150,7 @@ export class UsageScanner {
 	onStored: (() => void) | null = null;
 	private stored = 0;
 	private providers: Partial<Record<UsageHarness, Providers>> = {};
-	private claudeStateMtime: number | null = null;
+	private claudeMtimes = new Map<string, number>();
 
 	private readonly chunk: number;
 	private readonly commitBytes: number;
@@ -375,13 +378,14 @@ ${USAGE_HOURLY_CONFLICT_UPDATE}`);
 
 	private async readOtherLimits(roots: UsageRoots, now: number) {
 		const batch = new Batch();
-		if (roots.claudeState) {
+		for (const path of [roots.claudeState, roots.claudeStatus]) {
+			if (!path) continue;
 			const r = await readClaudeCached(
-				roots.claudeState,
-				this.claudeStateMtime,
+				path,
+				this.claudeMtimes.get(path) ?? null,
 			);
 			if (r) {
-				this.claudeStateMtime = r.mtime;
+				this.claudeMtimes.set(path, r.mtime);
 				for (const l of r.limits) batch.onLimit(l);
 			}
 		}

@@ -10,7 +10,8 @@ import {
 	statSync,
 	writeFileSync,
 } from "node:fs";
-import { delimiter, dirname, extname, join } from "node:path";
+import { homedir } from "node:os";
+import { delimiter, dirname, extname, isAbsolute, join } from "node:path";
 import type {
 	JSONPath,
 	ModificationOptions,
@@ -20,6 +21,16 @@ import { platformCommand } from "../win-command-sync.ts";
 
 export type JsoncParser = typeof import("jsonc-parser/lib/esm/main.js");
 let jsonc: JsoncParser | null = null;
+
+// launchd omits user install directories from the service PATH.
+export function harnessPath(home = homedir()) {
+	return [
+		...(process.env.PATH ?? "").split(delimiter).filter(isAbsolute),
+		...[".local/bin", ".bun/bin", "bin", ".npm-global/bin"].map((dir) =>
+			join(home, dir),
+		),
+	].join(delimiter);
+}
 
 export function which(
 	cmd: string,

@@ -90,6 +90,7 @@ async function uninstall(yes: boolean, dryRun: boolean) {
 	if (dryRun) return 0;
 	const run = async () => {
 		await (await import("./desktop.ts")).disableDesktop();
+		(await import("./claude-limits.ts")).configureClaudeLimits(true, false);
 		if (service) {
 			try {
 				await removeService(serviceEnv());
@@ -152,6 +153,7 @@ machines); the answer defaults to no.
   --skills-dir <path>   install the skill into one shared folder
   --no-approvals        don't relay Claude Code or Antigravity permission prompts
                         (removes the hooks if an earlier run added them)
+  --claude-limits       show subscription limits in Claude Code and Pulsar
   --desktop             manage private TailRemote access on this Mac
   --mesh                turn the agent mesh on without asking; takes the
                         \`pulsar mesh on\` options: --cert, --key, --ca, --rp-id, --prove
@@ -175,6 +177,7 @@ export async function runSetup(argv: string[]): Promise<number> {
 			"skills-dir": { type: "string" },
 			uninstall: { type: "boolean" },
 			help: { type: "boolean", short: "h" },
+			"claude-limits": { type: "boolean" },
 			desktop: { type: "boolean" },
 			mesh: { type: "boolean" },
 			verbose: { type: "boolean", short: "v" },
@@ -185,6 +188,11 @@ export async function runSetup(argv: string[]): Promise<number> {
 		console.log(SETUP_HELP);
 		return 0;
 	}
+	if (values["claude-limits"])
+		return (await import("./claude-limits.ts")).configureClaudeLimits(
+			!!values.uninstall,
+			!!values["dry-run"],
+		);
 	if (values.desktop)
 		return (await import("./desktop.ts")).setupDesktop(
 			true,

@@ -1,8 +1,8 @@
 import { execFile } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
-import { delimiter, isAbsolute, join } from "node:path";
-import { which } from "../setup/files.ts";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { harnessPath, which } from "../setup/files.ts";
 
 // Only allow fixed, non-interactive commands. Never pass a diff in argv or run in the repository.
 const commands = [
@@ -61,17 +61,8 @@ const commands = [
 		args: ["-p", "--no-session", "--no-tools", "--no-extensions"],
 	},
 ];
-// launchd omits user install directories from the service PATH.
-function draftPath() {
-	return [
-		...(process.env.PATH ?? "").split(delimiter).filter(isAbsolute),
-		...[".local/bin", ".bun/bin", "bin", ".npm-global/bin"].map((dir) =>
-			join(homedir(), dir),
-		),
-	].join(delimiter);
-}
 function executable(id: string) {
-	const path = which(id, draftPath());
+	const path = which(id, harnessPath());
 	return path && !/\.(cmd|bat)$/i.test(path) ? path : null;
 }
 export function draftHarnesses() {
@@ -88,7 +79,7 @@ export async function runDraft(id: string, prompt: string) {
 	const dir = await mkdtemp(join(tmpdir(), "pulsar-draft-")).catch(() => null);
 	try {
 		if (!dir) return "";
-		const env = { ...process.env, PATH: draftPath(), NO_COLOR: "1" };
+		const env = { ...process.env, PATH: harnessPath(), NO_COLOR: "1" };
 		for (const key of Object.keys(env))
 			if (
 				/^(PULSAR_|CODEX_THREAD_ID$|CODEX_SESSION_ID$|CLAUDECODE$|CLAUDE_CODE_SESSION_ID$|GIT_)/.test(

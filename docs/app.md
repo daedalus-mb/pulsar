@@ -166,7 +166,11 @@ Pulsar reads local history for Claude Code, Codex, OpenCode, pi, omp, Antigravit
 
 ### Limits
 
-The **Limits** section shows usage windows, reset times, and reached limits that harnesses report. To update the Claude Code reading, open `/usage` in Claude Code. Change alert thresholds under **Settings → Usage limits**.
+The **Limits** section shows usage windows, reset times, and reached limits that harnesses report. Change alert thresholds under **Settings → Usage limits**.
+
+- **Claude Code** — Pulsar reads the local `/usage` cache when available. If the limits are missing, run `pulsar setup --claude-limits` on the host and restart Claude Code. After a model response, the [Claude Code status line](https://code.claude.com/docs/en/statusline) can supply five-hour and weekly percentages for supported accounts. Pulsar saves only the percentages, reset times and sample time. To remove the integration, run `pulsar setup --claude-limits --uninstall`.
+- **Custom status line** — Setup leaves your command in place. To keep its output, pass a copy of the original JSON to `pulsar hook claude-limits >/dev/null` from your script.
+- **Antigravity** — Pulsar checks `agy usage --json` on the host. Verify that the command works under the user account that runs Pulsar.
 
 ## Settings
 

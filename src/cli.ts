@@ -39,7 +39,7 @@ const callOp = <T>(
 const HELP = `Pulsar ${VERSION} — find and message agents on this machine or across your mesh
 
 Usage:
-  pulsar setup [--yes] [--all-detected] [--client <name>]... [--dry-run] [--no-mcp] [--skills-dir <path>] [--no-approvals] [--mesh] [--desktop] [--uninstall]
+  pulsar setup [--yes] [--all-detected] [--client <name>]... [--dry-run] [--no-mcp] [--skills-dir <path>] [--no-approvals] [--mesh] [--desktop] [--claude-limits] [--uninstall]
                                   configure detected harnesses and install session integrations
                                   asks whether to turn on the agent mesh (--mesh: turn it on without asking)
   pulsar storage [clean [--apply]]   show local usage or remove expired inspection snapshots

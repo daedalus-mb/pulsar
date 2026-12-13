@@ -8,7 +8,7 @@ import {
 } from "../harnesses/opencode-api.ts";
 import type { LimitState } from "../http/wire.ts";
 import { freshProcessSnapshot } from "../processes.ts";
-import { which } from "../setup/files.ts";
+import { harnessPath, which } from "../setup/files.ts";
 import { withReadOnlyDb } from "../sqlite.ts";
 import { parseJsonSafe } from "../util.ts";
 import { answeredKey, claudeWindow } from "./limits.ts";
@@ -281,9 +281,11 @@ export function antigravityUsageLimits(raw: unknown, at: number): LimitState[] {
 }
 
 export async function askAntigravityUsage(): Promise<AntigravityUsageAnswer> {
-	const bin = which("agy");
+	const path = harnessPath();
+	const bin = which("agy", path);
 	if (!bin) return { available: false };
 	const r = await exec(bin, ["usage", "--json"], {
+		env: { ...process.env, PATH: path },
 		timeoutMs: 10_000,
 		maxBuffer: 512 * 1024,
 		lane: "background",
