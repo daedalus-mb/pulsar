@@ -39,7 +39,7 @@ const callOp = <T>(
 const HELP = `Pulsar ${VERSION} — find and message agents on this machine or across your mesh
 
 Usage:
-  pulsar setup [--yes] [--all-detected] [--client <name>]... [--dry-run] [--no-mcp] [--skills-dir <path>] [--no-approvals] [--mesh] [--uninstall]
+  pulsar setup [--yes] [--all-detected] [--client <name>]... [--dry-run] [--no-mcp] [--skills-dir <path>] [--no-approvals] [--mesh] [--desktop] [--uninstall]
                                   configure detected harnesses and install session integrations
                                   asks whether to turn on the agent mesh (--mesh: turn it on without asking)
   pulsar storage [clean [--apply]]   show local usage or remove expired inspection snapshots
@@ -316,6 +316,10 @@ const DELEGATE: Record<string, (rest: string[]) => Promise<void> | void> = {
 		process.exitCode = await withOperatorClient((c) => passkeysCommand(c, r));
 	},
 	worker: async (r) => {
+		if (r.length === 1 && r[0] === "desktop-guard" && process.send) {
+			(await import("./setup/desktop.ts")).guardDesktop();
+			return;
+		}
 		if (r.length !== 1 || r[0] !== "native-wake" || !process.send)
 			throw new Error("This worker requires a Pulsar session connection.");
 		await (await import("./native-wake.ts")).runNativeWakeWorker();

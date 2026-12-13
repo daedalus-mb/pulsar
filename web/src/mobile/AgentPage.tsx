@@ -43,7 +43,13 @@ import { lazy } from "../lib/lazy.tsx";
 import { Slot } from "../lib/registry.tsx";
 import { navigate, route } from "../lib/router.ts";
 import { observer } from "../lib/signals.ts";
-import { approvalItem, can, findAgent, offlineView } from "../lib/store.ts";
+import {
+	approvalItem,
+	can,
+	findAgent,
+	hello,
+	offlineView,
+} from "../lib/store.ts";
 import { showInactive, subagentsLabel } from "../lib/subagents.ts";
 import { useMedia } from "../lib/use-media.ts";
 import SessionView from "../session/SessionView.tsx";
@@ -139,6 +145,19 @@ const MoreMenu = observer(function MoreMenu({ a }: { a: AgentRow | null }) {
 			icon: menuIcon(Share2Icon),
 			disabled: sharing.busy,
 			onSelect: () => void sharing.protect?.(),
+		});
+	if (a && hello.value && !hello.value.sharedAccess)
+		main.push({
+			label: "Open desktop",
+			icon: menuIcon(ArrowUpRightIcon),
+			onSelect: () =>
+				navigate({
+					view: "settings",
+					section:
+						a.machineId === hello.peek()?.machineId
+							? "machines"
+							: `desktop:${a.machineId}`,
+				}),
 		});
 	if (a && gitInMore && gitOffered.value.has(a.id))
 		groups.Project.push({

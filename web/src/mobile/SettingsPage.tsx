@@ -38,6 +38,7 @@ import {
 	ValueRow,
 } from "./ui/rows.tsx";
 
+const RemoteDesktop = lazy(() => import("./RemoteDesktop.tsx"));
 const ControlSettings = lazy(() =>
 	import("../features/control/AgentControlPanels.tsx").then((m) => ({
 		default: m.ControlSettings,
@@ -154,7 +155,7 @@ function SettingsPageImpl({ section }: { section?: string }) {
 			id: "machines",
 			title: "Machines",
 			summary: String(machines.length),
-			visible: machines.length > 0,
+			visible: !h?.sharedAccess || machines.length > 0,
 		},
 		...extra.map((x) => ({
 			id: `x-${x.id}`,
@@ -313,6 +314,13 @@ function SettingsPageImpl({ section }: { section?: string }) {
 						)}
 					</GroupedList>
 				)}
+				{(section === "machines" || section.startsWith("desktop:")) &&
+					h &&
+					!h.sharedAccess && (
+						<Suspense fallback={<ContentSkeleton label="Checking desktop" />}>
+							<RemoteDesktop target={section.slice(8)} />
+						</Suspense>
+					)}
 				{section === "machines" && machines.length > 0 && (
 					<GroupedList
 						title="Machines"

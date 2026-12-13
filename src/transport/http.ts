@@ -63,6 +63,7 @@ import {
 import { registerAgentRoutes } from "./routes/agents.ts";
 import { registerAuthPushRoutes } from "./routes/auth-push.ts";
 import { registerCollabRoutes } from "./routes/collab.ts";
+import { registerDesktop } from "./routes/desktop.ts";
 import { sensitiveRoutes } from "./routes/sensitive.ts";
 import { registerSharedTeamRoutes } from "./routes/shared-team.ts";
 import { negotiate, serveStatic } from "./static.ts";
@@ -245,8 +246,12 @@ export class HttpTransport {
 			);
 	}
 
+	private closeDesktop?: () => Promise<void>;
 	private closeSensitive?: () => void;
 	async close() {
+		await this.closeDesktop?.().catch(() =>
+			this.onWarn("Check TailRemote: stop unconfirmed"),
+		);
 		this.closeSensitive?.();
 		this.hub.stop();
 		await Promise.all(
@@ -719,6 +724,8 @@ export class HttpTransport {
 			return c.json({ ok });
 		});
 		registerAuthPushRoutes(routeCtx);
+		if (this.opts.tls && !this.opts.testing)
+			this.closeDesktop = registerDesktop(routeCtx, () => this.url);
 		registerAgentRoutes(routeCtx);
 		registerCollabRoutes(routeCtx);
 		app.route("/api/v1", api);

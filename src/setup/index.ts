@@ -89,6 +89,7 @@ async function uninstall(yes: boolean, dryRun: boolean) {
 	console.log(`  - remove ${tilde(installRoot())}`);
 	if (dryRun) return 0;
 	const run = async () => {
+		await (await import("./desktop.ts")).disableDesktop();
 		if (service) {
 			try {
 				await removeService(serviceEnv());
@@ -151,6 +152,7 @@ machines); the answer defaults to no.
   --skills-dir <path>   install the skill into one shared folder
   --no-approvals        don't relay Claude Code or Antigravity permission prompts
                         (removes the hooks if an earlier run added them)
+  --desktop             manage private TailRemote access on this Mac
   --mesh                turn the agent mesh on without asking; takes the
                         \`pulsar mesh on\` options: --cert, --key, --ca, --rp-id, --prove
   --uninstall           undo everything setup did
@@ -173,6 +175,7 @@ export async function runSetup(argv: string[]): Promise<number> {
 			"skills-dir": { type: "string" },
 			uninstall: { type: "boolean" },
 			help: { type: "boolean", short: "h" },
+			desktop: { type: "boolean" },
 			mesh: { type: "boolean" },
 			verbose: { type: "boolean", short: "v" },
 			...MESH_ON_FLAGS,
@@ -182,6 +185,12 @@ export async function runSetup(argv: string[]): Promise<number> {
 		console.log(SETUP_HELP);
 		return 0;
 	}
+	if (values.desktop)
+		return (await import("./desktop.ts")).setupDesktop(
+			true,
+			!!values.yes,
+			!!values["dry-run"],
+		);
 	if (values.uninstall) return uninstall(!!values.yes, !!values["dry-run"]);
 	const meshOpts = meshOnOptions(values, !!values.yes);
 	if (typeof meshOpts === "string") {
@@ -526,6 +535,11 @@ export async function runSetup(argv: string[]): Promise<number> {
 	if (meshWasOn && !meshPlanned) {
 		const { offerProveHuman } = await import("./prove.ts");
 		await offerProveHuman({ yes: Boolean(values.yes), prove: false });
+		await (await import("./desktop.ts")).setupDesktop(
+			false,
+			!!values.yes,
+			false,
+		);
 	}
 	for (const fn of outro) await fn();
 	if (!wantMesh) {
@@ -548,6 +562,12 @@ export async function runSetup(argv: string[]): Promise<number> {
 		antigravity: selected.some((c) => c.id === "antigravity"),
 		confirmed: true,
 	});
+	if (!mesh)
+		await (await import("./desktop.ts")).setupDesktop(
+			false,
+			!!values.yes,
+			false,
+		);
 	return failures || mesh ? 1 : 0;
 }
 
