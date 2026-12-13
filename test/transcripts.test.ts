@@ -370,3 +370,72 @@ test("Codex displays public summary variants once and ignores private fields", (
 	);
 	expect(events.map((e) => e.text)).toEqual(["First\nSecond", "Last"]);
 });
+
+test("Codex shows delivered agent text as a peer and links the exact sending call", () => {
+	const parse = support("codex").parse;
+	const state = newParseState();
+	const read = (payload: object, type = "response_item") =>
+		parse(JSON.stringify({ type, timestamp: 1234, payload }), state);
+	const sealed = `gAAAA${"A".repeat(93)}==`;
+	const thread = "00000000-0000-4000-8000-000000000042";
+	const msg = {
+		type: "agent_message",
+		id: "received",
+		author: "/root/reviewer",
+		recipient: "/root",
+		content: [
+			{ type: "input_text", text: "First line" },
+			{
+				type: "encrypted_content",
+				text: "never display",
+				encrypted_content: sealed,
+			},
+			{ type: "input_text", text: "Second line" },
+		],
+	};
+	const [peer] = read(msg);
+	expect(peer).toMatchObject({
+		id: "received",
+		kind: "peer",
+		role: "peer",
+		from: "reviewer",
+		senderAddress: "/root/reviewer",
+		text: "First line\nSecond line",
+	});
+	expect(peer?.pulsar).toBeUndefined();
+	expect(
+		read({
+			...msg,
+			content: [{ type: "encrypted_content", encrypted_content: sealed }],
+		}),
+	).toEqual([]);
+	expect(
+		read(
+			{ type: "agent_message", message: "assistant duplicate" },
+			"event_msg",
+		),
+	).toEqual([]);
+	for (const call_id of ["first", "second"])
+		read({
+			type: "function_call",
+			call_id,
+			name: "send_message",
+			arguments: JSON.stringify({ target: "reviewer", message: sealed }),
+		});
+	read(
+		{
+			type: "item_completed",
+			item: {
+				type: "SubAgentActivity",
+				id: "second",
+				kind: "interacted",
+				agent_thread_id: thread,
+			},
+		},
+		"event_msg",
+	);
+	const result = (call_id: string) =>
+		read({ type: "function_call_output", call_id, output: "" });
+	expect(result("first")[0]?.relatedChildKey).toBeUndefined();
+	expect(result("second")[0]?.relatedChildKey).toBe(thread);
+});

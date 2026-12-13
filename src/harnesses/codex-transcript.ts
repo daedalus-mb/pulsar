@@ -13,8 +13,13 @@ import {
 	str,
 	toMs,
 } from "../transcripts/summary.ts";
+import { readableToolText } from "../transcripts/tool-text.ts";
 import type { ParseState, TranscriptEvent } from "../transcripts/types.ts";
-import { codexSpawnRecipient } from "./codex-spawn.ts";
+import {
+	CODEX_THREAD_ID,
+	codexSpawnRecipient,
+	codexTaskAddress,
+} from "./codex-spawn.ts";
 
 const INJECTED =
 	/^\s*(?:# AGENTS\.md instructions|<environment_context>|<user_instructions>|<INSTRUCTIONS>|<permissions instructions>)/;
@@ -78,6 +83,20 @@ export function parseCodex(
 		}
 		if (rec.type === "event_msg" && payload.type === "item_completed") {
 			const item = obj(payload.item);
+			// The activity id is the sender's call id. The recipient's message
+			// has its own id, so only link the thread, never guess a message by time.
+			if (item?.type === "SubAgentActivity" && item.kind === "interacted") {
+				const pending = state.calls.get(str(item.id) ?? "");
+				const thread = str(item.agent_thread_id);
+				if (
+					thread &&
+					CODEX_THREAD_ID.test(thread) &&
+					pending &&
+					["send_message", "followup_task", "send_input"].includes(pending.name)
+				) {
+					pending.event = { ...pending.event, relatedChildKey: thread };
+				}
+			}
 			if (item?.type === "McpToolCall") out.push(...mcpCall(state, rec, item));
 			continue;
 		}
@@ -92,6 +111,36 @@ export function parseCodex(
 		const model = str(state.flags.model);
 		const withModel = model ? { model } : {};
 		switch (payload.type) {
+			case "agent_message": {
+				// Codex writes delivered messages as response items. The similarly
+				// named event_msg contains assistant output, not an agent delivery.
+				const author = str(payload.author);
+				if (!author || !Array.isArray(payload.content)) break;
+				const text = readableToolText(
+					payload.content
+						.flatMap((part) => {
+							const field = obj(part);
+							return field?.type === "input_text" &&
+								typeof field.text === "string"
+								? [field.text]
+								: [];
+						})
+						.join("\n"),
+				);
+				if (!text.trim()) break;
+				const address = codexTaskAddress(author);
+				out.push({
+					id,
+					ts,
+					kind: "peer",
+					role: "peer",
+					text,
+					from:
+						author === "/root" ? "Parent agent" : (address?.slice(6) ?? author),
+					...(address && { senderAddress: address }),
+				});
+				break;
+			}
 			case "message": {
 				if (payload.role === "user") {
 					const text = contentText(payload.content);

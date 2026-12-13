@@ -612,11 +612,13 @@ const tsOf = (p: Item | undefined) =>
 					: p.ev.ts;
 
 function ChildLink({
+	recipient,
 	callId,
 	childKey,
 }: {
 	callId?: string;
 	childKey?: string;
+	recipient?: boolean;
 }) {
 	const group = useContext(SubagentColors);
 	const { agent } = useContext(C);
@@ -624,6 +626,7 @@ function ChildLink({
 	return root && (callId || childKey) ? (
 		<Suspense fallback={null}>
 			<SubagentLink
+				recipient={recipient}
 				agentId={root}
 				parentSubId={group.parentSubId}
 				callId={callId}
@@ -698,17 +701,22 @@ const PartView = memo(
 			case "system":
 				return <SystemRow ev={part.ev} />;
 			case "tool": {
+				const recipient = part.call?.relatedChildKey;
 				const card = (
 					<ToolCard
 						item={part}
 						childLink={
 							part.result &&
 							!part.result.tool?.isError &&
-							(part.result.tool?.detail?.spawnedChildKey ||
+							(recipient ||
+								part.result.tool?.detail?.spawnedChildKey ||
 								(part.result.tool?.name ?? part.call?.tool?.name) ===
 									"invoke_subagent") ? (
 								<ChildLink
-									childKey={part.result.tool?.detail?.spawnedChildKey}
+									childKey={
+										recipient ?? part.result.tool?.detail?.spawnedChildKey
+									}
+									recipient={!!recipient}
 									callId={part.call?.tool?.callId ?? part.result.tool?.callId}
 								/>
 							) : undefined
