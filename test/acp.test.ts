@@ -160,6 +160,54 @@ test("ACP child attention survives metadata updates, clears on recovery & Stop t
 		}),
 	));
 
+test("legacy ACP model launch and /model round trip", () =>
+	withDaemon(async ({ daemon, home }) => {
+		installBin(home, "agy");
+		const id = "antigravity:fixture%2Facp";
+		const bridge = spawnAcp(home, "antigravity", {
+			mode: "legacy-models",
+			settings: ["--model", "fixture-base", "--effort", "high"],
+			capture: true,
+		});
+		const current = () => daemon.service.registry.find(id);
+		const catalog = async () =>
+			(await daemon.service.controls.commands(id)).commands.find(
+				(c) => c.name === "model",
+			);
+		const run = (line: string) =>
+			daemon.service.acting.run(
+				USER,
+				"agents.command",
+				{ agent: id },
+				{ line },
+			);
+		try {
+			await until(() => current()?.status === "idle");
+			expect(await catalog()).toMatchObject({
+				currentArgument: "fixture-base",
+				argumentChoices: [
+					{ value: "fixture-base", label: "Base" },
+					{ value: "vendor/plan:v2", label: "Planner" },
+				],
+			});
+			expect(await run("/model vendor/plan:v2")).toMatchObject({
+				result: "ok",
+				via: "acp",
+			});
+			await until(() => current()?.model === "vendor/plan:v2");
+			expect((await catalog())?.currentArgument).toBe("vendor/plan:v2");
+			expect(await run("/model fixture-base")).not.toMatchObject({
+				result: "ok",
+			});
+			expect((await catalog())?.currentArgument).toBe("vendor/plan:v2");
+		} catch (error) {
+			throw new Error(bridge.output(), { cause: error });
+		} finally {
+			bridge.child.kill("SIGTERM");
+			await bridge.exit;
+		}
+	}));
+
 test("managed ACP lifecycle, controls, media, permissions, subagents, steering, load & archive", async () => {
 	let answerable = false;
 	const env = await startDaemon({

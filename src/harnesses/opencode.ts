@@ -458,6 +458,13 @@ export const opencode: HarnessDriver = {
 
 	async model(agent) {
 		if (!agent.sessionId) return null;
+		// The session selection takes effect before the next assistant message.
+		const info = await opencodeGet<SessionInfo>(
+			await processSnapshot(),
+			`/api/session/${encodeURIComponent(agent.sessionId)}`,
+		);
+		if (info?.id === agent.sessionId && info.model?.id) return info.model.id;
+		if (!info) return null;
 		for (const m of (await opencodeMessages(agent.sessionId)) as Array<{
 			type?: string;
 			model?: { id?: string };

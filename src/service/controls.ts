@@ -63,6 +63,9 @@ import {
 } from "./antigravity-controls.ts";
 import type { Principal } from "./caller.ts";
 import { type CatalogPorts, Catalogs, type Listed } from "./catalog.ts";
+import { claudeModels, setClaudeModel } from "./claude-models.ts";
+import { codexModels, setCodexModel } from "./codex-models.ts";
+import { opencodeModels, setOpencodeModel } from "./opencode-models.ts";
 import { isLocalSubagentId, splitAddress } from "./pool.ts";
 import {
 	type RecordedSettings,
@@ -268,6 +271,7 @@ export function claudePath(from: string, to: string): string[] {
 }
 
 type ControlDeps = {
+	modelChanged?: (agent: Agent, model: string) => void;
 	lookup: (id: string) => Agent | undefined;
 	commandChild?: (id: string) => Promise<Agent | undefined>;
 	machineId?: () => string;
@@ -627,6 +631,34 @@ export class Controls {
 				: NO_EXTENSION;
 			return this.catalog(agent, cmds, run, false, why, agentId);
 		}
+		if (agent.status === "gone")
+			return this.catalog(agent, [], false, false, "The agent is gone.");
+		const read =
+			agent.harness === "claude"
+				? claudeModels
+				: agent.harness === "codex"
+					? codexModels
+					: agent.harness === "opencode"
+						? opencodeModels
+						: null;
+		const [base, model] = await Promise.all([
+			this.nativeCommands(agent),
+			read?.(agent, this.ports).catch(() => null),
+		]);
+		if (!model) return base;
+		return this.catalog(
+			agent,
+			[
+				{ ...model, args: "<model>" },
+				...base.commands.filter((c) => c.name !== "model"),
+			],
+			true,
+			base.stale,
+			undefined,
+			agentId,
+		);
+	}
+	private async nativeCommands(agent: Agent): Promise<CommandCatalog> {
 		if (agent.harness === "opencode" && agent.meta.subagentOf) {
 			if (!(await this.opencodeSession(agent)))
 				return this.catalog(
@@ -1233,6 +1265,94 @@ export class Controls {
 		return { agentId: agent.id, ...(await this.runInner(agent, line, user)) };
 	}
 
+	private async changeModel(
+		agent: Agent,
+		value: string,
+	): Promise<Omit<ControlResult, "agentId">> {
+		if (agent.status === "gone")
+			return unsup("pulsar", "This conversation has ended.");
+		if (
+			(agent.status === "busy" && !agent.meta.subagentOf) ||
+			this.switching.has(agent.id)
+		)
+			return ctrl(
+				"busy",
+				"pulsar",
+				"Wait for the current operation to finish.",
+			);
+		this.switching.add(agent.id);
+		try {
+			let result: Omit<ControlResult, "agentId">;
+			const line = `/model ${value}`;
+			const managed =
+				agent.meta.acp === "1" || agent.meta.acpChildCommands === "1";
+			if (managed) {
+				const entry = await this.askExtension(agent, { kind: "commands" });
+				const commands = entry?.commands;
+				if (
+					entry?.result !== "ok" ||
+					entry.runnable !== true ||
+					!Array.isArray(commands) ||
+					!commands.some(
+						(c: CommandEntry) =>
+							c.name === "model" &&
+							c.source === "agent" &&
+							!c.terminalOnly &&
+							c.argumentChoices?.some((o) => o.value === value),
+					)
+				)
+					return unsup("acp", "This session does not offer that model.");
+				result = await this.acpAction(
+					agent,
+					{ kind: "command", line },
+					"command",
+				);
+			} else
+				switch (agent.harness) {
+					case "pi":
+					case "omp":
+						result = extensionOutcome(
+							await this.askExtension(agent, { kind: "setting", line }),
+							"command",
+						);
+						break;
+					case "claude":
+						result = await setClaudeModel(agent, value, this.ports, (pane) =>
+							this.type(agent, pane, "/model"),
+						);
+						break;
+					case "codex":
+						result = await setCodexModel(agent, value, this.ports);
+						break;
+					case "opencode":
+						result = await setOpencodeModel(agent, value, this.ports);
+						break;
+					case "antigravity":
+						return unsup(
+							"antigravity",
+							"Antigravity saves /model as your default. Start a new session with agy --model <name> for a session-only choice.",
+						);
+					default:
+						return unsup(
+							"pulsar",
+							"This session does not support model selection.",
+						);
+				}
+			if (result.result === "ok") {
+				const model =
+					!managed && ["pi", "omp", "opencode"].includes(agent.harness)
+						? value.slice(value.indexOf("/") + 1)
+						: value;
+				this.d.modelChanged?.(agent, model);
+			}
+			return result;
+		} catch {
+			return failCtrl("pulsar", "Could not verify the model with the session.");
+		} finally {
+			this.switching.delete(agent.id);
+		}
+	}
+
 	private async runInner(
 		agent: Agent,
 		line: string,
@@ -1245,6 +1365,8 @@ export class Controls {
 				"A command is one line: / and a name, then its arguments.",
 			);
 		if (isFolderGuess(agent)) return unsup("opencode", FOLDER_GUESS);
+		if (cmd.name === "model" && cmd.args)
+			return this.changeModel(agent, cmd.args);
 		if (agent.meta.acp === "1" || agent.meta.acpChildCommands === "1")
 			return this.acpAction(agent, { kind: "command", line }, "command");
 		if (agent.harness === "antigravity" && agent.sessionId) {
@@ -1281,11 +1403,7 @@ export class Controls {
 				const { commands } = await this.catalogs.list(agent);
 				const entry = commands.find((c) => c.name === cmd.name);
 				if (entry?.source === "agent" && entry.argumentChoices?.length) {
-					if (
-						pane &&
-						(!cmd.args || (cmd.name === "model" && !cmd.args.includes("/")))
-					)
-						return this.type(agent, pane, line);
+					if (pane && !cmd.args) return this.type(agent, pane, line);
 					return extensionOutcome(
 						await this.askExtension(agent, { kind: "setting", line }),
 						"command",
@@ -1391,6 +1509,25 @@ export class Controls {
 			shown =
 				text === null ? null : readScreen(agent.harness as ScreenHarness, text);
 			if (!shown?.recognized) break;
+			if (
+				line === "/model" &&
+				agent.harness === "claude" &&
+				shown.input === "draft" &&
+				text !== null
+			) {
+				const prompt = stripAnsi(text)
+					.split("\n")
+					.findLast((l) => l.startsWith("❯"));
+				if (
+					prompt?.slice(1).trim() !== line ||
+					(await this.ports.pane(agent)) !== pane
+				)
+					return blocked(
+						via,
+						"The Claude Code prompt changed. Check the terminal.",
+					);
+				break;
+			}
 			if (shown.input === "draft" && text !== null && flat(text).includes(want))
 				break;
 			shown = null;

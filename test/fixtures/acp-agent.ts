@@ -114,7 +114,8 @@ const effortOpt = () =>
 		{ value: "low", name: "Low" },
 		{ value: "high", name: "High" },
 	]);
-const selectors = () => [modelOpt(), effortOpt()];
+const selectors = () =>
+	mode === "legacy-models" ? [effortOpt()] : [modelOpt(), effortOpt()];
 const INIT_INFO: Record<string, object> = {
 	"vibe-detached": {
 		agentInfo: { name: "@mistralai/mistral-vibe", version: "3.1.5" },
@@ -623,11 +624,32 @@ for await (const line of createInterface({ input: process.stdin })) {
 				reply(id, {
 					...(method === "session/new" && { sessionId: sid }),
 					modes: modes(),
+					...(mode === "legacy-models" && {
+						models: {
+							currentModelId: "auto",
+							availableModels: [
+								{ modelId: "fixture-base", name: "Base" },
+								{ modelId: "vendor/plan:v2", name: "Planner" },
+							],
+						},
+					}),
 					configOptions: selectors(),
 				});
 			});
 			break;
 		}
+		case "session/set_model":
+			if (
+				mode !== "legacy-models" ||
+				params.sessionId !== sid ||
+				params.modelId !== (curModel ? "vendor/plan:v2" : "fixture-base")
+			) {
+				rpcErr(id, -32602, "Invalid model selection");
+				break;
+			}
+			curModel = params.modelId;
+			reply(id, {});
+			break;
 		case "session/set_mode":
 			curMode = params.modeId;
 			emitU(sid, "current_mode_update", { currentModeId: curMode });

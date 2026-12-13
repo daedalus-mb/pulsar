@@ -66,7 +66,6 @@ import {
 	stepText,
 	useLaunchAttempt,
 } from "./state.ts";
-import "./launch.css";
 
 const tilde = (path: string, home?: string) =>
 	home && (path === home || path.startsWith(`${home}/`))

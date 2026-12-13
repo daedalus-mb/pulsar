@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { api } from "../../api/client.ts";
+import { api, ProveCancelled } from "../../api/client.ts";
 import type {
 	AgentModes,
 	AgentRow,
@@ -21,6 +21,7 @@ import {
 } from "../../lib/composer-autocomplete.tsx";
 import { setInputValue } from "../../lib/composer-draft.ts";
 import { useComposerAction } from "../../lib/composer-menu.tsx";
+import { shortModel } from "../../lib/format.ts";
 import type { ComposerSlotProps } from "../../lib/registry.tsx";
 import { observer } from "../../lib/signals.ts";
 import {
@@ -31,7 +32,9 @@ import {
 	rankCommands,
 	slashToken,
 } from "../../lib/slash.ts";
+import { showToast } from "../../lib/store.ts";
 import { usePopoverDismiss } from "../../lib/use-dismiss.ts";
+import { Picker } from "../launch/Picker.tsx";
 import {
 	catalogFor,
 	chooseMode,
@@ -671,9 +674,120 @@ function ModeChipImpl(p: ComposerSlotProps) {
 		</div>
 	);
 }
+function ModelChip({
+	agent,
+	mobile,
+}: {
+	agent: CommandAgent;
+	mobile: boolean;
+}) {
+	const [entry, setEntry] = useState<CommandEntry>();
+	const [loading, setLoading] = useState(false);
+	const [pending, setPending] = useState(false);
+	const [error, setError] = useState("");
+	const request = useRef<AbortController | null>(null);
+	useEffect(() => () => request.current?.abort(), []);
+	useEffect(() => setEntry(undefined), [agent.model]);
+	async function load() {
+		request.current?.abort();
+		const controller = new AbortController();
+		request.current = controller;
+		setLoading(true);
+		setError("");
+		setEntry(undefined);
+		try {
+			const cat = await api.commands(agent.id, controller.signal);
+			if (controller.signal.aborted) return;
+			const model = cat.commands.find(
+				(c) =>
+					c.name === "model" &&
+					c.source === "agent" &&
+					!c.terminalOnly &&
+					c.argumentChoices?.length,
+			);
+			if (model) setEntry(model);
+			if (!cat.runnable || !model)
+				setError(cat.reason || "This session does not offer model changes.");
+		} catch {
+			if (!controller.signal.aborted)
+				setError("Could not load models. Reopen to retry.");
+		} finally {
+			if (!controller.signal.aborted) setLoading(false);
+		}
+	}
+	const options = entry?.argumentChoices ?? [];
+	const selected = entry?.currentArgument ?? agent.model;
+	const label = options.find((o) => o.value === selected)?.label;
+	const busy = agent.status === "busy";
+	async function choose(value: string) {
+		if (pending || busy || error || value === selected) return;
+		setPending(true);
+		try {
+			const result = await api.runCommand(agent.id, `/model ${value}`);
+			if (result.result !== "ok") {
+				showToast(result.detail || "Model change failed.", "warn");
+				return;
+			}
+			setEntry((prev) => prev && { ...prev, currentArgument: value });
+			showToast(
+				`Model changed to ${options.find((o) => o.value === value)?.label ?? value}`,
+			);
+		} catch (e) {
+			if (!(e instanceof ProveCancelled))
+				showToast((e as Error).message, "warn");
+		} finally {
+			setPending(false);
+		}
+	}
+	const why = busy ? "Wait for this turn to finish." : error;
+	return (
+		<Picker
+			label="Model"
+			variant="model"
+			testId="model-chip"
+			mobile={mobile}
+			value={selected}
+			display={
+				pending ? "Switching…" : label || shortModel(agent.model) || "Model"
+			}
+			search="Search models"
+			loading={loading ? "Loading models" : null}
+			disabled={pending}
+			empty={why || "No matching models."}
+			options={options.map((o) => ({
+				...o,
+				disabled: !!why,
+				why,
+				sub: o.label === o.value ? undefined : o.value,
+			}))}
+			extra={
+				why && options.length
+					? () => <p className="lp-note">{why}</p>
+					: undefined
+			}
+			onOpen={load}
+			onChange={choose}
+		/>
+	);
+}
+
+function SessionChips(p: ComposerSlotProps) {
+	const a = composerCommandAgent(p.target, p.viaParent);
+	return (
+		<>
+			<ModeChipImpl {...p} />
+			{a &&
+				a.status !== "gone" &&
+				(("capabilities" in a && a.capabilities?.surface === "managed-acp") ||
+					["claude", "opencode", "codex", "pi", "omp"].includes(a.harness)) && (
+					<ModelChip key={a.id} agent={a} mobile={p.compact} />
+				)}
+		</>
+	);
+}
 export const ModeChipDesktop = observer((p: ComposerSlotProps) =>
-	p.compact ? null : <ModeChipImpl {...p} />,
+	p.compact ? null : <SessionChips {...p} />,
 );
 export const ModeChipPhone = observer((p: ComposerSlotProps) =>
-	p.compact ? <ModeChipImpl {...p} /> : null,
+	p.compact ? <SessionChips {...p} /> : null,
 );

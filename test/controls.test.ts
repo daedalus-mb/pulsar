@@ -718,3 +718,110 @@ test("YOLO uses the advertised ACP policy and falls back only without a native c
 		c.setYolo(a.id, false, { kind: "agent", agentId: a.id }),
 	).rejects.toMatchObject({ code: "forbidden" });
 });
+
+test("refuse global or unsupported model changes before sending terminal input", async () => {
+	for (const h of [
+		"antigravity",
+		"cursor",
+		"copilot",
+		"kiro",
+		"vscode",
+		"unknown",
+	]) {
+		const a = aOf(h);
+		const { c } = rig({ agents: [a] });
+		expect((await c.run(a, "/model vendor/model")).result).toBe("unsupported");
+	}
+});
+
+test("Claude uses only the confirmed session key, even with a slow picker", async () => {
+	const prev = process.env.CLAUDE_CONFIG_DIR;
+	const conf = join(dir, "model-qa");
+	process.env.CLAUDE_CONFIG_DIR = conf;
+	try {
+		const a = aOf("claude");
+		fs.mkdirSync(join(conf, "sessions"), { recursive: true });
+		fs.writeFileSync(
+			join(conf, "sessions", "4242.json"),
+			JSON.stringify({ pid: a.pid, sessionId: a.sessionId, status: "idle" }),
+		);
+		fs.mkdirSync(join(conf, "cache", "model-catalog"), { recursive: true });
+		fs.writeFileSync(
+			join(conf, "cache", "model-catalog", "qa-cc.json"),
+			JSON.stringify({
+				fetchedAt: 5,
+				catalog: {
+					surface: "cc",
+					config: { models: [{ id: "claude-sonnet", name: "Sonnet" }] },
+				},
+			}),
+		);
+		for (const safe of [true, false]) {
+			const keys: string[] = [];
+			let frames = 0;
+			let input = "";
+			const { c } = rig({
+				agents: [a],
+				ports: {
+					pane: async () => "%1",
+					sleep: async () => {},
+					text: async (_, t) => {
+						input = t;
+						return { ok: true };
+					},
+					keys: async (_, ks) => {
+						keys.push(...ks);
+						return { ok: true };
+					},
+					capture: async () => {
+						if (!keys.length) return [RULE, `❯ ${input}`, RULE].join("\n");
+						if (keys.includes("s"))
+							return [
+								"❯ /model",
+								"Set model to Sonnet for this session only",
+								RULE,
+								"❯ ",
+								RULE,
+							].join("\n");
+						const second = ++frames > 2;
+						return [
+							"Select model",
+							second ? "1. Opus" : "❯ 1. Opus",
+							second ? "❯ 2. Sonnet" : "2. Sonnet",
+							(safe ? "s to use this session only · " : "") +
+								"enter to save · esc to cancel",
+						].join("\n");
+					},
+				},
+			});
+			expect((await c.run(a, "/model unlisted")).result).toBe("unsupported");
+			expect(input).toBe("");
+			expect((await c.run(a, "/model claude-sonnet")).result).toBe(
+				safe ? "ok" : "failed",
+			);
+			expect(input).toBe("/model");
+			expect(keys).toEqual(["Enter", "Down", safe ? "s" : "Escape"]);
+		}
+	} finally {
+		if (prev === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+		else process.env.CLAUDE_CONFIG_DIR = prev;
+	}
+});
+
+test("pi and OMP switch through their extension and reject busy changes", async () => {
+	for (const h of ["pi", "omp"]) {
+		const a = aOf(h);
+		const calls: unknown[] = [];
+		const { c } = rig({
+			agents: [a],
+			extension: (req) => {
+				calls.push([req.kind, req.line]);
+				return { result: "ok" };
+			},
+		});
+		expect((await c.run(a, "/model vendor/next")).result).toBe("ok");
+		a.status = "busy";
+		expect((await c.run(a, "/model vendor/other")).result).toBe("busy");
+		expect(calls).toEqual([["setting", "/model vendor/next"]]);
+	}
+});

@@ -326,6 +326,59 @@ describe("ACP Vibe usage & session controls", () => {
 		expect(controls.permissionPolicy).toBeNull();
 	});
 
+	test("model config supersedes legacy choices and respects withdrawal", () => {
+		const controls = new AcpSessionControls();
+		controls.install({
+			models: {
+				currentModelId: "old",
+				availableModels: [
+					null,
+					{ modelId: "old" },
+					{ modelId: "old" },
+					{ modelId: " invalid" },
+					{ modelId: "bad\nvalue" },
+				],
+			},
+			configOptions: [],
+		});
+		expect(controls.commandChoices("model")).toEqual([
+			{ value: "old", label: "old" },
+		]);
+		const model = {
+			id: "model",
+			name: "Model",
+			type: "select" as const,
+			currentValue: "new",
+			options: [{ value: "new", name: "New" }],
+		};
+		controls.update({
+			sessionUpdate: "config_option_update",
+			configOptions: [model],
+		});
+		expect(controls.model).toBe("new");
+		expect(controls.hasChoice("model", "old")).toBe(false);
+		controls.update({
+			sessionUpdate: "config_option_update",
+			configOptions: [
+				model,
+				{
+					...model,
+					id: "provider",
+					category: "model",
+					currentValue: "preferred",
+					options: [{ value: "preferred", name: "Preferred" }],
+				},
+			],
+		});
+		expect(controls.catalog()[0]?.currentArgument).toBe("preferred");
+		controls.update({
+			sessionUpdate: "config_option_update",
+			configOptions: [],
+		});
+		expect(controls.model).toBeNull();
+		expect(controls.catalog()).toEqual([]);
+	});
+
 	test("large model/mode/command catalogs, withdrawal & thinking alias hiding", async () => {
 		const controls = new AcpSessionControls(),
 			mkOpts = (prefix: string, n: number) =>

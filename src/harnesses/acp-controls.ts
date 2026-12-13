@@ -80,10 +80,20 @@ type Category = "mode" | (typeof ACP_SELECTORS)[AcpSelectorCommand]["category"];
 type Selection = { current: string; modes: ModeOption[]; configId?: string };
 
 function selectOption(options: SessionConfigOption[], category: Category) {
-	const opt = options.find(
-		(item) => item.category === category && item.type === "select",
-	);
-	return opt?.type === "select" && validAcpModeId(opt.id) ? opt : null;
+	const opt =
+		options.find(
+			(item) =>
+				item.category === category &&
+				item.type === "select" &&
+				validAcpModeId(item.id),
+		) ??
+		(category === "model"
+			? options.find(
+					(item) =>
+						!item.category && item.type === "select" && item.id === "model",
+				)
+			: undefined);
+	return opt?.type === "select" ? opt : null;
 }
 
 export function acpReportedModel(options: SessionConfigOption[]) {
@@ -111,6 +121,29 @@ function selectionFrom(opt: ReturnType<typeof selectOption>) {
 	};
 }
 
+// Older ACP agents return this field on new/load/resume. The SDK no longer types it.
+type LegacyModels = {
+	currentModelId?: unknown;
+	availableModels?: unknown;
+};
+
+function legacyModelSelection(models: LegacyModels): Selection {
+	const modes = new Map<string, ModeOption>();
+	if (Array.isArray(models.availableModels)) {
+		for (const item of models.availableModels) {
+			const id = item?.modelId;
+			if (!validAcpModeId(id) || id !== id.trim() || modes.has(id)) continue;
+			const label =
+				typeof item.name === "string" && item.name.trim() ? item.name : id;
+			modes.set(id, { id, label: label.slice(0, 120) });
+		}
+	}
+	return {
+		current: validAcpModeId(models.currentModelId) ? models.currentModelId : "",
+		modes: [...modes.values()],
+	};
+}
+
 export class AcpSessionControls {
 	private configured: Selection | null = null;
 	permission: Selection | null = null;
@@ -122,7 +155,10 @@ export class AcpSessionControls {
 		collaboration: null,
 	};
 	commands: CommandEntry[] = [];
-	model: string | null = null;
+	get model(): string | null {
+		const current = this.selectors.model?.current;
+		return validAcpModeId(current) ? current : null;
+	}
 
 	get selection(): Selection | null {
 		return this.configured ?? this.legacy ?? this.selectors.collaboration;
@@ -137,9 +173,10 @@ export class AcpSessionControls {
 
 	install(response?: {
 		modes?: SessionModeState | null;
+		models?: LegacyModels | null;
 		configOptions?: SessionConfigOption[] | null;
 	}) {
-		const { modes, configOptions } = response ?? {};
+		const { modes, models, configOptions } = response ?? {};
 		if (modes)
 			this.legacy = {
 				current: modes.currentModeId,
@@ -147,6 +184,7 @@ export class AcpSessionControls {
 					modeOption(item.id, item.name, item.description),
 				),
 			};
+		if (models) this.selectors.model = legacyModelSelection(models);
 		if (configOptions) this.config(configOptions);
 	}
 
@@ -207,9 +245,12 @@ export class AcpSessionControls {
 		for (const [k, { category }] of Object.entries(ACP_SELECTORS) as [
 			AcpSelectorCommand,
 			(typeof ACP_SELECTORS)[AcpSelectorCommand],
-		][])
-			this.selectors[k] = configSelection(options, category);
-		this.model = acpReportedModel(options);
+		][]) {
+			const next = configSelection(options, category);
+			// Legacy models are independent of unrelated config snapshots.
+			if (k === "model" && !next && !this.selectors.model?.configId) continue;
+			this.selectors[k] = next;
+		}
 		this.configured = configSelection(options, "mode");
 		const permission = options.find(
 			(item) =>
@@ -296,6 +337,15 @@ export class AcpSessionControls {
 				opts,
 			);
 			this.config(res.configOptions);
+		} else if (kind === "model") {
+			await agent.request(
+				"session/set_model",
+				{ sessionId, modelId: target },
+				opts,
+			);
+			// The legacy response is empty. Prefer any newer provider update.
+			if (this.selectors.model === sel)
+				this.selectors.model = { ...sel, current: target };
 		} else {
 			await agent.request(
 				"session/set_mode",

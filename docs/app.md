@@ -72,6 +72,20 @@ Open **Queued** above the composer to see why a message is waiting. When the lis
 - Choose **Stop** to interrupt a supported session. See [harness support](adapters.md#stop).
 - If a new session has no transcript yet, wait for its harness to write the log. Use **Retry** if the app offers it. You can still send a message.
 
+### Change the model in a conversation
+
+When the agent is idle, tap the model beside the chat input, search the list and select a model. Your draft stays in place. The change applies to that conversation only.
+
+| Harness | What the picker needs |
+| --- | --- |
+| Codex | A loaded app-server thread. Only models compatible with the current reasoning effort appear. |
+| Claude Code | A tmux session with a model catalog and the **Use this session only** shortcut. |
+| OpenCode | A confirmed session and an enabled chat model in its project. |
+| pi and OMP | The Pulsar extension and an available model from the harness. |
+| Managed ACP | A provider that advertises a model setting or the legacy session model list. |
+
+Native Antigravity saves model changes as a default. Use a managed session with model selection or launch with `agy --model <name>`. MCP-only integrations such as Cursor, Copilot, Kiro and VS Code do not expose a session model selector.
+
 ### Share a session
 
 On the machine running the agent, open its session and choose **Share session** (under **More** on a phone). Teammates open that machine's app and choose the agent from the list. They use their own identity and passkey to read the transcript, send instructions, and answer prompts. To end access, choose **Shared** on a computer or **More → Make personal** on a phone. [Who can access a shared session](federation.md#share-a-session)

@@ -1579,6 +1579,21 @@ export class Registry {
 		}
 	}
 
+	confirmModel(agent: Agent, model: string) {
+		const current = this.agents.get(agent.id);
+		if (
+			!current ||
+			current.status === "gone" ||
+			current.pid !== agent.pid ||
+			current.meta.resumeKey !== agent.meta.resumeKey ||
+			current.model === model
+		)
+			return;
+		current.model = model;
+		this.finishTags(current);
+		this.emitAgent(current, "update", true);
+	}
+
 	async refreshModels() {
 		for (const agent of this.live()) {
 			if (
@@ -1589,10 +1604,12 @@ export class Registry {
 			)
 				continue;
 			const read = attachedDriver(agent)?.model;
+			const previous = agent.model;
 			const model = read ? await read(agent) : null;
 			if (this.closed) return;
 			if (
 				model &&
+				agent.model === previous &&
 				model !== agent.model &&
 				(agent.sessionId || !agent.model) &&
 				this.get(agent.id) === agent &&

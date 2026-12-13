@@ -169,3 +169,14 @@
 		accent-color: var(--ds-accent-text);
 	}
 }
+.lp-v-model {
+	min-width: 0;
+	max-width: min(28vw, 160px);
+	.composer-chip {
+		max-width: 100%;
+	}
+	.lp-pop {
+		bottom: calc(100% + 6px);
+		left: 0;
+	}
+}

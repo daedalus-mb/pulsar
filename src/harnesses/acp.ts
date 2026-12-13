@@ -1996,6 +1996,9 @@ class Bridge implements AcpSteerHost, BridgeHost {
 		const args = line.slice(name.length + 1).trim();
 		if (isAcpSelectorCommand(name)) {
 			const choices = this.controls.commandChoices(name);
+			// A provider can withdraw its selector after the picker opens.
+			if (name === "model" && args && !choices.length)
+				return fail("This session no longer offers model selection.");
 			const native = this.controls.commands.find((e) => e.name === name);
 			if (choices.length) {
 				if (args && this.controls.hasChoice(name, args))

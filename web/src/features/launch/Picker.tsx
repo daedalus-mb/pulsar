@@ -1,3 +1,4 @@
+import "./launch.css";
 import {
 	ArrowLeftIcon,
 	CheckIcon,
@@ -31,6 +32,7 @@ export function Picker({
 	loading,
 	mobile,
 	variant = "chip",
+	onOpen,
 	icon,
 	extra,
 	disabled,
@@ -46,7 +48,8 @@ export function Picker({
 	empty?: string;
 	loading?: string | null;
 	mobile: boolean;
-	variant?: "hero" | "chip";
+	variant?: "hero" | "chip" | "model";
+	onOpen?: () => void;
 	icon?: ReactNode;
 	extra?: (
 		query: string,
@@ -88,7 +91,7 @@ export function Picker({
 	}, [open]);
 	usePopoverDismiss(open && !mobile, [box], close);
 	const pick = (o: PickerOption | undefined) => {
-		if (!o || o.disabled) return;
+		if (!o || o.disabled || loading || disabled) return;
 		onChange(o.value);
 		close();
 	};
@@ -197,14 +200,24 @@ export function Picker({
 		<div className={`lp lp-v-${variant}`} ref={box}>
 			<button
 				type="button"
-				className={variant === "hero" ? "lp-hero-btn" : "lp-chip"}
+				className={
+					variant === "hero"
+						? "lp-hero-btn"
+						: variant === "model"
+							? "composer-chip"
+							: "lp-chip"
+				}
 				aria-haspopup="listbox"
 				aria-expanded={open}
 				aria-label={`${label}: ${display ?? chosen?.label ?? "none"}`}
 				data-testid={testId}
 				disabled={disabled}
 				title={disabled ? disabledWhy : undefined}
-				onClick={() => (open ? close() : setOpen(true))}
+				onClick={() => {
+					if (open) return close();
+					onOpen?.();
+					setOpen(true);
+				}}
 			>
 				{icon}
 				<span className="ds-ellipsis">{display ?? chosen?.label ?? label}</span>

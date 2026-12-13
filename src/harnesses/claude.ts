@@ -210,6 +210,31 @@ export async function claudeTranscript(
 	return null;
 }
 
+export function claudeTranscriptModel(text: string) {
+	// A session-only switch is logged before the next assistant response.
+	for (const line of text.split("\n").reverse()) {
+		if (!line.includes("<local-command-stdout>") && !line.includes('"model"'))
+			continue;
+		try {
+			const row = JSON.parse(line);
+			if (
+				row.type === "assistant" &&
+				row.message?.model &&
+				!row.message.model.startsWith("<")
+			)
+				return row.message.model;
+			if (row.type === "user" && typeof row.message?.content === "string") {
+				const label =
+					/^<local-command-stdout>Set model to `?([-A-Za-z0-9. ()]+?)`? for this session only<\/local-command-stdout>$/.exec(
+						row.message.content,
+					)?.[1];
+				if (label) return label;
+			}
+		} catch {}
+	}
+	return lastModel(text);
+}
+
 const modelCache = new StatCache<string | null>(1000);
 
 async function claudeModel(
@@ -220,7 +245,7 @@ async function claudeModel(
 	const st = file ? await statAsync(file) : null;
 	return file && st
 		? modelCache.getOrLoad(file, st, async () =>
-				lastModel(await tailAsync(file)),
+				claudeTranscriptModel(await tailAsync(file)),
 			)
 		: null;
 }
@@ -281,7 +306,7 @@ async function scanClaude(): Promise<Scanned[]> {
 					!stamp ||
 					(birth &&
 						process.platform !== "win32" &&
-						Date.parse(birth + " UTC") > stamp.mtimeMs)
+						Date.parse(`${birth} UTC`) > stamp.mtimeMs)
 				)
 					return null;
 				return {

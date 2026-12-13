@@ -839,6 +839,7 @@ export class PulsarService {
 		});
 		this.inspector = this.createInspector(opts.inspectDir);
 		this.controls = new Controls({
+			modelChanged: (agent, model) => this.registry.confirmModel(agent, model),
 			store: this.store,
 			hasAntigravityHook: (agent) => this.registry.hasNativeHook(agent),
 			checkGuardrail: (cmd) => this.guardrails.evaluate(cmd),

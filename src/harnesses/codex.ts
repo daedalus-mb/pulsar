@@ -396,6 +396,10 @@ export const codex: HarnessDriver = {
 	},
 
 	async model(agent) {
+		const live = agent.sessionId
+			? watch?.sessionSettings(agent.sessionId)
+			: undefined;
+		if (live?.connected && live.model) return live.model;
 		const file = agent.sessionId
 			? await codexRolloutAsync(agent.sessionId)
 			: null;

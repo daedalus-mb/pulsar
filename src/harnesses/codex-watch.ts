@@ -38,6 +38,7 @@ const PERMISSIONS = "item/permissions/requestApproval";
 const ELICITATION = "mcpServer/elicitation/request";
 
 type Settings = {
+	model?: string;
 	permissions?: { approvalPolicy: unknown; sandboxPolicy: unknown };
 	mode?: string;
 	policy?: string;
@@ -52,6 +53,7 @@ function object(value: unknown): value is Params {
 function settingsOf(raw: unknown): Settings {
 	if (!object(raw)) return {};
 	const settings: Settings = {};
+	if (typeof raw.model === "string" && raw.model) settings.model = raw.model;
 	const mode = object(raw.collaborationMode) && raw.collaborationMode.mode;
 	if (typeof mode === "string" && mode) settings.mode = mode;
 	const sandbox = raw.sandboxPolicy ?? raw.sandbox;
