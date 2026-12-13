@@ -164,9 +164,12 @@ test("phone + menu OR desktop paste, drag-drop, preview, and unproven upload pro
 		await expect(
 			menu.getByRole("menuitem", { name: "Photo Library" }),
 		).toBeVisible();
-		await menu.getByRole("menuitem", { name: "Don't wake" }).click();
 		await expect(
-			composer.getByRole("button", { name: /^Message options: Don't wake/ }),
+			menu.getByRole("menuitem", { name: "Don't wake" }),
+		).toHaveCount(0);
+		await menu.getByRole("menuitem", { name: "Expect a Reply" }).click();
+		await expect(
+			composer.getByRole("button", { name: "Message options: expect reply" }),
 		).toBeVisible();
 		return;
 	}

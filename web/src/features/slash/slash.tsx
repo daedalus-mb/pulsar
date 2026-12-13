@@ -448,7 +448,7 @@ function ModeChipImpl(p: ComposerSlotProps) {
 	const chip = (
 		<button
 			type="button"
-			className={`mode-chip${m.live || !m.modes.length ? "" : " is-stale"}${m.current === "plan" ? " is-plan" : ""}${m.nativeYolo || (yolo && m.canYolo) ? " is-yolo" : ""}`}
+			className={`composer-chip mode-chip${m.live || !m.modes.length ? "" : " is-stale"}${m.current === "plan" ? " is-plan" : ""}${m.nativeYolo || (yolo && m.canYolo) ? " is-yolo" : ""}`}
 			aria-haspopup="menu"
 			aria-expanded={menu}
 			aria-label={title}
@@ -464,11 +464,11 @@ function ModeChipImpl(p: ComposerSlotProps) {
 				}
 			}}
 		>
-			{label}
+			<span className="truncate">{label}</span>
 			<ChevronDownIcon aria-hidden="true" />
 		</button>
 	);
-	if (p.compact) return <div className="flex px-0.5 pb-1.5">{chip}</div>;
+	if (p.compact) return chip;
 	const root = p.textarea.current?.closest<HTMLElement>(".composer");
 	const docked = (el: ReactNode) => (root ? createPortal(el, root) : el);
 	return (

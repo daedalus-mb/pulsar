@@ -239,7 +239,8 @@ test.describe("real daemon @real", () => {
 		await openRealHome(page, request);
 		await page.goto(`/#/a/${encodeURIComponent(reviewer)}`);
 		const text = `check the lock ${Date.now()}`;
-		await page.getByRole("radio", { name: "Send now" }).click();
+		await page.getByRole("button", { name: /^Delivery: / }).click();
+		await page.getByRole("menuitemradio", { name: "Send now" }).click();
 		await page.locator(".composer-input").fill(text);
 		await page.keyboard.press("ControlOrMeta+Enter");
 		await expect(page.locator(".receipt-line")).toContainText(
@@ -248,7 +249,8 @@ test.describe("real daemon @real", () => {
 		);
 
 		const qBody = `promote once ${Date.now()}`;
-		await page.getByRole("radio", { name: "Next turn" }).click();
+		await page.getByRole("button", { name: /^Delivery: / }).click();
+		await page.getByRole("menuitemradio", { name: "Next turn" }).click();
 		await page.locator(".composer-input").fill(qBody);
 		await page.keyboard.press("ControlOrMeta+Enter");
 		const strip = page.getByTestId("queue-strip");
@@ -278,7 +280,8 @@ test.describe("real daemon @real", () => {
 			if (seen.length === 1) await route.abort("failed");
 			else await route.fulfill({ response: res });
 		});
-		await page.getByRole("radio", { name: "Send now" }).click();
+		await page.getByRole("button", { name: /^Delivery: / }).click();
+		await page.getByRole("menuitemradio", { name: "Send now" }).click();
 		await page.locator(".composer-input").fill(`send this once ${Date.now()}`);
 		await page.keyboard.press("ControlOrMeta+Enter");
 		await expect.poll(() => seen.length).toBe(1);
@@ -300,7 +303,8 @@ test.describe("real daemon @real", () => {
 			await sheet.getByRole("button", { name: "Close" }).click();
 		}
 		const body = `tighten the refresh lock ${Date.now()}`;
-		await page.getByRole("radio", { name: "Send now" }).click();
+		await page.getByRole("button", { name: /^Delivery: / }).click();
+		await page.getByRole("menuitemradio", { name: "Send now" }).click();
 		await page.locator(".composer-input").fill(body);
 		const sent = page.waitForResponse(
 			(r) =>

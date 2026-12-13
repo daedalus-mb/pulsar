@@ -179,7 +179,8 @@ test.describe("ios gestures", () => {
 	}) => {
 		await page.setViewportSize({ width: 375, height: 812 });
 		await openSession(page);
-		await page.getByRole("radio", { name: "Send now" }).tap();
+		await page.getByRole("button", { name: /^Delivery: / }).tap();
+		await page.getByRole("menuitem", { name: "Send now" }).tap();
 		await expect(page.locator("ion-nav")).toHaveJSProperty(
 			"swipeGesture",
 			false,

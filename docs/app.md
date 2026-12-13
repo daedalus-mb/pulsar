@@ -56,7 +56,7 @@ The personal cache holds up to 24 MiB of recent data for up to seven days. It ex
 
 Open an agent to follow its transcript. Expand **Worked for…** to see routine tool calls from a finished turn. Open the turn's changed-files summary to inspect edits reported by that turn, including subagent edits. Use **Load earlier messages** for older events. To link to an agent's reply on a computer, hover over it and choose **Copy message link**. On a phone, press and hold a message and choose **Copy Message Link**.
 
-Choose how to deliver your message.
+Select the delivery pill in the composer to change when your message arrives. It defaults to **Next turn**.
 
 | Choice | When to use it |
 | --- | --- |

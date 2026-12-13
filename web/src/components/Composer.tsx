@@ -52,6 +52,7 @@ import {
 import {
 	choicesFor,
 	PRIORITY_HINT,
+	PriorityChip,
 	PriorityPicker,
 } from "./composer/PriorityPicker.tsx";
 import { Receipts } from "./composer/Receipts.tsx";
@@ -467,10 +468,13 @@ function ComposerImpl({
 			? target.agent
 			: null;
 	const choices = choicesFor(busySteer ?? busyRecipient?.capabilities?.steer);
-	const showTiming =
-		busySteer === true ||
-		(!!busyRecipient &&
-			(busyRecipient.capabilities?.steer ?? busyRecipient.reach === "push"));
+	const chat =
+		target.kind === "agent" ||
+		(target.kind === "ids" && (viaParent || !!target.workspaceAgent));
+	const Timing = compact ? PhoneDelivery : PriorityChip;
+	const timing = chat ? (
+		<Timing choices={choices} value={priority} onChange={setPriority} />
+	) : null;
 
 	const submitBtn = !stopMode && (
 		<PromptInputSubmit
@@ -522,13 +526,6 @@ function ComposerImpl({
 					onDismiss={() => setDeepLinkNotice(null)}
 				/>
 			)}
-			{compact && showTiming && (
-				<PriorityPicker
-					value={priority}
-					onChange={setPriority}
-					choices={choices}
-				/>
-			)}
 			{!compact && showTo && (
 				<div className="composer-to">
 					<span className="muted">To</span>{" "}
@@ -541,6 +538,10 @@ function ComposerImpl({
 			)}
 			{compact ? (
 				<ComposerActionsProvider value={actionsApi}>
+					<div className="flex items-center gap-2 px-0.5 pb-1.5 empty:hidden">
+						<Slot name="composer.controls" {...slot} />
+						{timing}
+					</div>
 					<Slot name="composer.top" {...slot} />
 					<PromptInput
 						keepTextOnSubmit
@@ -550,7 +551,7 @@ function ComposerImpl({
 						<ComposerPlus
 							actions={actions}
 							priorities={choices}
-							hidePriorities={showTiming}
+							hidePriorities={chat}
 							priority={priority}
 							onPriority={setPriority}
 							expectReply={expectReply}
@@ -570,11 +571,13 @@ function ComposerImpl({
 					<PromptInputFooter className="composer-bar">
 						<PromptInputTools className="composer-tools">
 							<Slot name="composer.left" {...slot} />
-							<PriorityPicker
-								value={priority}
-								onChange={setPriority}
-								choices={choices}
-							/>
+							{timing ?? (
+								<PriorityPicker
+									value={priority}
+									onChange={setPriority}
+									choices={choices}
+								/>
+							)}
 							<label className="check d-toggle">
 								<input
 									type="checkbox"
@@ -641,6 +644,13 @@ function ComposerImpl({
 	);
 }
 
+const PhoneDelivery = lazy<Parameters<typeof PriorityChip>[0]>(
+	() =>
+		import("../mobile/ComposerPlus.tsx").then((m) => ({
+			default: m.PhoneDelivery,
+		})),
+	() => <span className="composer-chip w-24 ds-sk" aria-hidden="true" />,
+);
 const ComposerPlus = lazy(
 	() => import("../mobile/ComposerPlus.tsx"),
 	() => (

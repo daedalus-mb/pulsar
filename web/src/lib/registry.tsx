@@ -56,6 +56,7 @@ export interface SlotProps {
 	"composer.right": ComposerSlotProps;
 	"composer.end": ComposerSlotProps;
 	"composer.top": ComposerSlotProps;
+	"composer.controls": ComposerSlotProps;
 	"home.search": { query: string };
 	"home.fab": object;
 }
@@ -76,6 +77,7 @@ const slots: { [K in SlotName]: Registry<SlotEntry<K>> } = {
 	"composer.left": new Registry(),
 	"composer.right": new Registry(),
 	"composer.top": new Registry(),
+	"composer.controls": new Registry(),
 	"composer.end": new Registry(),
 	"home.search": new Registry(),
 	"home.fab": new Registry(),

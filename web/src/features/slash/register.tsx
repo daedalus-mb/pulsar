@@ -8,7 +8,7 @@ registerSlot("composer.top", {
 	id: "composer.slash",
 	component: lazy(() => load().then((m) => ({ default: m.SlashMenu })), none),
 });
-registerSlot("composer.top", {
+registerSlot("composer.controls", {
 	id: "composer.mode",
 	order: -10,
 	component: lazy(

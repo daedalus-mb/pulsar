@@ -1,3 +1,6 @@
+import { CheckIcon, ChevronDownIcon } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
+import "./chip.css";
 import type { Priority } from "../../api/types.ts";
 
 export const PRIORITY_HINT: Record<Priority, string> = {
@@ -29,6 +32,65 @@ export function choicesFor(steer?: boolean) {
 					: p,
 			)
 		: PRIORITIES;
+}
+
+export function PriorityChip({
+	choices,
+	value,
+	onChange,
+}: {
+	choices: typeof PRIORITIES;
+	value: Priority;
+	onChange: (p: Priority) => void;
+}) {
+	const current = choices.find((p) => p.value === value)!;
+	return (
+		<DropdownMenu.Root modal={false}>
+			<DropdownMenu.Trigger asChild>
+				<button
+					type="button"
+					className="composer-chip shrink-0 whitespace-nowrap"
+					aria-label={`Delivery: ${current.label}`}
+					title={current.hint}
+				>
+					{current.label}
+					<ChevronDownIcon aria-hidden="true" />
+				</button>
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Portal>
+				<DropdownMenu.Content
+					side="top"
+					align="start"
+					sideOffset={8}
+					collisionPadding={12}
+					aria-label="Delivery"
+					className="z-[1000] min-w-44 rounded-2xl p-1 border border-[var(--ds-border)] bg-[var(--ds-surface)] text-[var(--ds-text)] shadow-[var(--ds-shadow-lg)]"
+				>
+					<DropdownMenu.RadioGroup
+						value={value}
+						onValueChange={(v) => onChange(v as Priority)}
+					>
+						{choices.map((p) => (
+							<DropdownMenu.RadioItem
+								key={p.value}
+								value={p.value}
+								title={p.hint}
+								className="flex items-center gap-3 justify-between rounded-xl px-3 min-h-9 pointer-coarse:min-h-11 text-sm pointer-coarse:text-base cursor-pointer outline-none data-highlighted:bg-[var(--ds-surface-hover)]"
+							>
+								{p.label}
+								<DropdownMenu.ItemIndicator>
+									<CheckIcon
+										className="size-4 text-[var(--ds-link)]"
+										aria-hidden="true"
+									/>
+								</DropdownMenu.ItemIndicator>
+							</DropdownMenu.RadioItem>
+						))}
+					</DropdownMenu.RadioGroup>
+				</DropdownMenu.Content>
+			</DropdownMenu.Portal>
+		</DropdownMenu.Root>
+	);
 }
 
 function PriorityPickerImpl({

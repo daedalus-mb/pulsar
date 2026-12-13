@@ -19,18 +19,6 @@
 }
 
 .mode-chip {
-	@apply inline-flex items-center gap-0.5 h-6 rounded-full bg-transparent text-xs cursor-pointer border border-[var(--ds-border)] text-[var(--ds-text-2)];
-	padding: 0 6px 0 8px;
-	&:hover {
-		background: var(--ds-surface-hover);
-	}
-	&:focus-visible {
-		outline: 2px solid var(--ds-focus);
-		outline-offset: 1px;
-	}
-	svg {
-		@apply w-3 h-3;
-	}
 	&.is-plan {
 		border-color: var(--ds-accent-ring, var(--ds-border));
 		@apply bg-[var(--ds-accent-soft)] text-[var(--ds-accent-text)];

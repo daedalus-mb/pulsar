@@ -1,4 +1,5 @@
 import {
+	ChevronDownIcon,
 	CornerDownRightIcon,
 	MessageSquareReplyIcon,
 	MoonIcon,
@@ -16,6 +17,58 @@ const PRIORITY_ICON = {
 	fyi: MoonIcon,
 } as const;
 
+type Choices = { value: Priority; label: string }[];
+function deliveryItems(
+	priorities: Choices,
+	priority: Priority,
+	onPriority: (p: Priority) => void,
+) {
+	return priorities.map((p) => {
+		const I = PRIORITY_ICON[p.value];
+		return {
+			label: p.label,
+			icon: <I className="size-5" aria-hidden="true" />,
+			active: priority === p.value,
+			onSelect: () => onPriority(p.value),
+		};
+	});
+}
+export function PhoneDelivery({
+	choices,
+	value,
+	onChange,
+}: {
+	choices: Choices;
+	value: Priority;
+	onChange: (p: Priority) => void;
+}) {
+	const [open, setOpen] = useState(false);
+	const btn = useRef<HTMLButtonElement>(null);
+	const current = choices.find((p) => p.value === value)!;
+	return (
+		<>
+			<button
+				ref={btn}
+				type="button"
+				className="composer-chip shrink-0 whitespace-nowrap"
+				aria-haspopup="menu"
+				aria-expanded={open}
+				aria-label={`Delivery: ${current.label}`}
+				onClick={() => setOpen(true)}
+			>
+				{current.label}
+				<ChevronDownIcon aria-hidden="true" />
+			</button>
+			<Menu
+				open={open}
+				onClose={() => setOpen(false)}
+				target={btn}
+				label="Delivery"
+				items={deliveryItems(choices, value, onChange)}
+			/>
+		</>
+	);
+}
 export default function ComposerPlus({
 	actions,
 	priorities,
@@ -43,15 +96,7 @@ export default function ComposerPlus({
 			disabled: a.disabled,
 			onSelect: a.run,
 		})),
-		...(hidePriorities ? [] : priorities).map((p) => {
-			const I = PRIORITY_ICON[p.value];
-			return {
-				label: p.label,
-				icon: <I className={icon} aria-hidden="true" />,
-				active: priority === p.value,
-				onSelect: () => onPriority(p.value),
-			};
-		}),
+		...(hidePriorities ? [] : deliveryItems(priorities, priority, onPriority)),
 		{
 			label: "Expect a Reply",
 			icon: <MessageSquareReplyIcon className={icon} aria-hidden="true" />,
@@ -59,15 +104,22 @@ export default function ComposerPlus({
 			onSelect: () => onExpectReply(!expectReply),
 		},
 	];
-	const marked = priority !== "normal" || expectReply;
+	const marked = (!hidePriorities && priority !== "normal") || expectReply;
 	const current = priorities.find((p) => p.value === priority);
-	const label = `Message options${marked ? `: ${current?.label ?? ""}${expectReply ? ", expect reply" : ""}` : ""}`;
+	const label = [
+		"Message options",
+		[!hidePriorities && marked && current?.label, expectReply && "expect reply"]
+			.filter(Boolean)
+			.join(", "),
+	]
+		.filter(Boolean)
+		.join(": ");
 	return (
 		<div className="m-prio">
 			<button
 				ref={btn}
 				type="button"
-				className={`m-prio-btn m-plus${priority === "normal" ? "" : ` p-${priority}`}`}
+				className={`m-prio-btn m-plus${hidePriorities || priority === "normal" ? "" : ` p-${priority}`}`}
 				aria-haspopup="menu"
 				aria-expanded={open}
 				aria-label={label}
