@@ -1,10 +1,19 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdtemp, readFile, rename, rm } from "node:fs/promises";
+import { lstat, mkdtemp, readFile, rename, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+
+export async function exists(path: string) {
+	try {
+		await lstat(path);
+		return true;
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+		throw error;
+	}
+}
 
 export const app = "/Applications/TailRemote.app";
 export const bundle = "com.reddawn.tailremote";
@@ -46,7 +55,7 @@ export async function verifyApp(path = app) {
 }
 export async function installDesktop() {
 	if (!supported) throw Error("Requires an Apple silicon Mac.");
-	if (existsSync(app)) return verifyApp();
+	if (await exists(app)) return verifyApp();
 	const dir = await mkdtemp(join(tmpdir(), "pulsar-desktop-"));
 	const dmg = join(dir, "host.dmg"),
 		mount = join(dir, "mount");
@@ -87,7 +96,7 @@ export async function installDesktop() {
 				const copy = join(stage, "TailRemote.app");
 				await command("/usr/bin/ditto", [source, copy], 60000);
 				await verifyApp(copy);
-				if (existsSync(app)) throw Error("TailRemote already installed.");
+				if (await exists(app)) throw Error("TailRemote already installed.");
 				await rename(copy, app);
 			} finally {
 				await rm(stage, { recursive: true, force: true });

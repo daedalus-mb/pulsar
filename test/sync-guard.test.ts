@@ -24,6 +24,8 @@ const ENTRIES = [
 
 /** Runtime-reachable modules that hold CLI-only code, and why that is safe. */
 const CLI_ONLY: Record<string, string> = {
+	"setup/state.ts":
+		"Setup preferences and undo records read by setup and mesh CLI commands only",
 	"setup/files.ts":
 		"drivers' `setup` sections (detect, configured, plan): run by `pulsar setup` and doctor only",
 	"setup/actions.ts": "setup plans and undo records: `pulsar setup` only",

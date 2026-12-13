@@ -52,7 +52,7 @@ describe("notice card & labels", () => {
 		expect(fin).not.toContain("{&quot;type&quot;");
 
 		const quiet = card(ev({ type: "idle_notification", color: "green" }));
-		expect(quiet).toMatch(/ds-notice-quiet[\s\S]*role="status"[\s\S]*>idle</);
+		expect(quiet).toMatch(/ds-notice-quiet[\s\S]*role="status"[\s\S]*>Idle</);
 		expect(quiet).not.toContain("ds-notice-card");
 
 		const err = card(gallery(/Chromium did not start/));

@@ -81,7 +81,7 @@ export function registerDesktop(
 	});
 	api.post("/desktop/options", async (c) => {
 		const me = who(c);
-		const revision = host.desktopRevision(me.nodeId);
+		const revision = await host.desktopRevision(me.nodeId);
 		if (!revision) fail("forbidden", "Device not selected.");
 		const audience =
 			c.req.query("audience") === "tailnet" ? "tailnet" : "private";
@@ -99,7 +99,7 @@ export function registerDesktop(
 		let ok = false;
 		let tailnet = false;
 		try {
-			const revision = host.desktopRevision(me.nodeId);
+			const revision = await host.desktopRevision(me.nodeId);
 			const { requestId, assertion } = parse(
 				SessionVerifyBody,
 				await jsonBody(c),

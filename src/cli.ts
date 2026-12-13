@@ -317,7 +317,7 @@ const DELEGATE: Record<string, (rest: string[]) => Promise<void> | void> = {
 	},
 	worker: async (r) => {
 		if (r.length === 1 && r[0] === "desktop-guard" && process.send) {
-			(await import("./setup/desktop.ts")).guardDesktop();
+			await (await import("./setup/desktop.ts")).guardDesktop();
 			return;
 		}
 		if (r.length !== 1 || r[0] !== "native-wake" || !process.send)

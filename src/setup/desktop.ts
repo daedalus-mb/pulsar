@@ -1,11 +1,5 @@
 import { fork, spawn } from "node:child_process";
-import {
-	existsSync,
-	readFileSync,
-	renameSync,
-	rmSync,
-	writeFileSync,
-} from "node:fs";
+import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -23,6 +17,7 @@ import {
 	app,
 	bundle,
 	command,
+	exists,
 	installDesktop,
 	supported,
 	verifyApp,
@@ -50,17 +45,17 @@ const config = z.object({
 type Config = z.infer<typeof config>;
 const file = () => join(stateDir(), "desktop.json");
 const executable = `${app}/Contents/MacOS/TailRemote`;
-export const configured = () => existsSync(file());
-function read() {
-	return config.parse(JSON.parse(readFileSync(file(), "utf8")));
+export const configured = () => exists(file());
+async function read() {
+	return config.parse(JSON.parse(await readFile(file(), "utf8")));
 }
-function save(c: Config) {
+async function save(c: Config) {
 	const temp = `${file()}.${crypto.randomUUID()}`;
-	writeFileSync(temp, JSON.stringify(config.parse(c)), {
+	await writeFile(temp, JSON.stringify(config.parse(c)), {
 		mode: 0o600,
 		flag: "wx",
 	});
-	renameSync(temp, file());
+	await rename(temp, file());
 }
 const ts = (...args: string[]) =>
 	command("/Applications/Tailscale.app/Contents/MacOS/Tailscale", args);
@@ -71,14 +66,14 @@ const policyMessage =
 	"Restrict TCP 7443 on this Mac to the selected device in Tailscale, then check again.";
 const settings = () =>
 	join(homedir(), "Library/Application Support/TailRemote/settings.json");
-function safeSettings() {
+async function safeSettings() {
 	if (
 		process.env.TAILREMOTE_SETTINGS_PATH ||
-		existsSync("/var/run/tailremote/input.sock")
+		(await exists("/var/run/tailremote/input.sock"))
 	)
 		return false;
-	if (!existsSync(settings())) return true;
-	const direct = JSON.parse(readFileSync(settings(), "utf8")).directNetwork;
+	if (!(await exists(settings()))) return true;
+	const direct = JSON.parse(await readFile(settings(), "utf8")).directNetwork;
 	return direct === undefined || direct?.enabled === false;
 }
 async function running() {
@@ -172,7 +167,7 @@ async function inspect(
 ): Promise<DesktopState> {
 	if (node && node !== c.peer)
 		return { message: "Use the device selected on this Mac." };
-	if (!supported || !existsSync(app))
+	if (!supported || !(await exists(app)))
 		return { message: "Install TailRemote on an Apple silicon Mac." };
 	const m = c.managed;
 	if (!m && (await running()))
@@ -184,7 +179,7 @@ async function inspect(
 			message: "Check the selected device and Tailscale HTTPS on the Mac.",
 		};
 	const dns = new URL(v.url).hostname;
-	if (!safeSettings())
+	if (!(await safeSettings()))
 		return { message: "Disable Direct Network and remote unlock on the Mac." };
 	if ((await serve(dns)) !== (m ? "ours" : "free"))
 		return {
@@ -254,7 +249,7 @@ export async function desktopState(node?: string): Promise<DesktopState> {
 	let managed = false;
 	let tailnet: boolean | undefined;
 	try {
-		if (!configured())
+		if (!(await configured()))
 			return {
 				setup: supported,
 				message:
@@ -264,7 +259,7 @@ export async function desktopState(node?: string): Promise<DesktopState> {
 							? "Set up this Mac in Terminal."
 							: "Desktop control requires an Apple silicon Mac.",
 			};
-		const c = read();
+		const c = await read();
 		managed = !!c.managed;
 		tailnet = c.managed?.tailnet;
 		return {
@@ -276,9 +271,9 @@ export async function desktopState(node?: string): Promise<DesktopState> {
 		return { message: failed, managed, tailnet, retry: true };
 	}
 }
-export function desktopRevision(node: string) {
-	if (!configured()) return null;
-	const c = read();
+export async function desktopRevision(node: string) {
+	if (!(await configured())) return null;
+	const c = await read();
 	return node === c.peer ? c.revision : null;
 }
 let queue = Promise.resolve();
@@ -291,8 +286,8 @@ function serial<T>(action: () => Promise<T>) {
 	return next;
 }
 async function stop() {
-	if (!configured()) return;
-	const c = read(),
+	if (!(await configured())) return;
+	const c = await read(),
 		m = c.managed;
 	if (!m) return;
 	if (await running()) {
@@ -306,12 +301,12 @@ async function stop() {
 	if ((await serve(m.dns)) === "ours") await ts("serve", "--https=7443", "off");
 	if ((await serve(m.dns)) !== "free") throw Error("Check Serve");
 	delete c.managed;
-	save(c);
+	await save(c);
 }
 export const stopDesktop = () => serial(stop);
 // An independent process receives EOF if the daemon dies without running close().
-export function guardDesktop() {
-	const original = read();
+export async function guardDesktop() {
+	const original = await read();
 	const m = original.managed;
 	if (!m || !process.send) return;
 	let checking = false;
@@ -329,7 +324,7 @@ export function guardDesktop() {
 		if (checking) return;
 		checking = true;
 		try {
-			const c = read();
+			const c = await read();
 			if (
 				c.revision !== original.revision ||
 				c.managed?.birth !== m.birth ||
@@ -348,11 +343,12 @@ export function guardDesktop() {
 		clearInterval(timer);
 		void end().catch(() => {});
 	});
+	if (!process.connected) return end();
 	process.send("watching");
 }
 export function openDesktop(node: string, revision: string, tailnet = false) {
 	return serial(async () => {
-		const c = read();
+		const c = await read();
 		if (node !== c.peer || revision !== c.revision)
 			throw Error("Policy changed");
 		const state = await inspect(c, node);
@@ -378,7 +374,7 @@ export function openDesktop(node: string, revision: string, tailnet = false) {
 				bundle,
 				"ConfiguredLoginItem",
 			])) !== "1" ||
-			read().revision !== revision
+			(await read()).revision !== revision
 		)
 			throw Error("Startup settings changed");
 		const child = spawn(executable, ["--headless"], { stdio: "ignore" });
@@ -395,7 +391,7 @@ export function openDesktop(node: string, revision: string, tailnet = false) {
 				until: Date.now() + 900000,
 				tailnet,
 			};
-			save(c);
+			await save(c);
 			const guard = fork(process.argv[1]!, ["worker", "desktop-guard"], {
 				execArgv: [],
 				detached: true,
@@ -446,10 +442,11 @@ export function openDesktop(node: string, revision: string, tailnet = false) {
 export function watchDesktop(onStop: () => void) {
 	let busy = false;
 	const timer = setInterval(() => {
-		if (!configured() || busy) return;
+		if (busy) return;
 		busy = true;
 		void serial(async () => {
-			const c = read();
+			if (!(await configured())) return;
+			const c = await read();
 			if (!c.managed) return;
 			if (!(await inspect(c, undefined, false).catch(() => null))?.canOpen) {
 				await stop();
@@ -466,10 +463,10 @@ export function watchDesktop(onStop: () => void) {
 }
 export async function disableDesktop() {
 	await stopDesktop();
-	rmSync(file(), { force: true });
+	await rm(file(), { force: true });
 }
 async function reviewDesktop() {
-	const c = read();
+	const c = await read();
 	const n = await net();
 	if (!viewer(n, c.host, c.peer)) throw Error("Check the selected device");
 	console.log(
@@ -497,13 +494,13 @@ async function chooseAudience() {
 export async function enrollDesktop(peer: string, allowTailnet = false) {
 	const n = await net();
 	const v = viewer(n, n.Self.ID, peer);
-	if (!v || (await running()) || !safeSettings())
+	if (!v || (await running()) || !(await safeSettings()))
 		throw Error("Check the device and quit TailRemote.");
 	await verifyApp();
 	await ensureStateDir();
-	if (configured() && read().managed)
+	if ((await configured()) && (await read()).managed)
 		throw Error("Stop the current desktop first.");
-	save({
+	await save({
 		host: n.Self.ID,
 		peer,
 		version,
@@ -531,17 +528,20 @@ export async function setupDesktop(
 			);
 		return explicit ? 1 : 0;
 	}
-	if (!explicit && (configured() || loadState()?.declined?.includes("desktop")))
+	if (
+		!explicit &&
+		((await configured()) || loadState()?.declined?.includes("desktop"))
+	)
 		return 0;
 	try {
-		if (configured()) {
+		if (await configured()) {
 			console.log((await desktopState()).message);
 			if (await confirm("Stop and turn off managed desktop access?", false)) {
 				await disableDesktop();
 				return 0;
 			}
 			if (!(await confirm("Change the selected device?", false))) {
-				const c = read();
+				const c = await read();
 				if (c.managed) {
 					console.log("Stop the desktop before changing access.");
 					return 0;
@@ -558,13 +558,13 @@ export async function setupDesktop(
 		);
 		if (
 			!(await confirm(
-				existsSync(app)
+				(await exists(app))
 					? "Manage this TailRemote installation with Pulsar?"
 					: "Install TailRemote and control this Mac from your phone?",
 				false,
 			))
 		) {
-			if (!configured()) saveDeclined("desktop");
+			if (!(await configured())) saveDeclined("desktop");
 			return 0;
 		}
 		const n = await net();

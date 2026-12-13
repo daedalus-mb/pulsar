@@ -46,7 +46,7 @@ test("desktop launch requires fresh device-bound proof even with a cached sessio
 		{ api, service, relyingParty: () => ({}) } as unknown as HttpRouteContext,
 		() => origin,
 		{
-			desktopRevision: (id) => (id === "phone" ? "rev" : null),
+			desktopRevision: async (id) => (id === "phone" ? "rev" : null),
 			desktopState: async () => ({ message: "ok" }),
 			openDesktop: async (_node, _revision, tailnet) => {
 				wide = !!tailnet;
