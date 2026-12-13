@@ -848,9 +848,6 @@ html.ios
 	font-size: var(--p-sub);
 	font-weight: 600;
 }
-.p-agent .session {
-	height: 100%;
-}
 
 /* ------------------------------------------------------------ settings */
 
@@ -999,13 +996,6 @@ ion-button.p-back span {
 	padding-inline: 4px 8px;
 }
 
-/* The agent page's bars don't overlay the conversation (IonContent isn't
-   fullscreen there), so the ds column needs no insets. */
-.p-agent {
-	--ds-conv-inset-top: 0px;
-	--ds-conv-inset-bottom: 0px;
-}
-
 /* Bars: solid. Content scrolls under the header and never shows through it
    or through the status-bar area above it (no ghosted titles under the
    bar's buttons); a hairline marks the edge once content is beneath. */
@@ -1034,12 +1024,7 @@ ion-content {
 	--padding-start: var(--sal);
 	--padding-end: var(--sar);
 }
-ion-content.p-agent {
-	--padding-start: 0px;
-	--padding-end: 0px;
-}
-/* The agent page lays out its own scroller and composer, inset by them. */
-ion-content > :not([slot="fixed"], .p-agent-body) {
+ion-content > :not([slot="fixed"]) {
 	--sal: 0px;
 	--sar: 0px;
 	--ion-safe-area-left: 0px;
@@ -1056,8 +1041,12 @@ ion-header.header-collapse-condense ion-toolbar {
 }
 
 /* Messages: actions live in a long-press menu, not a row under each turn. */
-.p-agent-body {
-	height: 100%;
+.p-agent {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+	background: var(--p-plain);
 	-webkit-touch-callout: none;
 }
 .p-agent .p-pressed > :is(.ds-parts, .ds-bubble, .ds-peer-body) {

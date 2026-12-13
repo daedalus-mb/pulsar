@@ -29,14 +29,13 @@ html.k-material {
 	--p-tabbar-clear: calc(var(--p-tabbar-h) + var(--sab));
 }
 
-/* A tab's root page scrolls its last row clear of the tab bar (on top of
-   the page's own bottom padding). */
-html.p-tabs ion-nav > .ion-page:last-child > ion-content::part(scroll) {
-	padding-bottom: calc(
-		var(--padding-bottom, 0px) +
-		var(--p-tabbar-clear) +
-		8px
-	);
+/* The tab bar already includes the bottom safe area. Keep the clearance
+   on the scroll host so nested lists do not reserve it a second time. */
+html.p-tabs ion-content.p-tab-root::part(scroll) {
+	padding-bottom: calc(var(--p-tabbar-clear) + 8px);
+}
+html.p-tabs .p-tab-root .p-list {
+	padding-bottom: 0;
 }
 
 .p-tabbar {

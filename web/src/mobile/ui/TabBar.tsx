@@ -139,8 +139,8 @@ function TabBarImpl() {
 		return () => clearTimeout(t);
 	}, []);
 	useEffect(() => {
-		document.documentElement.classList.toggle("p-tabs", shown);
-	}, [shown]);
+		document.documentElement.classList.toggle("p-tabs", !expanded);
+	}, [expanded]);
 	if (expanded) return <Workspace />;
 	return (
 		<Tabbar

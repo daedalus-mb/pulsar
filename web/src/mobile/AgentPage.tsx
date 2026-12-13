@@ -47,11 +47,10 @@ import { approvalItem, can, findAgent, offlineView } from "../lib/store.ts";
 import { showInactive, subagentsLabel } from "../lib/subagents.ts";
 import { useMedia } from "../lib/use-media.ts";
 import SessionView from "../session/SessionView.tsx";
-import { AgentBar, useUnderGlass } from "./AgentBar.tsx";
+import { AgentBar } from "./AgentBar.tsx";
 import { type ActionId, agentButtons } from "./actions.ts";
 import { now } from "./clock.ts";
-import { IonButton, IonContent, IonToolbar } from "./ionic.ts";
-import { isMaterial } from "./platform.ts";
+import { IonButton, IonToolbar } from "./ionic.ts";
 import { AgentStatus, harnessName } from "./rows.tsx";
 import { SubagentsSection } from "./SubagentsSection.tsx";
 import { Menu, type MenuItem } from "./ui/Menu.tsx";
@@ -316,8 +315,6 @@ const ApprovalBanner = observer(function ApprovalBanner({
 
 function AgentPageImpl({ id }: { id: string }) {
 	const [checkpointsOpen, setCheckpointsOpen] = useState(false);
-	const content = useRef<HTMLIonContentElement | null>(null);
-	useUnderGlass(content);
 	const a = useAgent(id).data ?? findAgent(id);
 	const messageMenu = useMessageMenu(
 		id,
@@ -388,16 +385,9 @@ function AgentPageImpl({ id }: { id: string }) {
 					</>
 				}
 			/>
-			<IonContent
-				ref={content}
-				scrollY={false}
-				fullscreen={!isMaterial}
-				className="p-plain p-agent"
-			>
-				<div className="p-agent-body" {...messageMenu}>
-					<SessionView id={id} mobile />
-				</div>
-			</IonContent>
+			<div className="p-agent" {...messageMenu}>
+				<SessionView id={id} mobile />
+			</div>
 			{checkpointsOpen && a && (
 				<Suspense fallback={null}>
 					<AgentControlPanels

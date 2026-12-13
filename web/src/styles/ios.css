@@ -317,15 +317,8 @@
 /* --------------------------------------------------------------- session */
 
 .session.mobile {
-	position: absolute;
-	inset: 0;
-	display: flex;
-	flex-direction: column;
-	height: auto;
 	background: var(--m-plain);
 	font-size: 1rem;
-	/* The nav bar overlays the conversation (see conversation.css). */
-	--ds-conv-inset-top: var(--m-nav);
 }
 
 .session.mobile .ds-scroller {

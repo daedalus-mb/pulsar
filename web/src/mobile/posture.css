@@ -26,14 +26,12 @@
    keyboard reduces the visual viewport, use the existing keyboard dock. */
 @media (vertical-viewport-segments: 2) {
 	html[data-platform="phone"]:not([data-vv])
-		ion-content.p-agent
-		.p-agent-body
+		.p-agent
 		> .session.mobile:has(> .m-composer) {
 		--ds-conv-inset-bottom: 12px;
 	}
 	html[data-platform="phone"]:not([data-vv])
-		ion-content.p-agent
-		.p-agent-body
+		.p-agent
 		> .session.mobile:has(> .m-composer)
 		> .m-composer {
 		position: relative;
@@ -56,8 +54,7 @@
 		overflow-y: auto;
 	}
 	html[data-platform="phone"]:not([data-vv])
-		ion-content.p-agent
-		.p-agent-body
+		.p-agent
 		> .session.mobile
 		.m-composer
 		.m-prompt {
@@ -66,8 +63,7 @@
 		min-height: 44px;
 	}
 	html[data-platform="phone"]:not([data-vv])
-		ion-content.p-agent
-		.p-agent-body
+		.p-agent
 		> .session.mobile
 		.m-composer
 		.composer-input {
@@ -77,8 +73,7 @@
 		max-height: none;
 	}
 	html[data-platform="phone"]:not([data-vv])
-		ion-content.p-agent
-		.p-agent-body
+		.p-agent
 		> .session.mobile
 		.m-composer
 		:is(.m-prio-btn, .m-send) {
@@ -86,8 +81,7 @@
 		min-height: 44px;
 	}
 	html[data-platform="phone"]:not([data-vv])
-		ion-content.p-agent
-		.p-agent-body
+		.p-agent
 		> .session.mobile
 		.m-composer
 		.m-send {

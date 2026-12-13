@@ -131,11 +131,9 @@ const SCREENS: [string, (page: Page, auth: string) => Promise<void>][] = [
 			await p.goto(`/#/a/${encodeURIComponent(auth)}`);
 			await p.locator(".prompt-inline").first().waitFor();
 			await expandWorkGroupsForLayout(
-				p.locator(".p-agent-body .transcript:visible"),
+				p.locator(".p-agent .transcript:visible"),
 			);
-			const scroller = p.locator(
-				".p-agent-body .ds-scroller > div:first-child",
-			);
+			const scroller = p.locator(".p-agent .ds-scroller > div:first-child");
 			await expect
 				.poll(async () => {
 					await scrollConversationUp(scroller, "top");
@@ -190,7 +188,7 @@ test("browser bar colour and installed status bar match theme", async ({
 	await checkEdge("rgb(9, 11, 18)");
 	await page.emulateMedia({ colorScheme: "light" });
 	await scrollConversationUp(
-		page.locator(".p-agent-body .ds-scroller > div:first-child").last(),
+		page.locator(".p-agent .ds-scroller > div:first-child").last(),
 		"top",
 	);
 	await checkEdge("rgb(238, 240, 245)");

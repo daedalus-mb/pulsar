@@ -80,6 +80,29 @@ test("session fills viewport, grows composer, and keeps dock pinned on scroll", 
 		)
 		.toBe(true);
 
+	const checkBounds = async () => {
+		if (!mobile) return;
+		await expect
+			.poll(() =>
+				scroller.evaluate((el) => {
+					const page = el.closest(".ion-page")!;
+					const header = page
+						.querySelector(".p-agent-header")!
+						.getBoundingClientRect();
+					const composer = page
+						.querySelector(".m-composer")!
+						.getBoundingClientRect();
+					const view = el.getBoundingClientRect();
+					return (
+						view.top >= header.bottom - 1 &&
+						view.bottom <= composer.top + 1 &&
+						view.height > 0
+					);
+				}),
+			)
+			.toBe(true);
+	};
+	await checkBounds();
 	const fromEnd = () =>
 		scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
 	await expect.poll(fromEnd).toBeLessThan(2);
@@ -90,6 +113,7 @@ test("session fills viewport, grows composer, and keeps dock pinned on scroll", 
 		.poll(async () => (await dock.boundingBox())!.height)
 		.toBeGreaterThan(initialHeight);
 	await expect.poll(fromEnd).toBeLessThan(2);
+	await checkBounds();
 	const size = page.viewportSize()!;
 	await page.setViewportSize({ ...size, height: size.height - 180 });
 	await expect.poll(fromEnd).toBeLessThan(2);

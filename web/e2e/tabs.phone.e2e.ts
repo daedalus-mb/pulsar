@@ -82,10 +82,23 @@ test("platform styling, metrics, tab scroll/history, back button, pushed hide, a
 	expect(rowMetrics.top).toBeGreaterThanOrEqual(47);
 	expect(rowMetrics.height).toBeLessThanOrEqual(64);
 
+	const clearance = () =>
+		topContent(page).evaluate(async (c) => {
+			const scroll = await (c as unknown as ScrollerHost).getScrollElement();
+			return Number.parseFloat(getComputedStyle(scroll).paddingBottom);
+		});
+	const expected = m.height + m.bottom + 8;
+	await expect.poll(clearance).toBeCloseTo(expected, 0);
+	await expect(top.locator(".p-home .p-list").first()).toHaveCSS(
+		"padding-bottom",
+		"0px",
+	);
 	const len = await page.evaluate(() => history.length);
 	await scrollTop(page, 300);
 	await tab(page, "needs").click();
 	await tab(page, "settings").click();
+	await expect(top.locator(".p-settings")).toBeVisible();
+	await expect.poll(clearance).toBeCloseTo(expected, 0);
 	await tab(page, "settings").click();
 	expect(await page.evaluate(() => history.length)).toBe(len + 1);
 	await tab(page, "agents").click();

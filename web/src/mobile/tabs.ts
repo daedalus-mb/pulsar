@@ -35,17 +35,19 @@ export const atTabRoot = computed(() => {
 
 const scrollTops = new Map<TabId, number>();
 
-async function topScroller(): Promise<HTMLElement | null> {
-	const content = document.querySelector<HTMLIonContentElement>(
-		"ion-nav > .ion-page:last-child ion-content",
+// During a back transition the outgoing detail page can still be last.
+function tabContent(tab: TabId) {
+	return document.querySelector<HTMLIonContentElement>(
+		`ion-nav > .ion-page > ion-content.p-tab-root.p-${tab === "agents" ? "home" : tab}`,
 	);
-	return content ? content.getScrollElement() : null;
 }
 
 function rememberScroll(tab: TabId) {
-	void topScroller().then((el) => {
-		if (el) scrollTops.set(tab, el.scrollTop);
-	});
+	void tabContent(tab)
+		?.getScrollElement()
+		.then((el) => {
+			if (el) scrollTops.set(tab, el.scrollTop);
+		});
 }
 
 function restoreScroll(tab: TabId) {
@@ -53,7 +55,7 @@ function restoreScroll(tab: TabId) {
 	if (top <= 0) return;
 	const end = performance.now() + 1500;
 	const tick = async () => {
-		const el = await topScroller();
+		const el = await tabContent(tab)?.getScrollElement();
 		if (el && activeTab.peek() === tab && el.scrollHeight > el.clientHeight) {
 			el.scrollTop = top;
 			return;
@@ -70,12 +72,7 @@ export function selectTab(id: TabId) {
 	if (id === cur) {
 		const above = s.length - 1 - start;
 		if (above > 0 && !tabOf(s[s.length - 1])) backBy(above);
-		else
-			void document
-				.querySelector<HTMLIonContentElement>(
-					"ion-nav > .ion-page:last-child ion-content",
-				)
-				?.scrollToTop(300);
+		else void tabContent(id)?.scrollToTop(300);
 		return;
 	}
 	rememberScroll(cur);

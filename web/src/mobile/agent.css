@@ -144,8 +144,7 @@ html.md .p-agent-actions ion-button {
 .p-agent .m-composer .m-prompt > div {
 	gap: 4px;
 }
-/* The keyboard already covers the home indicator. Use the same inset
-   for the dock, transcript and bottom fade. */
+/* The keyboard already covers the home indicator. Size the draft against the visible viewport. */
 html[data-vv] .p-agent .session.mobile:has(.m-composer textarea:focus) {
 	--sab: 0px;
 	--p-writing-height: var(--vvh);
@@ -218,54 +217,12 @@ html.md .p-agent .m-composer {
 	}
 }
 
-/* ------------------------------------------------------------ under glass
-   Both iOS and Material position .p-agent-body edge-to-edge inside
-   IonContent so .ds-column and .m-composer apply --sal/--sar once. On iOS,
-   the conversation scrolls under the bar and the dock; useUnderGlass
-   (AgentBar.tsx) measures --p-agent-top and --p-dock-h. The subagent
-   page's note sits over its composer, so its dock stays in the flow. */
-.p-agent .p-agent-body {
-	position: absolute;
-	inset: 0;
-}
-html.ios .p-agent .session.mobile {
-	--ds-conv-inset-top: var(--p-agent-top, 0px);
-}
-html.ios .p-agent .session.mobile:not(.subagent):has(> .session-archive-bar) {
-	--ds-conv-inset-bottom: 0px;
-}
 html.md .p-agent .session.mobile .m-btn {
 	min-height: 44px;
 	border-radius: 22px;
 	background: var(--ds-primary);
 	color: var(--ds-on-primary);
 }
-html.ios .p-agent .session.mobile:not(.subagent) {
-	--ds-conv-inset-bottom: calc(
-		var(--p-dock-h, 0px) +
-		max(var(--sab), calc(var(--kb, 0px) + 4px), 6px)
-	);
-}
-html.ios .p-agent .session.mobile:not(.subagent) > .m-composer {
-	position: absolute;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	z-index: 3;
-}
-/* Keep the home indicator legible over a scrolling conversation. */
-html.ios .p-agent .session.mobile:not(.subagent)::after {
-	content: "";
-	position: absolute;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	z-index: 2;
-	height: calc(var(--sab) + 24px);
-	background: linear-gradient(to bottom, transparent, var(--p-plain) 70%);
-	pointer-events: none;
-}
-
 /* A pending approval and a subagent can both need space above the draft. */
 @media (max-height: 480px) and (orientation: landscape) {
 	html.md ion-header.p-agent-header ion-toolbar:first-of-type {

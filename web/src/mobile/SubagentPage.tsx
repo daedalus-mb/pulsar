@@ -15,9 +15,8 @@ import { subagentStateWord } from "../lib/subagents.ts";
 import { useMedia } from "../lib/use-media.ts";
 import { SubagentStop } from "../session/SubagentStop.tsx";
 import { SubagentView } from "../session/SubagentView.tsx";
-import { AgentBar, useUnderGlass } from "./AgentBar.tsx";
-import { IonButton, IonContent } from "./ionic.ts";
-import { isMaterial } from "./platform.ts";
+import { AgentBar } from "./AgentBar.tsx";
+import { IonButton } from "./ionic.ts";
 import { Menu, type MenuItem } from "./ui/Menu.tsx";
 import { useMessageMenu } from "./use-message-menu.ts";
 
@@ -67,8 +66,6 @@ function SubagentPageImpl({ id }: { id: string }) {
 	const handlers = useMessageMenu(id);
 	const sub = useSubagent(id).data;
 	const compactActions = useMedia(NARROW_SUB_BAR);
-	const content = useRef<HTMLIonContentElement | null>(null);
-	useUnderGlass(content);
 	return (
 		<>
 			<AgentBar
@@ -97,16 +94,9 @@ function SubagentPageImpl({ id }: { id: string }) {
 				compactBack={false}
 				className="p-sub-header"
 			/>
-			<IonContent
-				ref={content}
-				scrollY={false}
-				fullscreen={!isMaterial}
-				className="p-plain p-agent"
-			>
-				<div className="p-agent-body" {...handlers}>
-					<SubagentView id={id} mobile bare />
-				</div>
-			</IonContent>
+			<div className="p-agent" {...handlers}>
+				<SubagentView id={id} mobile bare />
+			</div>
 		</>
 	);
 }
