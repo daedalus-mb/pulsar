@@ -111,11 +111,19 @@ function UrlText({ url }: { url: string }) {
 function Target({ line }: { line: ToolLine }) {
 	const t = line.target;
 	if (!t) return null;
-	const first = t.text.split("\n")[0]!;
+	// The terminal body and copy action retain the exact command.
+	const preview =
+		t.as === "cmd"
+			? t.text.replace(
+					/^cd\s+(?:[\w./~+-]+|'[^'\n]+'|"[^"$`\n]+")\s*&&\s*(?=\S)/,
+					"",
+				)
+			: t.text;
+	const first = preview.split("\n")[0]!;
 	if (t.as === "code" || t.as === "cmd")
 		return (
 			<InlineCode
-				code={first + (t.text.includes("\n") ? " …" : "")}
+				code={first + (preview.includes("\n") ? " …" : "")}
 				lang={t.as === "cmd" ? "bash" : (t.lang ?? "text")}
 				className="ds-tool-cmd"
 			/>

@@ -18,7 +18,7 @@
 	}
 }
 .ds-notice-title {
-	@apply mb-1 truncate font-[var(--ds-weight-semibold)] text-[var(--ds-text)];
+	@apply mb-1 line-clamp-2 font-[var(--ds-weight-semibold)] text-[var(--ds-text)];
 }
 .ds-notice-body {
 	@apply min-w-0;
@@ -34,7 +34,7 @@
 	}
 }
 .ds-notice-quiet {
-	@apply flex items-center gap-[7px] min-w-0 py-0.5 text-[var(--ds-text-3)];
+	@apply flex items-center gap-[7px] flex-wrap min-w-0 py-0.5 text-[var(--ds-text-3)];
 	font:
 		var(--ds-text-secondary) / var(--ds-text-secondary-lh) var(--ds-font-sans);
 	.ds-notice-name {
@@ -68,7 +68,7 @@
 		}
 	}
 	pre {
-		@apply my-1 p-2 max-h-72 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] bg-[var(--ds-surface-active)];
+		@apply my-1 p-2 rounded-[var(--ds-radius-md)] max-h-72 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] bg-[var(--ds-surface-active)];
 		max-inline-size: var(--ds-code-measure);
 	}
 }

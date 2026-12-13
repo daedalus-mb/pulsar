@@ -148,7 +148,7 @@ test("blocks gallery, sans/mono fonts, copy code, lightbox/PDF viewer, and omp t
 			.filter({ hasText: "parse.ts" })
 			.first()
 			.locator(".ds-tool-head"),
-	).toContainText("lines 12–14");
+	).toContainText("Lines 12–14");
 	await expect(ompConv.locator('[data-tool="web_fetch"]').first()).toHaveClass(
 		/is-error/,
 	);

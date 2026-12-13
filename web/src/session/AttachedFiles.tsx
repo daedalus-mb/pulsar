@@ -4,7 +4,7 @@ import { type AttachedRef, attachedPreviews } from "../lib/attachments.ts";
 export function AttachedFiles({ files }: { files: AttachedRef[] }) {
 	return (
 		<ul
-			className="flex flex-wrap gap-1.5 mt-1.5 first:mt-0 p-0 list-none"
+			className="flex flex-wrap gap-2 mt-2 first:mt-0 !p-0 !mb-0 !list-none [&>li]:min-w-0 [&>li]:max-w-full [&>li]:!p-0 [&>li]:!m-0"
 			aria-label="Attachments"
 		>
 			{files.map((f) => {
@@ -20,7 +20,7 @@ export function AttachedFiles({ files }: { files: AttachedRef[] }) {
 								alt={f.name}
 							/>
 						) : (
-							<span className="inline-flex items-center gap-1.5 max-w-[260px] px-[9px] py-1 rounded-lg bg-[color-mix(in_srgb,currentColor_8%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,currentColor_14%,transparent)] text-xs">
+							<span className="inline-flex items-center gap-1.5 max-w-full px-[10px] py-2 rounded-lg bg-[color-mix(in_srgb,currentColor_8%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,currentColor_14%,transparent)] text-[length:var(--ds-text-footnote)]">
 								<FileIcon
 									className="flex-none size-3.5 opacity-75"
 									aria-hidden="true"

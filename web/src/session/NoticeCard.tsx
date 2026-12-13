@@ -58,11 +58,7 @@ export function NoticeCard({
 			>
 				{dot}
 				<span className="ds-notice-name">{name}</span>
-				{label && (
-					<span className={`ds-notice-label${tone}`}>
-						{label.toLowerCase()}
-					</span>
-				)}
+				{label && <span className={`ds-notice-label${tone}`}>{label}</span>}
 				{n.summary && <span className="ds-notice-sub">{n.summary}</span>}
 				{time}
 			</div>

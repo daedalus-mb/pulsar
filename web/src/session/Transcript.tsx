@@ -1,6 +1,7 @@
 import {
 	BellIcon,
 	BrainIcon,
+	CheckCheckIcon,
 	ChevronRightIcon,
 	CircleStopIcon,
 	CornerDownRightIcon,
@@ -58,7 +59,7 @@ import {
 	SubagentDot,
 	sendersOf,
 } from "./subagent-colors.tsx";
-import { ToolCard } from "./ToolCard.tsx";
+import { ToolCard, toolKind } from "./ToolCard.tsx";
 import { knownMessages, PulsarMessages } from "./tools/pulsar-messages.ts";
 import {
 	type TurnChanges as TurnChangeSet,
@@ -408,6 +409,18 @@ const MessageView = memo(
 		changes?: TurnChangeSet;
 	}) {
 		const { agent, variant, lastSentId } = useContext(C);
+		// Native Codex deliveries can repeat routing metadata inside the body.
+		// Only unwrap the known envelope when the event confirms the same sender.
+		const envelope =
+			m.kind === "peer" && m.ev.senderAddress && !m.ev.pulsar
+				? /^Message Type: (MESSAGE|FINAL_ANSWER)\r?\nTask name: \/root[\w/]*\r?\nSender: (\/root[\w/]*)\r?\nPayload:[ \t]*\r?\n?/.exec(
+						m.ev.text,
+					)
+				: null;
+		const payload =
+			envelope && m.kind === "peer" && envelope[2] === m.ev.senderAddress
+				? textOf(m.ev).slice(envelope[0].length)
+				: "";
 		const message: MessageAction | null =
 			m.kind === "system"
 				? null
@@ -419,7 +432,12 @@ const MessageView = memo(
 							kind: "assistant",
 							text: messageText(m),
 						}
-					: { id: m.id, eventId: m.ev.id, kind: m.kind, text: textOf(m.ev) };
+					: {
+							id: m.id,
+							eventId: m.ev.id,
+							kind: m.kind,
+							text: payload || textOf(m.ev),
+						};
 		const ref = useMemo(
 			() => (message ? bindMessage(message) : undefined),
 			[message?.id, message?.eventId, message?.kind, message?.text],
@@ -503,7 +521,7 @@ const MessageView = memo(
 			);
 		const app = m.ev.pulsar?.sender === "app";
 		const name = app ? APP_SENDER : peerFrom(m.ev.from);
-		const text = textOf(m.ev);
+		const text = payload || textOf(m.ev);
 		return (
 			<div
 				ref={ref}
@@ -524,6 +542,9 @@ const MessageView = memo(
 								{name}
 							</span>
 						</>
+					)}
+					{payload && envelope?.[1] === "FINAL_ANSWER" && (
+						<span className="ds-notice-label is-ok">Final reply</span>
 					)}
 					<span
 						className="ds-author-via"
@@ -563,34 +584,65 @@ function TurnParts({ parts, finished }: { parts: Item[]; finished: boolean }) {
 	const { promptAt } = useContext(C);
 	const rows: ReactNode[] = [];
 	const routine = (p: Item) =>
-		finished &&
 		p.t === "tool" &&
 		p.call &&
 		applied(p.call, p.result) &&
+		p.call.tool &&
+		!["message", "question", "plan", "todo", "task", "advisor"].includes(
+			toolKind(
+				p.call.tool.name,
+				p.result?.tool?.protocolKind ?? p.call.tool.protocolKind,
+			),
+		) &&
 		(!promptAt || p.call.tool?.callId !== promptAt.callId) &&
+		!p.call.relatedChildKey &&
+		!p.result?.relatedChildKey &&
+		!p.call.tool?.detail?.spawnedChildKey &&
+		!p.call.images?.length &&
+		!p.call.documents?.length &&
 		!p.result?.tool?.detail?.spawnedChildKey &&
 		!p.result?.images?.length &&
 		!p.result?.documents?.length;
 	for (let i = 0; i < parts.length; ) {
 		const start = i;
-		while (i < parts.length && routine(parts[i]!)) i++;
+		// Fold only completed work. Count calls, not the reasoning between
+		// them, and keep the last result time for an accurate duration.
+		let actions = 0;
+		let afterLast = start;
+		let end = 0;
+		while (finished && i < parts.length) {
+			const part = parts[i]!;
+			if (
+				part.t === "thinking" &&
+				!part.ev.images?.length &&
+				!part.ev.documents?.length
+			) {
+				i++;
+				continue;
+			}
+			if (!routine(part)) break;
+			actions++;
+			afterLast = i + 1;
+			end = part.t === "tool" ? (part.result?.ts ?? tsOf(part) ?? 0) : 0;
+			i++;
+		}
+		if (actions >= 3) i = afterLast;
 		if (i === start) i++;
 		const cards = parts
 			.slice(start, i)
 			.map((p, n) => (
 				<PartView key={p.key} part={p} next={parts[start + n + 1]} />
 			));
-		if (i - start < 3) rows.push(...cards);
+		if (actions < 3) rows.push(...cards);
 		else {
-			const last = parts[i - 1]!;
-			const elapsed =
-				(last.t === "tool" ? (last.result?.ts ?? tsOf(last) ?? 0) : 0) -
-				(tsOf(parts[start]) ?? 0);
+			const elapsed = end - (tsOf(parts[start]) ?? end);
 			rows.push(
 				<details className="ds-work-group" key={parts[start]!.key}>
 					<summary>
-						{elapsed >= 1000 ? `Worked for ${duration(elapsed)} · ` : ""}
-						{i - start} actions
+						<CheckCheckIcon aria-hidden="true" />
+						{actions} actions
+						{elapsed >= 1000 && <span>{duration(elapsed)}</span>}
+						<ChevronRightIcon aria-hidden="true" className="ds-tool-chev" />
 					</summary>
 					{cards}
 				</details>,
@@ -935,14 +987,14 @@ export function SubagentCard({
 				{running && <span className="sr-only">, running</span>}
 				<ChevronRightIcon className="ds-tool-chev" aria-hidden="true" />
 			</Collapsible.Trigger>
-			<Collapsible.Content className="pt-1 pr-2.5 pb-3 pl-[21px]">
+			<Collapsible.Content className="pt-1 px-2.5 pb-3">
 				{link}
-				<div className="flex flex-col gap-[var(--ds-space-2)] pl-3.5 border-l-[1.5px] border-[var(--ds-border)] text-[length:var(--ds-text-body)] [&_.ds-parts>.ds-tool+.ds-tool]:mt-0">
+				<div className="flex flex-col gap-[var(--ds-space-2)] pl-2 border-l-[1.5px] border-[var(--ds-border)] text-[length:var(--ds-text-body)] [&_.ds-parts>.ds-tool+.ds-tool]:mt-0">
 					{children}
 				</div>
 				{result && !background && (
 					<div className="ds-task-result mt-2.5 px-3 py-2.5 rounded-[var(--ds-radius-md)] bg-[var(--ds-surface)] shadow-[inset_0_0_0_1px_var(--ds-border)] text-[length:var(--ds-text-body)]">
-						<span className="block mb-0.5 text-[var(--ds-text-3)] text-[length:var(--ds-text-caption)] font-medium uppercase tracking-[0.04em]">
+						<span className="block mb-0.5 text-[var(--ds-text-3)] text-[length:var(--ds-text-caption)] font-semibold">
 							Result
 						</span>
 						<MessageResponse>{result}</MessageResponse>
@@ -1103,6 +1155,29 @@ export function SystemRow({ ev }: { ev: TranscriptEvent }) {
 			/>
 		);
 	}
+	const failed = ev.subtype === "turn_error";
+	if (
+		failed ||
+		(/^(?:individual quota reached|rate limit exceeded|usage limit reached)\b/i.test(
+			ev.text,
+		) &&
+			!ev.subtype)
+	)
+		return (
+			<div
+				className={
+					failed ? "ev system ds-limit is-error" : "ev system ds-limit"
+				}
+				data-ev-id={ev.id}
+			>
+				<div className="ds-author">
+					<InfoIcon size={16} aria-hidden="true" />
+					<strong>{failed ? "Turn failed" : "Usage limit"}</strong>
+					<Time ts={ev.ts} />
+				</div>
+				{ev.text}
+			</div>
+		);
 	if (isGap(ev))
 		return (
 			<DividerRow id={ev.id} cls="gap ds-divider">
