@@ -11,6 +11,33 @@ const block = (ms: number) => {
 };
 
 describe("jobs, lag monitor, limiter, and exec", () => {
+	test("registration wakes a waiting poll and batches arrivals during a read", async () => {
+		const jobs = new Jobs();
+		const first = Promise.withResolvers<void>();
+		const release = Promise.withResolvers<void>();
+		const second = Promise.withResolvers<void>();
+		let runs = 0;
+		try {
+			jobs.every("status", 60000, async () => {
+				if (++runs === 1) {
+					first.resolve();
+					await release.promise;
+				} else second.resolve();
+			});
+			jobs.wake("status");
+			jobs.wake("status");
+			await first.promise;
+			jobs.wake("status");
+			jobs.wake("status");
+			expect(runs).toBe(1);
+			release.resolve();
+			await second.promise;
+			expect(runs).toBe(2);
+		} finally {
+			release.resolve();
+			jobs.stop();
+		}
+	});
 	test("slow jobs never overlap and back off; failing jobs retry", async () => {
 		const jobs = new Jobs(() => {});
 		let [active, maxActive] = [0, 0];

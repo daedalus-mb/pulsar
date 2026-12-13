@@ -1904,12 +1904,13 @@ export class PulsarService {
 			jobs.every(k, ms, fn, runNow ? { runNow: true } : undefined);
 		add("native-hooks", 2_000, () => this.registry.refreshNativeHooks(), true);
 		if (this.scan) {
+			// A slow startup must not stretch the next presence or status check to a minute.
 			for (const { id, scan } of this.registry.scanners())
-				add(
+				jobs.every(
 					`scan:${id}`,
 					scan.intervalMs,
 					() => this.registry.runScan(id, scan),
-					true,
+					{ runNow: true, maxIntervalMs: scan.intervalMs },
 				);
 			const poll = <T>(
 				key: string,
@@ -1918,15 +1919,22 @@ export class PulsarService {
 				read: (live: Agent[]) => Promise<T[]>,
 				apply: (r: T) => void,
 			) =>
-				add(key, ms, async () => {
-					const live = this.registry
-						.all()
-						.filter(
-							(a) =>
-								a.harness === hid && a.meta.acp !== "1" && a.status !== "gone",
-						);
-					if (live.length) for (const r of await read(live)) apply(r);
-				});
+				jobs.every(
+					key,
+					ms,
+					async () => {
+						const live = this.registry
+							.all()
+							.filter(
+								(a) =>
+									a.harness === hid &&
+									a.meta.acp !== "1" &&
+									a.status !== "gone",
+							);
+						if (live.length) for (const r of await read(live)) apply(r);
+					},
+					{ maxIntervalMs: ms },
+				);
 			for (const d of DRIVERS) {
 				if (d.liveStatus)
 					poll(
@@ -2255,6 +2263,13 @@ export class PulsarService {
 					? reg.model
 					: (reg.model ?? undefined),
 		});
+		if (agent.status === "unknown" && agent.meta.acp !== "1") {
+			const driver = driverFor(agent.harness);
+			this.jobs.wake(
+				`${driver?.liveStatus ? "status" : "scan"}:${agent.harness}`,
+			);
+			this.jobs.wake(`names:${agent.harness}`);
+		}
 		if (conversationScope(agent)) this.history.remember(agent);
 		const previousId = agentIdOf(caller.principal);
 		if (previousId && previousId !== agent.id) {

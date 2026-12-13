@@ -43,7 +43,7 @@ import { lazy } from "../lib/lazy.tsx";
 import { Slot } from "../lib/registry.tsx";
 import { navigate, route } from "../lib/router.ts";
 import { observer } from "../lib/signals.ts";
-import { approvalItem, can, findAgent } from "../lib/store.ts";
+import { approvalItem, can, findAgent, offlineView } from "../lib/store.ts";
 import { showInactive, subagentsLabel } from "../lib/subagents.ts";
 import { useMedia } from "../lib/use-media.ts";
 import SessionView from "../session/SessionView.tsx";
@@ -333,7 +333,11 @@ function AgentPageImpl({ id }: { id: string }) {
 				sub={
 					a && (
 						<>
-							<AgentStatus a={a} reason short />
+							{offlineView() ? (
+								"Saved copy"
+							) : (
+								<AgentStatus a={a} reason short />
+							)}
 							<span className="p-nav-sub-more">
 								{a.model
 									? ` · ${shortModel(a.model)}`

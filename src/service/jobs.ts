@@ -23,6 +23,12 @@ export class Jobs {
 	private timers = new Set<ReturnType<typeof setTimeout>>();
 	private states = new Map<string, JobState>();
 	private stopped = false;
+	private readonly wakes = new Map<string, () => void>();
+
+	/** Coalesce arrivals during a read into one follow-up, without overlapping it. */
+	wake(name: string) {
+		this.wakes.get(name)?.();
+	}
 
 	private readonly warn: (line: string) => void;
 
@@ -46,17 +52,22 @@ export class Jobs {
 		};
 		this.states.set(name, state);
 		const maxMs = opts.maxIntervalMs ?? Math.max(intervalMs * 15, 60_000);
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		let requested = false;
 		const schedule = (delay: number) => {
 			if (this.stopped) return;
 			const t = setTimeout(() => {
 				this.timers.delete(t);
+				timer = undefined;
 				void tick();
 			}, delay);
 			t.unref?.();
+			timer = t;
 			this.timers.add(t);
 		};
 		const tick = async () => {
 			if (this.stopped || state.running) return;
+			requested = false;
 			state.running = true;
 			const start = performance.now();
 			const cpu = process.cpuUsage();
@@ -88,9 +99,21 @@ export class Jobs {
 					maxMs,
 					Math.max(intervalMs, Math.round(ms * BACKOFF_FACTOR)),
 				);
+				if (requested) state.nextMs = 0;
 				schedule(state.nextMs);
 			}
 		};
+		this.wakes.set(name, () => {
+			if (requested || this.stopped) return;
+			requested = true;
+			if (state.running) return;
+			if (timer) {
+				clearTimeout(timer);
+				this.timers.delete(timer);
+			}
+			state.nextMs = 0;
+			schedule(0);
+		});
 		if (opts.runNow) void tick();
 		else schedule(intervalMs);
 	}
@@ -118,6 +141,7 @@ export class Jobs {
 		this.stopped = true;
 		for (const t of this.timers) clearTimeout(t);
 		this.timers.clear();
+		this.wakes.clear();
 	}
 }
 

@@ -52,6 +52,19 @@ test("offline refresh keeps the conversation and drains the device outbox in ord
 	await expect(page.locator(".offline-notice")).toBeVisible({ timeout: 15000 });
 	await expect(page.locator(".ds-conv").first()).toContainText(text);
 	await expect(box).toContainText("outbox first");
+	const header = page
+		.locator(".p-agent-header:visible, .d-session-head:visible")
+		.last();
+	await expect(header).toContainText("Saved copy");
+	const saved = header.getByText("Saved copy", { exact: false }).last();
+	await expect
+		.poll(async () => (await saved.boundingBox())?.y ?? -1)
+		.toBeGreaterThanOrEqual(28);
+	const summary = box.locator("summary");
+	await summary.click();
+	await expect(box.locator("ul")).toBeHidden();
+	await summary.click();
+	await expect(box.locator("ul")).toBeVisible();
 	await send("drop this");
 	await send("outbox second");
 	await box

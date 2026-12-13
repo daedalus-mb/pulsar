@@ -14,50 +14,52 @@ export const Outbox = observer(function Outbox({
 	);
 	if (!items.length) return null;
 	return (
-		<section className="q-strip" aria-label="Device outbox">
-			<div className="q-head" role="status">
-				Saved on this device ({items.length})
-			</div>
-			<ul className="max-h-[24vh] m-0 p-0 overflow-auto list-none">
-				{items.map((e, i) => {
-					const head =
-						items.findIndex((other) => other.target === e.target) === i;
-					return (
-						<li className="q-row" key={e.req.clientId}>
-							<div className="min-w-0">
-								<strong className="block truncate">{e.label}</strong>
-								<div className="whitespace-pre-wrap break-words">
-									{e.req.body || "Attachment"}
+		<section className="q-strip q-outbox" aria-label="Device outbox">
+			<details open>
+				<summary className="q-head">
+					<span role="status">{items.length} queued on this device</span>
+				</summary>
+				<ul className="max-h-[24vh] m-0 p-0 overflow-auto list-none">
+					{items.map((e, i) => {
+						const head =
+							items.findIndex((other) => other.target === e.target) === i;
+						return (
+							<li className="q-row" key={e.req.clientId}>
+								<div className="min-w-0">
+									<strong className="block truncate">{e.label}</strong>
+									<div className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+										{e.req.body || "Attachment"}
+									</div>
+									<span className="text-muted-foreground">
+										{e.error ||
+											(head
+												? "Waiting for connection"
+												: "Waiting for earlier message")}
+									</span>
 								</div>
-								<span className="text-muted-foreground">
-									{e.error ||
-										(head
-											? "Waiting for connection"
-											: "Waiting for earlier message")}
-								</span>
-							</div>
-							<div className="flex gap-1">
-								{head && (
+								<div className="flex gap-1">
+									{head && (
+										<button
+											type="button"
+											className="q-btn"
+											onClick={() => void drain(e)}
+										>
+											Retry
+										</button>
+									)}
 									<button
 										type="button"
-										className="q-btn"
-										onClick={() => void drain(e)}
+										className="q-btn is-danger"
+										onClick={() => void cancel(e)}
 									>
-										Retry
+										Cancel
 									</button>
-								)}
-								<button
-									type="button"
-									className="q-btn"
-									onClick={() => void cancel(e)}
-								>
-									Cancel
-								</button>
-							</div>
-						</li>
-					);
-				})}
-			</ul>
+								</div>
+							</li>
+						);
+					})}
+				</ul>
+			</details>
 		</section>
 	);
 });

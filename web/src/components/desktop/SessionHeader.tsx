@@ -38,7 +38,7 @@ import {
 	terminalDrawer,
 	toggleTerminalDrawer,
 } from "../../lib/splits.ts";
-import { can } from "../../lib/store.ts";
+import { can, offlineView } from "../../lib/store.ts";
 
 import { ExtLink } from "../ExtLink.tsx";
 import { withKeys } from "../ui/kbd.tsx";
@@ -50,6 +50,12 @@ function LiveStatusImpl({ agent }: { agent: AgentRow }) {
 	useNow();
 	const s = agent.state;
 	const stopping = useStopping(agent.id);
+	if (offlineView())
+		return (
+			<StatusBadge state="offline" variant="soft">
+				Saved copy
+			</StatusBadge>
+		);
 	const word = stopping
 		? "Stopping…"
 		: s === "needs-you"

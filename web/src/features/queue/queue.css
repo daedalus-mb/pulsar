@@ -114,3 +114,37 @@
 		@apply col-start-1 row-auto justify-start;
 	}
 }
+
+.q-outbox {
+	.q-head {
+		font-weight: 600;
+		justify-content: space-between;
+		&::-webkit-details-marker {
+			display: none;
+		}
+		&::after {
+			content: "";
+			width: 7px;
+			height: 7px;
+			margin-right: 4px;
+			border: solid currentColor;
+			border-width: 0 1.5px 1.5px 0;
+			transform: rotate(45deg);
+		}
+	}
+	details[open] .q-head {
+		border-bottom: 1px solid var(--ds-border);
+		&::after {
+			transform: rotate(225deg);
+		}
+	}
+	@media (pointer: coarse) {
+		.q-head,
+		.q-btn {
+			min-height: 44px;
+		}
+		.q-row > div:last-child {
+			justify-content: flex-end;
+		}
+	}
+}

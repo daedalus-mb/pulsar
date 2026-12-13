@@ -796,21 +796,32 @@ body > div[id^="dmermaid"] svg,
 	}
 }
 
+/* Reserve the strip in the same inset used by the toolbar and its scroll padding. */
+:root:has(#app > .offline-notice) {
+	--offline-height: 28px;
+	--sat: calc(env(safe-area-inset-top, 0px) + var(--offline-height));
+}
 .offline-notice {
 	position: fixed;
-	top: calc(var(--sat, 0px) + 48px);
-	left: 50%;
-	transform: translateX(-50%);
+	inset: env(safe-area-inset-top, 0px) 0 auto;
 	z-index: 950;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	height: var(--offline-height);
 	background: var(--ds-needs-soft);
 	color: var(--ds-needs-text);
-	box-shadow: var(--ds-shadow-sm);
-	border-radius: 999px;
-	padding: 5px 12px;
-	white-space: nowrap;
 	font-size: 12px;
 	font-weight: 600;
 	pointer-events: none;
+	&::before {
+		content: "";
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: currentColor;
+	}
 }
 
 .composer-deeplink {

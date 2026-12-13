@@ -87,8 +87,10 @@ async function readHost(socket: string): Promise<CodexHost | null> {
 	if (!(await codexControlReady())) return null;
 	const rpc = async (method: string, params: unknown) =>
 		(await codexRpc([[method, params]], { ...options, socket }))[0];
-	const loaded = await loadedThreads((p) => rpc("thread/loaded/list", p));
-	const table = await freshProcessSnapshot();
+	const [loaded, table] = await Promise.all([
+		loadedThreads((p) => rpc("thread/loaded/list", p)),
+		freshProcessSnapshot(),
+	]);
 	const servers = [...(table?.values() ?? [])].filter((p) =>
 		/^(?:\S*\/)?codex\s+app-server\b.*--listen\s+unix:\/\/(?:\s|$)/.test(
 			p.args,
