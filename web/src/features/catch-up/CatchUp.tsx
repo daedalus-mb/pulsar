@@ -1,3 +1,4 @@
+import "./catch-up.css";
 import {
 	CheckCheckIcon,
 	CheckIcon,
@@ -28,13 +29,8 @@ import {
 import { TurnReview } from "./TurnReview.tsx";
 
 export const CATCHUP_PAGE =
-	"d-page catch-up max-w-[900px] px-9 pt-7 pb-14 min-w-0 [overflow-wrap:anywhere] in-[[data-platform=phone]]:px-4 in-[[data-platform=phone]]:pt-3.5 in-[[data-platform=phone]]:pb-10 in-[ion-content]:px-4 in-[ion-content]:pt-3.5 in-[ion-content]:pb-10 [&_.ds-turnchg]:max-w-full [&_.ds-turnchg]:my-3";
-const CHIP =
-	"inline-flex items-center gap-1.5 h-[26px] px-2.5 border border-[var(--d-line,var(--ds-border))] rounded-full bg-[var(--d-raised,var(--ds-surface))] text-[var(--ds-text-2)] [font:inherit] text-[12px] font-[550] cursor-pointer hover:text-foreground hover:border-[var(--d-line-strong,var(--ds-border-strong))]";
-const CHIP_ON =
-	"bg-[var(--ds-primary-soft)] border-[color-mix(in_srgb,var(--ds-primary)_34%,transparent)] text-[var(--ds-link)]";
-const COUNT_PILL =
-	"inline-flex items-center justify-center flex-none whitespace-nowrap min-w-5 h-5 px-[7px] rounded-full bg-[var(--ds-surface-2)] border border-[var(--d-line,var(--ds-border))] text-[var(--ds-text-2)] font-mono text-[11px] font-semibold ds-num";
+	"catch-up mx-auto min-w-0 [overflow-wrap:anywhere] [&_.ds-turnchg]:max-w-full [&_.ds-turnchg]:my-3";
+const COUNT_PILL = "cu-count ds-num";
 const EMPTY_BOX =
 	"flex flex-col items-center text-center gap-1.5 px-6 py-9 border border-[var(--d-line,var(--ds-border))] rounded-[var(--ds-radius-lg)] bg-[var(--d-raised,var(--ds-surface))]";
 
@@ -182,7 +178,7 @@ export const Feed = observer(function Feed({
 	const sortedProjects = [...allGroups.entries()].sort(
 		(a, b) => b[1].length - a[1].length,
 	);
-	const topProjects = sortedProjects.slice(0, 5);
+
 	const requestCount = data?.requests.length ?? 0;
 	const visibleRequests = data?.requests.slice(0, 2) ?? [];
 	const rememberFrom = (e: React.MouseEvent<HTMLElement>) => {
@@ -190,17 +186,16 @@ export const Feed = observer(function Feed({
 		if (row) remember(row);
 	};
 	const modes = [
-		["all", "All", allItems.length],
-		...(diffCount > 0 ? [["diffs", "With diffs", diffCount] as const] : []),
-		...(failedCount > 0 ? [["failed", "Failed", failedCount] as const] : []),
-	] as [FilterMode, string, number][];
+		["all", "All"],
+		...(diffCount > 0 ? [["diffs", "With diffs"] as const] : []),
+		...(failedCount > 0 ? [["failed", "Failed"] as const] : []),
+	] as [FilterMode, string][];
 
 	return (
 		<section ref={root} className={CATCHUP_PAGE}>
 			{showHeader && (
 				<header className="d-page-head d-deck-hero mb-5">
 					<div className="d-deck-hero-id">
-						<p className="d-kicker">Triage queue</p>
 						<h1 className="d-title">Catch up</h1>
 						{data && (
 							<p className="d-subtitle">
@@ -245,8 +240,8 @@ export const Feed = observer(function Feed({
 			{data && (
 				<>
 					{data.requests.length > 0 && (
-						<section className="mb-6" aria-label="Needs you">
-							<div className="d-block-head justify-start gap-2 mb-2.5">
+						<section className="mb-4" aria-label="Needs you">
+							<div className="cu-head">
 								<div className="inline-flex items-center gap-2 min-w-0">
 									<span className="d-head-dot is-needs" aria-hidden="true" />
 									<h2 className="m-0">Needs you</h2>
@@ -256,7 +251,7 @@ export const Feed = observer(function Feed({
 								</div>
 								{data.requests.length > visibleRequests.length && (
 									<Btn
-										cls="d-btn sm ghost ml-auto flex-none"
+										cls="cu-link ml-auto"
 										onClick={() => navigate({ view: "needs" })}
 									>
 										View all {num(data.requests.length)}
@@ -267,15 +262,24 @@ export const Feed = observer(function Feed({
 							<ul className="d-card">
 								{visibleRequests.map((r) => (
 									<li key={r.id}>
-										<Btn cls="d-card-row" onClick={() => void openAttention(r)}>
+										<Btn
+											cls="d-card-row cu-request"
+											onClick={() => void openAttention(r)}
+										>
 											<AgentAvatar harness={r.agent.harness} size="list" />
 											<span className="d-card-text">
-												<span className="d-card-title">{r.title}</span>
-												<span className="d-card-sub">
+												<span className="line-clamp-2 font-semibold">
+													{r.title}
+												</span>
+												<span className="truncate text-[var(--ds-text-2)] text-[13px]">
 													{r.agent.name} · {r.agent.machine}
 												</span>
 											</span>
-											<span className="d-btn sm">{attentionAction(r)}</span>
+											<span className="sr-only">{attentionAction(r)}</span>
+											<ChevronRightIcon
+												className="d-card-chev"
+												aria-hidden="true"
+											/>
 										</Btn>
 									</li>
 								))}
@@ -285,97 +289,64 @@ export const Feed = observer(function Feed({
 
 					{data.items.length > 0 && (
 						<section className="mb-6" aria-label="Unread results">
-							<div className="d-block-head justify-start gap-2 mb-2.5">
+							<div className="cu-head">
 								<div className="inline-flex items-center gap-2 min-w-0">
 									<span className="d-head-dot is-clear" aria-hidden="true" />
 									<h2 className="m-0">Unread results</h2>
-									<span className={COUNT_PILL}>{num(data.items.length)}</span>
+									<span className={COUNT_PILL}>
+										{num(filteredItems.length)}
+									</span>
 								</div>
 								<Btn
-									cls="d-btn sm ghost ml-auto flex-none"
+									cls="cu-link ml-auto"
 									disabled={bulkBusy || filteredItems.length === 0}
 									onClick={() => void markBatch(filteredItems)}
 								>
 									<CheckCheckIcon aria-hidden="true" />
 									{activeProject || activeMode !== "all"
-										? `Mark ${num(filteredItems.length)} shown read`
+										? `Mark ${num(filteredItems.length)} read`
 										: "Mark all read"}
 								</Btn>
 							</div>
 
 							{(diffCount > 0 || failedCount > 0 || allGroups.size > 1) && (
-								<div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-3.5">
+								<div className="cu-filters">
 									{(diffCount > 0 || failedCount > 0) && (
 										<div
 											className="d-seg"
 											role="group"
 											aria-label="Filter turns"
 										>
-											{modes.map(([mode, label, count]) => (
+											{modes.map(([mode, label]) => (
 												<Btn
 													key={mode}
 													cls=""
 													aria-pressed={activeMode === mode}
 													onClick={() => setFilterMode(mode)}
 												>
-													{label} ({num(count)})
+													{label}
 												</Btn>
 											))}
 										</div>
 									)}
-
 									{allGroups.size > 1 && (
-										<div
-											className="flex flex-wrap items-center gap-1.5"
-											role="group"
-											aria-label="Filter by project"
+										<select
+											aria-label="Choose project"
+											value={activeProject ?? ""}
+											onChange={(e) => setProjectFilter(e.target.value || null)}
 										>
-											<Btn
-												cls={`${CHIP}${activeProject === null ? ` ${CHIP_ON}` : ""}`}
-												onClick={() => setProjectFilter(null)}
-											>
-												All projects
-											</Btn>
-											{topProjects.map(([project, items]) => (
-												<Btn
-													key={project}
-													cls={`${CHIP}${activeProject === project ? ` ${CHIP_ON}` : ""}`}
-													onClick={() =>
-														setProjectFilter(
-															activeProject === project ? null : project,
-														)
-													}
-												>
-													{project}
-													<span className="text-[var(--ds-text-3)] font-mono text-[11px]">
-														{num(items.length)}
-													</span>
-												</Btn>
+											<option value="">
+												All projects ({num(sortedProjects.length)})
+											</option>
+											{sortedProjects.map(([project, items]) => (
+												<option key={project} value={project}>
+													{project} ({num(items.length)})
+												</option>
 											))}
-											{sortedProjects.length > topProjects.length && (
-												<select
-													className="h-[26px] max-w-[180px] px-2 border border-[var(--d-line,var(--ds-border))] rounded-full bg-[var(--d-raised,var(--ds-surface))] text-[var(--ds-text-2)] text-[12px] font-[550] cursor-pointer"
-													aria-label="Choose project"
-													value={activeProject ?? ""}
-													onChange={(e) =>
-														setProjectFilter(e.target.value || null)
-													}
-												>
-													<option value="">
-														All {num(sortedProjects.length)} projects…
-													</option>
-													{sortedProjects.map(([project, items]) => (
-														<option key={project} value={project}>
-															{project} ({num(items.length)})
-														</option>
-													))}
-												</select>
-											)}
-										</div>
+										</select>
 									)}
 								</div>
 							)}
-
 							{visibleGroups.length === 0 ? (
 								<div className={EMPTY_BOX}>
 									<p className="m-0 text-[15px] font-[650] text-[var(--ds-text)]">
@@ -397,22 +368,25 @@ export const Feed = observer(function Feed({
 							) : (
 								visibleGroups.map(([project, items]) => (
 									<section className="[&+&]:mt-[18px]" key={project}>
-										<div className="flex items-center gap-[7px] mb-2 text-[var(--ds-text-2)]">
+										<div className="cu-project">
 											<FolderIcon
 												className="size-3.5 text-[var(--ds-text-3)] flex-none"
 												aria-hidden="true"
 											/>
-											<h3 className="m-0 text-[var(--ds-text)] text-[13.5px] font-semibold">
+											<h3
+												className="m-0 truncate text-[15px] font-semibold"
+												title={project}
+											>
 												{project}
 											</h3>
 											<span className={COUNT_PILL}>{num(items.length)}</span>
-											{items.length > 1 && (
+											{items.length > 1 && visibleGroups.length > 1 && (
 												<Btn
-													cls="d-btn sm ghost ml-auto"
+													cls="cu-link ml-auto"
 													disabled={bulkBusy}
 													onClick={() => void markBatch(items)}
 												>
-													Clear project
+													Mark project read
 												</Btn>
 											)}
 										</div>
@@ -425,17 +399,29 @@ export const Feed = observer(function Feed({
 													data-result={item.at}
 												>
 													<Btn
-														cls="d-card-row px-4 py-3"
+														cls="d-card-row cu-result"
 														onClick={(e) => {
 															rememberFrom(e);
 															openResult(item);
 														}}
 													>
 														<div className="ds-stack gap-1.5 w-full">
-															<div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 min-w-0">
-																<strong className="text-[14px] font-semibold text-[var(--ds-text)] min-w-0">
+															<div className="flex gap-2 items-center">
+																<strong className="line-clamp-2 text-[15px] font-semibold">
 																	{item.name}
 																</strong>
+																<span className="ml-auto text-[var(--ds-text-3)] text-[13px] ds-num whitespace-nowrap">
+																	{age(item.at)}
+																</span>
+																<ChevronRightIcon
+																	className="d-card-chev"
+																	aria-hidden="true"
+																/>
+															</div>
+															<p className="m-0 text-[var(--ds-text-2)] text-[14px] leading-[1.45] line-clamp-3">
+																{item.text}
+															</p>
+															<div className="flex items-center gap-2 min-w-0 text-[13px] text-[var(--ds-text-3)]">
 																{item.failed && (
 																	<span className="ds-pill ds-tone-danger h-5">
 																		Failed
@@ -448,24 +434,13 @@ export const Feed = observer(function Feed({
 																		{item.files === 1 ? "file" : "files"}
 																	</span>
 																)}
-																<span className="ml-auto max-sm:ml-0 text-[var(--ds-text-3)] text-[12px] ds-num whitespace-nowrap">
-																	{[item.machine, age(item.at)]
-																		.filter(Boolean)
-																		.join(" · ")}
-																</span>
-																<ChevronRightIcon
-																	className="d-card-chev"
-																	aria-hidden="true"
-																/>
+																<span className="truncate">{item.machine}</span>
 															</div>
-															<p className="m-0 text-[var(--ds-text-2)] text-[13.5px] leading-[1.48] line-clamp-3">
-																{item.text}
-															</p>
 														</div>
 													</Btn>
-													<div className="catch-up-actions flex flex-wrap items-center gap-2 px-4 pt-2 pb-2.5 border-t border-[color-mix(in_srgb,var(--d-line,var(--ds-border))_65%,transparent)]">
+													<div className="catch-up-actions">
 														<Btn
-															cls={`d-btn sm${item.files > 0 ? " border-[color-mix(in_srgb,var(--ds-primary)_30%,transparent)] bg-[var(--ds-primary-soft)] text-[var(--ds-link)]" : ""}`}
+															cls="cu-link"
 															onClick={(e) => {
 																rememberFrom(e);
 																openReview(item);
@@ -474,7 +449,7 @@ export const Feed = observer(function Feed({
 															Review turn
 														</Btn>
 														<Btn
-															cls="d-btn sm ghost"
+															cls="cu-link"
 															disabled={bulkBusy}
 															onClick={() => void mark(item)}
 														>
