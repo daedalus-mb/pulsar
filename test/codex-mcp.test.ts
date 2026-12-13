@@ -148,3 +148,33 @@ describe("Codex MCP tool calls and cell waits", () => {
 		]);
 	});
 });
+
+test("Codex operator notices and async questions appear as chat messages", () => {
+	const line = (payload: object) =>
+		JSON.stringify({ type: "response_item", payload });
+	for (const [name, args] of [
+		["send_message_to_user_async", { message: "Unlock the Mac" }],
+		[
+			"functions.request_user_input_async",
+			{ questions: [{ title: "Unlock the Mac" }] },
+		],
+	]) {
+		const call = line({
+			type: "function_call",
+			call_id: "n1",
+			name,
+			arguments: JSON.stringify(args),
+		});
+		const events = parse(
+			call,
+			call,
+			line({ type: "function_call_output", call_id: "n1", output: "ok" }),
+		);
+		expect(events).toHaveLength(1);
+		expect(events[0]).toMatchObject({
+			role: "assistant",
+			kind: "text",
+			text: "Unlock the Mac",
+		});
+	}
+});

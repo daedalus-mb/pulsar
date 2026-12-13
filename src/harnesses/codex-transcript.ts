@@ -230,6 +230,19 @@ export function parseCodex(
 					payload.type === "function_call"
 						? parseArgs(payload.arguments)
 						: payload.input;
+				const notice = operatorNotice(name, input);
+				if (notice) {
+					idSet(state, "operatorNotices").add(callId);
+					out.push({
+						id,
+						ts,
+						...withModel,
+						role: "assistant",
+						kind: "text",
+						text: notice,
+					});
+					break;
+				}
 				const call = callEvent(
 					state,
 					{ id, ts, ...withModel },
@@ -246,6 +259,7 @@ export function parseCodex(
 				if (seenResults(state).has(callId)) break;
 				seenResults(state).add(callId);
 				const { text, isError } = codexOutput(payload.output);
+				if (idSet(state, "operatorNotices").delete(callId) && !isError) break;
 				const pending = state.calls.get(callId);
 				const outputName = str(payload.name);
 				const spawnedChildKey =
@@ -278,6 +292,19 @@ export function parseCodex(
 		}
 	}
 	return out;
+}
+
+function operatorNotice(name: string, input: unknown) {
+	const tool = name.replace(/^functions\./, "");
+	const args = obj(input);
+	if (tool === "send_message_to_user_async" || tool === "send_message_to_user")
+		return str(args?.message)?.trim();
+	if (tool === "request_user_input_async" && Array.isArray(args?.questions))
+		return args.questions
+			.map((q) => str(obj(q)?.title)?.trim())
+			.filter(Boolean)
+			.join("\n\n");
+	return undefined;
 }
 
 function cellWait(name: string, input: unknown): boolean {
