@@ -22,6 +22,7 @@ import {
 	codexRpc,
 } from "../harnesses/codex-rpc.ts";
 import { terminalTarget } from "../harnesses/codex-terminal.ts";
+import { sessionGoal } from "../harnesses/goals.ts";
 import { driverFor } from "../harnesses/index.ts";
 import {
 	type ApiResult,
@@ -381,10 +382,11 @@ export class Controls {
 			!isFolderGuess(agent)
 				? await this.opencodeSession(agent).catch(() => null)
 				: undefined;
-		const [{ permissionChoices, ...modes }, codexPlan, canYolo] =
+		const [{ permissionChoices, ...modes }, codexPlan, goal, canYolo] =
 			await Promise.all([
 				this.readModes(agent, openCode),
 				this.codexPlans?.read(agent),
+				sessionGoal(agent, openCode).catch(() => undefined),
 				this.d.yolo &&
 					(openCode === undefined ? this.canYolo(agent) : !!openCode),
 			]);
@@ -397,6 +399,7 @@ export class Controls {
 		return {
 			...modes,
 			...(codexPlan ? { codexPlan } : {}),
+			...(goal ? { goal } : {}),
 			...(yolo ? { yolo: true } : {}),
 			...(canYolo || nativeSwitch ? { canYolo: true } : {}),
 		};

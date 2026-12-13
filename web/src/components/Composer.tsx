@@ -513,6 +513,7 @@ function ComposerImpl({
 	return (
 		<div className={`composer${compact ? " m-composer" : ""}`}>
 			{header}
+			<div className="goal-slot empty:hidden" />
 			{deepLinkNotice && (
 				<DeepLinkBanner
 					notice={deepLinkNotice}

@@ -213,6 +213,20 @@ export interface ModeOption {
 }
 
 export interface AgentModes {
+	goal?: {
+		objective: string;
+		status:
+			| "active"
+			| "paused"
+			| "blocked"
+			| "budget_limited"
+			| "usage_limited";
+		tokensUsed?: number;
+		tokenBudget?: number;
+		timeUsedSeconds?: number;
+		checks?: number;
+		lastCheck?: string;
+	};
 	agentId: string;
 	codexPlan?: { id: string; text: string };
 	modes: ModeOption[];

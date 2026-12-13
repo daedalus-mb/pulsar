@@ -2,6 +2,7 @@ import {
 	CheckIcon,
 	ChevronDownIcon,
 	SquareSlashIcon,
+	TargetIcon,
 	TerminalIcon,
 } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -377,6 +378,7 @@ function useModes(agent: AgentRow | null) {
 	const supported = agent?.capabilities?.modes;
 	const revision = agent?.capabilities?.controlsRevision;
 	const yolo = agent?.yolo;
+	const [stale, setStale] = useState(false);
 	const [m, setM] = useState<AgentModes | null>(null);
 	const [tick, setTick] = useState(0);
 	useEffect(() => {
@@ -388,8 +390,12 @@ function useModes(agent: AgentRow | null) {
 			reading = true;
 			try {
 				const result = await api.modes(agentId);
-				if (live) setM(result);
+				if (live) {
+					setM(result);
+					setStale(false);
+				}
 			} catch {
+				if (live) setStale(true);
 				if (live)
 					setM(
 						(previous) =>
@@ -416,14 +422,93 @@ function useModes(agent: AgentRow | null) {
 		};
 	}, [agentId, status, supported, revision, yolo, tick]);
 	return {
+		stale,
 		m: m?.agentId === agentId ? m : null,
 		refresh: () => setTick((t) => t + 1),
 	};
 }
 
+const goalLabels = {
+	active: "Active goal",
+	paused: "Paused goal",
+	blocked: "Goal blocked",
+	budget_limited: "Token limit reached",
+	usage_limited: "Usage limit reached",
+};
+function GoalBar({
+	goal: g,
+	stale,
+}: {
+	goal: NonNullable<AgentModes["goal"]>;
+	stale: boolean;
+}) {
+	const {
+		tokensUsed: used,
+		tokenBudget: budget,
+		timeUsedSeconds: seconds,
+		checks,
+	} = g;
+	const percent =
+		budget && used != null ? Math.floor((100 * used) / budget) : null;
+	return (
+		<details
+			className="session-goal"
+			data-active={!stale && g.status === "active"}
+		>
+			<summary>
+				<TargetIcon aria-hidden="true" />
+				<strong>{stale ? "Last goal" : goalLabels[g.status]}</strong>
+				<span className="truncate">{g.objective}</span>
+				{percent != null && budget ? <small>{percent}% tokens</small> : null}
+				<ChevronDownIcon aria-hidden="true" />
+			</summary>
+			<div>
+				<p>{g.objective}</p>
+				{g.lastCheck && (
+					<p className="text-muted-foreground">Last check · {g.lastCheck}</p>
+				)}
+				{budget && used != null ? (
+					<progress
+						aria-label="Goal token budget used"
+						value={used}
+						max={budget}
+					/>
+				) : null}
+				<small>
+					{[
+						used != null
+							? `${used.toLocaleString()}${budget ? ` / ${budget.toLocaleString()}` : ""} tokens`
+							: null,
+						seconds != null
+							? `${Math.floor(seconds / 60)}m ${seconds % 60}s`
+							: null,
+						checks != null ? `${checks} check${checks === 1 ? "" : "s"}` : null,
+					]
+						.filter(Boolean)
+						.join(" · ")}
+				</small>
+			</div>
+		</details>
+	);
+}
+
 function ModeChipImpl(p: ComposerSlotProps) {
 	const agent = agentOf(p);
-	const { m, refresh } = useModes(agent);
+	const { m, refresh, stale } = useModes(agent);
+	const slot = p.textarea.current
+		?.closest(".composer")
+		?.querySelector(".goal-slot");
+	const goal =
+		m?.goal && slot
+			? createPortal(
+					<GoalBar
+						key={m.agentId + m.goal.objective}
+						goal={m.goal}
+						stale={stale}
+					/>,
+					slot,
+				)
+			: null;
 	const [menu, setMenu] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const box = useRef<HTMLDivElement>(null);
@@ -439,7 +524,7 @@ function ModeChipImpl(p: ComposerSlotProps) {
 			!m.nativeYolo &&
 			!m.permissionPolicy)
 	)
-		return null;
+		return goal;
 	const yolo = !!(m.yolo || m.nativeYolo);
 	const { label, detail } = modeSummary(m);
 	const title = [label, detail, m.canSwitch ? m.note : m.reason]
@@ -468,11 +553,18 @@ function ModeChipImpl(p: ComposerSlotProps) {
 			<ChevronDownIcon aria-hidden="true" />
 		</button>
 	);
-	if (p.compact) return chip;
+	if (p.compact)
+		return (
+			<>
+				{goal}
+				{chip}
+			</>
+		);
 	const root = p.textarea.current?.closest<HTMLElement>(".composer");
 	const docked = (el: ReactNode) => (root ? createPortal(el, root) : el);
 	return (
 		<div className="relative" ref={box}>
+			{goal}
 			{chip}
 			{menu &&
 				docked(
