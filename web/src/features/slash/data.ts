@@ -124,6 +124,18 @@ export function workModes(m: AgentModes) {
 	);
 }
 
+// OMP reports terminal-managed activities in the same field as selectable modes.
+export function modeControls(agent: AgentRow, state: AgentModes) {
+	const activity =
+		agent.harness === "omp" &&
+		!state.canSwitch &&
+		(state.current === "goal" || state.current === "loop")
+			? state.current
+			: null;
+	const m = activity ? { ...state, modes: [], current: null } : state;
+	return { activity, m };
+}
+
 export function modeSummary(m: AgentModes) {
 	const on = m.yolo || m.nativeYolo;
 	const mode =
@@ -153,9 +165,9 @@ export function modeSummary(m: AgentModes) {
 }
 
 export async function chooseMode(agent: AgentRow) {
-	let m: AgentModes;
+	let state: AgentModes;
 	try {
-		m = await api.modes(agent.id);
+		state = await api.modes(agent.id);
 	} catch (e) {
 		showToast(
 			`Couldn't read ${agent.name}'s mode: ${(e as Error).message}`,
@@ -163,13 +175,14 @@ export async function chooseMode(agent: AgentRow) {
 		);
 		return;
 	}
+	const { activity, m } = modeControls(agent, state);
 	const yolo = !!(m.yolo || m.nativeYolo);
 	if (
 		!m.modes.length &&
 		!m.current &&
 		!m.canYolo &&
 		!yolo &&
-		!m.permissionPolicy
+		(!m.permissionPolicy || activity)
 	) {
 		showToast(m.reason ?? "This agent has no modes", "warn");
 		return;
@@ -177,9 +190,9 @@ export async function chooseMode(agent: AgentRow) {
 	const { showActions } = await import("../../mobile/ui/actions.ts");
 	const summary = modeSummary(m);
 	await showActions({
-		header: "Mode",
+		header: activity ? "Permissions" : "Mode",
 		subHeader: [
-			summary.label,
+			activity && !yolo ? null : summary.label,
 			summary.detail,
 			m.modes.length > 0 ? (m.canSwitch ? m.note : m.reason) : null,
 		]

@@ -35,6 +35,7 @@ import { usePopoverDismiss } from "../../lib/use-dismiss.ts";
 import {
 	catalogFor,
 	chooseMode,
+	modeControls,
 	modeOptionLabel,
 	modeSummary,
 	noteRecent,
@@ -494,21 +495,28 @@ function GoalBar({
 
 function ModeChipImpl(p: ComposerSlotProps) {
 	const agent = agentOf(p);
-	const { m, refresh, stale } = useModes(agent);
+	const { m: state, refresh, stale } = useModes(agent);
+	const { activity, m } =
+		agent && state ? modeControls(agent, state) : { activity: null, m: null };
 	const slot = p.textarea.current
 		?.closest(".composer")
 		?.querySelector(".goal-slot");
 	const goal =
-		m?.goal && slot
-			? createPortal(
-					<GoalBar
-						key={m.agentId + m.goal.objective}
-						goal={m.goal}
-						stale={stale}
-					/>,
-					slot,
-				)
-			: null;
+		m?.goal && slot ? (
+			createPortal(
+				<GoalBar
+					key={m.agentId + m.goal.objective}
+					goal={m.goal}
+					stale={stale}
+				/>,
+				slot,
+			)
+		) : activity && m ? (
+			<span className="text-xs text-muted-foreground" title={m.reason}>
+				{activity === "goal" ? "Goal" : "Loop"}
+				{!m.live && " (last seen)"}
+			</span>
+		) : null;
 	const [menu, setMenu] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const box = useRef<HTMLDivElement>(null);
@@ -522,12 +530,17 @@ function ModeChipImpl(p: ComposerSlotProps) {
 			!m.canYolo &&
 			!m.yolo &&
 			!m.nativeYolo &&
-			!m.permissionPolicy)
+			(!m.permissionPolicy || activity))
 	)
 		return goal;
 	const yolo = !!(m.yolo || m.nativeYolo);
-	const { label, detail } = modeSummary(m);
-	const title = [label, detail, m.canSwitch ? m.note : m.reason]
+	const { label: summary, detail } = modeSummary(m);
+	const label = activity && !yolo ? "Permissions" : summary;
+	const title = [
+		label,
+		detail,
+		activity ? null : m.canSwitch ? m.note : m.reason,
+	]
 		.filter(Boolean)
 		.join(" · ");
 	const chip = (
@@ -572,7 +585,7 @@ function ModeChipImpl(p: ComposerSlotProps) {
 						ref={pop}
 						className="mode-menu"
 						role="menu"
-						aria-label="Mode"
+						aria-label={activity ? "Permissions" : "Mode"}
 						data-testid="mode-menu"
 					>
 						{detail && (
