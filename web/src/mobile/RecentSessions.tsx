@@ -18,6 +18,10 @@ import { IonItem } from "./ionic.ts";
 import { splitTouch } from "./platform.ts";
 import { AgentRowView, RowShell } from "./rows.tsx";
 
+function latestSessions() {
+	return [...recent.value].sort((a, b) => b.lastSeen - a.lastSeen).slice(0, 6);
+}
+
 function revealRecent(agent: AgentRow, searchText: Signal<string>) {
 	const ancestors: string[] = [];
 	const matches = [
@@ -72,7 +76,7 @@ export default observer(function RecentSessions({
 	searchText: Signal<string>;
 	onReveal: (id: string) => void;
 }) {
-	const agents = recent.value.slice(0, 6);
+	const agents = latestSessions();
 	return (
 		<section aria-labelledby="p-home-recent">
 			<div className="p-section p-recent-heading">
@@ -132,7 +136,7 @@ export default observer(function RecentSessions({
 export const ActiveFleetRail = observer(function ActiveFleetRail() {
 	if (filter.value.trim()) return null;
 	if (recentRead.value === "pending") return <div className="p-rail-wait" />;
-	const items = recent.value.slice(0, 6);
+	const items = latestSessions();
 	if (!items.length) return null;
 	return (
 		<section className="p-fleet-deck" aria-label="Active now">

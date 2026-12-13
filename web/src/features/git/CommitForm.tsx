@@ -119,12 +119,18 @@ export function CommitForm({
 	const [suggestSource, setSuggestSource] = useState<
 		"llm" | "heuristic" | null
 	>(null);
+	const draftInput = useRef("");
 	const branchInput = useRef<HTMLInputElement>(null);
 
 	const chosen = useMemo(
 		() => files.filter((f) => !excluded.has(f.path)),
 		[files, excluded],
 	);
+	draftInput.current = JSON.stringify([
+		agent.id,
+		message,
+		chosen.map((f) => f.path),
+	]);
 	const added = chosen.reduce((n, f) => n + (f.added ?? 0), 0);
 	const removed = chosen.reduce((n, f) => n + (f.removed ?? 0), 0);
 	const missing = !chosen.length
@@ -140,6 +146,7 @@ export function CommitForm({
 
 	async function suggestMessage() {
 		if (!chosen.length || suggesting) return;
+		const input = draftInput.current;
 		setSuggesting(true);
 		setSuggestSource(null);
 		try {
@@ -147,9 +154,11 @@ export function CommitForm({
 				`/agents/${encodeURIComponent(agent.id)}/git/suggest`,
 				{ kind: "commit", files: chosen.map((f) => f.path) },
 			);
+			if (draftInput.current !== input) return;
 			setMessage(res.message || draftMessage(chosen));
 			setSuggestSource(res.source);
 		} catch {
+			if (draftInput.current !== input) return;
 			setMessage(draftMessage(chosen));
 			setSuggestSource("heuristic");
 		} finally {
@@ -350,7 +359,10 @@ export function CommitForm({
 					Commit message
 				</label>
 				{suggestSource === "llm" && (
-					<span className="ds-pill g-chip" title="Generated with fast LLM">
+					<span
+						className="ds-pill g-chip"
+						title="Drafted by your selected harness"
+					>
 						AI
 					</span>
 				)}
@@ -370,7 +382,10 @@ export function CommitForm({
 				placeholder="Describe your changes…"
 				value={message}
 				rows={mobile ? 4 : 5}
-				onChange={(e) => setMessage(e.currentTarget.value)}
+				onChange={(e) => {
+					setSuggestSource(null);
+					setMessage(e.currentTarget.value);
+				}}
 				onKeyDown={(e) => {
 					if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
 						e.preventDefault();

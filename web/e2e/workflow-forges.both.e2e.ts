@@ -145,13 +145,17 @@ test.describe("Workflows, file editor & multi-forge issues", () => {
 				.click();
 		}
 		const root = activeRoot(page);
-		const llmInput = root.getByLabel("API key", { exact: true });
-		await llmInput.scrollIntoViewIfNeeded();
-		await llmInput.fill("sk-test-forges");
-		await root.getByRole("button", { name: "Save LLM" }).click();
-		await expect(root.getByText("Saved (file)")).toBeVisible();
+		const pickerCli = root.getByLabel("Drafting harness");
+		await pickerCli.selectOption("codex");
+		await expect(pickerCli).toHaveValue("codex");
+		await root.locator("summary").filter({ hasText: "Linear" }).click();
 		await root.getByLabel("Linear API key").fill("lin_api_forges_test");
 		await root.getByRole("button", { name: "Save Linear" }).click();
-		await expect(root.getByText("Configured (file)")).toBeVisible();
+		await expect(
+			root
+				.locator("summary")
+				.filter({ hasText: "Linear" })
+				.getByText("Connected"),
+		).toBeVisible();
 	});
 });

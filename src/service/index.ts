@@ -759,6 +759,7 @@ export class PulsarService {
 			{
 				...opts.transcripts,
 				previews: new OutgoingPreviews(this.store),
+				onActivity: (id, at) => this.registry.recordActivity(id, at),
 				onInput: (id, message, attempt) =>
 					this.store.confirmTranscriptDelivery(id, message, attempt),
 				isHomeAddress: (id) => id.startsWith(`${this.machineId}/`),
@@ -1639,6 +1640,11 @@ export class PulsarService {
 		authorize(as, "transcript.read", agentId);
 		const agent = this.registry.get(agentId) ?? this.registry.find(agentId);
 		if (!agent) fail("not_found", `no agent ${agentId}`);
+		if (isRemote(agent))
+			fail(
+				"bad_request",
+				"Open the workspace on its host to generate a draft.",
+			);
 		return suggestGitText(agent.cwd ?? null, params);
 	}
 	async integrationsStatus(): Promise<IntegrationsStatus> {
@@ -1657,9 +1663,7 @@ export class PulsarService {
 			llmIn
 				? saveLlmConfig(
 						defined({
-							baseUrl: optStr(llmIn.baseUrl),
-							model: optStr(llmIn.model),
-							apiKey: optStr(llmIn.apiKey),
+							harness: optStr(llmIn.harness),
 							clear: llmIn.clear === true ? true : undefined,
 						}),
 					)
@@ -1912,6 +1916,21 @@ export class PulsarService {
 					() => this.registry.runScan(id, scan),
 					{ runNow: true, maxIntervalMs: scan.intervalMs },
 				);
+			// Include unopened sessions after restart, even when message indexing is off.
+			add(
+				"refresh:transcript-times",
+				5000,
+				async () => {
+					for (const a of this.registry.live()) {
+						const source = await this.transcripts
+							.source(a.id)
+							.catch(() => null);
+						if (source?.kind === "file")
+							this.registry.recordActivity(a.id, source.mtimeMs);
+					}
+				},
+				true,
+			);
 			const poll = <T>(
 				key: string,
 				hid: string,

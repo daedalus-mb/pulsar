@@ -13,10 +13,7 @@ export function IntegrationsSection({ mobile = false }: { mobile?: boolean }) {
 	const [status, setStatus] = useState<IntegrationsStatus | null>(null);
 	const [busy, setBusy] = useState(false);
 
-	const [baseUrl, setBaseUrl] = useState("https://api.openai.com/v1");
-	const [model, setModel] = useState("gpt-4o-mini");
-	const [llmKey, setLlmKey] = useState("");
-
+	const [failed, setFailed] = useState(false);
 	const [linearKey, setLinearKey] = useState("");
 	const [jiraBaseUrl, setJiraBaseUrl] = useState("");
 	const [jiraEmail, setJiraEmail] = useState("");
@@ -34,12 +31,13 @@ export function IntegrationsSection({ mobile = false }: { mobile?: boolean }) {
 			.then((s) => {
 				if (ac.signal.aborted) return;
 				setStatus(s);
-				setBaseUrl(s.llm.baseUrl);
-				setModel(s.llm.model);
+
 				setJiraBaseUrl(s.forges.jira.baseUrl ?? "");
 				setJiraEmail(s.forges.jira.email ?? "");
 			})
-			.catch(() => {});
+			.catch(() => {
+				if (!ac.signal.aborted) setFailed(true);
+			});
 		request<{ rules: CommandRule[] }>("/settings/guardrails", {
 			signal: ac.signal,
 		})
@@ -92,31 +90,28 @@ export function IntegrationsSection({ mobile = false }: { mobile?: boolean }) {
 				payload,
 			);
 			setStatus(next);
-			setLlmKey("");
-			setLinearKey("");
-			setJiraToken("");
-			setBaseUrl(next.llm.baseUrl);
-			setModel(next.llm.model);
-			setJiraBaseUrl(next.forges.jira.baseUrl ?? "");
-			setJiraEmail(next.forges.jira.email ?? "");
+
+			if (payload.forges) {
+				setLinearKey("");
+				setJiraToken("");
+
+				setJiraBaseUrl(next.forges.jira.baseUrl ?? "");
+				setJiraEmail(next.forges.jira.email ?? "");
+			}
 		});
 
 	const inputCls = mobile
 		? "w-full rounded-lg border border-[var(--ds-border)] bg-[var(--ds-surface)] px-3 py-2 text-base text-[var(--ds-text)]"
 		: "d-input w-full";
 	const cardCls = mobile
-		? "grid gap-3 rounded-xl border border-[var(--ds-border-subtle)] bg-[var(--ds-surface)] p-4"
+		? "grid gap-3 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface)] p-4"
 		: "d-card d-set-card p-3.5 grid gap-3";
 	const btnCls = mobile ? "m-btn tinted" : "d-btn sm";
 	const primaryCls = mobile ? "m-btn" : "d-btn sm primary";
 	const forgeStatus = (f: { configured: boolean; source?: string }) =>
-		f.configured ? `Configured (${f.source})` : "Not configured";
-	const field = (label: string, p: React.ComponentProps<"input">) => (
-		<label className="grid gap-1 text-xs text-[var(--ds-text-2)]">
-			{label}
-			<input className={inputCls} {...p} />
-		</label>
-	);
+		f.configured ? `Connected` : "Not configured";
+	const engines = status?.llm.available ?? [];
+	const selected = status?.llm.harness;
 	const saveRow = (opts: {
 		canClear: boolean;
 		clearLabel: string;
@@ -143,214 +138,223 @@ export function IntegrationsSection({ mobile = false }: { mobile?: boolean }) {
 
 	return (
 		<div className="grid gap-3">
-			<div className={cardCls}>
-				<div className="flex flex-wrap items-center justify-between gap-2">
-					<div>
-						<div className="d-set-label">
-							Fast Commit &amp; PR Suggestions (LLM)
-						</div>
-						<p className="d-set-help m-0">
-							Optional OpenAI-compatible model for Commit &amp; PR drafting.
-							{status?.llm.configured
-								? ` Active (${status.llm.model}).`
-								: " Using deterministic heuristic."}
-						</p>
-					</div>
-					<span className="d-set-tag">
-						{status?.llm.configured ? `Saved (${status.llm.source})` : "Off"}
+			<section className={cardCls}>
+				<div className="flex items-center gap-3">
+					<span
+						aria-hidden="true"
+						className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--ds-control)] font-mono text-lg font-bold text-[var(--ds-accent)]"
+					>
+						&gt;_
 					</span>
+					<div>
+						<h3 className="m-0 text-sm font-semibold">
+							Commit &amp; PR drafts
+						</h3>
+						<span className="text-xs text-[var(--ds-text-3)]">
+							Uses the CLI signed in on this machine
+						</span>
+					</div>
 				</div>
-				<div className="grid gap-2 sm:grid-cols-2">
-					{field("Base URL", {
-						type: "url",
-						value: baseUrl,
-						placeholder: "https://api.openai.com/v1",
-						onChange: (e) => setBaseUrl(e.target.value),
-					})}
-					{field("Model", {
-						type: "text",
-						value: model,
-						placeholder: "gpt-4o-mini",
-						onChange: (e) => setModel(e.target.value),
-					})}
-				</div>
-				{field("API key", {
-					type: "password",
-					value: llmKey,
-					autoComplete: "off",
-					placeholder: status?.llm.configured
-						? "Saved (enter new key to replace)"
-						: "sk-…",
-					onChange: (e) => setLlmKey(e.target.value),
-				})}
-				{saveRow({
-					canClear: !!status?.llm.configured && status.llm.source === "file",
-					clearLabel: "Clear LLM",
-					onClear: () =>
-						void save({ llm: { clear: true } }, "Cleared LLM settings"),
-					saveLabel: "Save LLM",
-					onSave: () =>
-						void save(
-							{
-								llm: {
-									baseUrl: baseUrl.trim(),
-									model: model.trim(),
-									...(llmKey.trim() ? { apiKey: llmKey.trim() } : {}),
-								},
-							},
-							"Saved LLM settings",
-						),
-				})}
-			</div>
-
-			<div className={cardCls}>
-				<div>
-					<div className="d-set-label">Issue Trackers &amp; Forges</div>
-					<p className="d-set-help m-0">
-						Keys stay on this host in ~/.local/state/pulsar/forges.json outside
-						project repositories.
+				{failed ? (
+					<p role="alert">
+						Could not load integrations. Reopen settings to retry.
 					</p>
-				</div>
-				<div className="flex flex-wrap gap-2">
-					{(
-						[
-							["GitHub gh", status?.forges.gh, "Missing"],
-							["GitLab glab", status?.forges.glab, "Optional"],
-						] as const
-					).map(([name, info, fallback]) => (
-						<span key={name} className="d-set-tag">
-							{name}:{" "}
-							{info?.loggedIn
-								? "Ready"
-								: info?.installed
-									? "Installed (logged out)"
-									: fallback}
-						</span>
-					))}
-				</div>
-				<div className="grid gap-2 border-t border-[var(--ds-border-subtle)] pt-2.5">
-					<div className="flex items-center justify-between gap-2">
-						<span className="text-xs font-medium text-[var(--ds-text)]">
-							Linear
-						</span>
-						<span className="d-set-tag">
-							{status ? forgeStatus(status.forges.linear) : "Not configured"}
-						</span>
-					</div>
-					<input
-						type="password"
-						className={inputCls}
-						aria-label="Linear API key"
-						value={linearKey}
-						autoComplete="off"
-						placeholder={
-							status?.forges.linear.configured
-								? "Saved (enter new key to replace)"
-								: "lin_api_…"
-						}
-						onChange={(e) => setLinearKey(e.target.value)}
-					/>
-					{saveRow({
-						canClear: status?.forges.linear.source === "file",
-						clearLabel: "Clear Linear",
-						onClear: () =>
-							void save({ forges: { linearApiKey: null } }, "Cleared Linear"),
-						saveLabel: "Save Linear",
-						saveDisabled: !linearKey.trim(),
-						onSave: () =>
+				) : (
+					<select
+						aria-label="Drafting harness"
+						className={mobile ? `${inputCls} min-h-11` : inputCls}
+						disabled={busy || !status}
+						value={selected ?? ""}
+						onChange={(e) => {
+							const harness = e.currentTarget.value;
 							void save(
-								{ forges: { linearApiKey: linearKey.trim() } },
-								"Saved Linear integration",
-							),
-					})}
-				</div>
-
-				<div className="grid gap-2 border-t border-[var(--ds-border-subtle)] pt-2.5">
-					<div className="flex items-center justify-between gap-2">
-						<span className="text-xs font-medium text-[var(--ds-text)]">
-							Jira Cloud
-						</span>
-						<span className="d-set-tag">
-							{status ? forgeStatus(status.forges.jira) : "Not configured"}
+								{ llm: harness ? { harness } : { clear: true } },
+								harness ? "Drafting harness saved" : "Using built-in drafts",
+							);
+						}}
+					>
+						<option value="">
+							{status ? "Built-in · No AI" : "Checking installed tools…"}
+						</option>
+						{selected && !status?.llm.configured && (
+							<option disabled value={selected}>
+								{selected} · Unavailable
+							</option>
+						)}
+						{engines.map((h) => (
+							<option key={h.id} value={h.id}>
+								{h.label}
+							</option>
+						))}
+					</select>
+				)}
+				<p className="m-0 text-xs text-[var(--ds-text-3)]">
+					{status?.llm.configured
+						? "Your selected CLI sends Git changes to its model provider."
+						: engines.length
+							? "Choose a harness to draft messages from your changes."
+							: "Built-in drafts use file names and commit history."}
+				</p>
+			</section>
+			<section className={cardCls}>
+				<h3 className="m-0 text-sm font-semibold">Code hosting</h3>
+				{(
+					[
+						["GitHub", status?.forges.gh],
+						["GitLab", status?.forges.glab],
+					] as const
+				).map(([name, info]) => (
+					<div
+						key={name}
+						className="flex items-center justify-between border-t border-[var(--ds-border)] pt-3 text-sm"
+					>
+						<span>{name}</span>
+						<span className="flex items-center gap-2 text-xs text-[var(--ds-text-3)]">
+							<span
+								aria-hidden="true"
+								className={
+									info?.loggedIn
+										? "size-2 rounded-full bg-emerald-500"
+										: "size-2 rounded-full bg-[var(--ds-border)]"
+								}
+							/>
+							{!info
+								? "—"
+								: info.loggedIn
+									? "Connected"
+									: info.installed
+										? "Sign in required"
+										: "Not installed"}
 						</span>
 					</div>
-					<div className="grid gap-2 sm:grid-cols-2">
+				))}
+			</section>
+			<div className={cardCls}>
+				<h3 className="m-0 text-sm font-semibold">Issue trackers</h3>
+				<p className="m-0 text-xs text-[var(--ds-text-3)]">
+					Credentials stay on this machine.
+				</p>
+				<details className="border-t border-[var(--ds-border)] pt-3">
+					<summary className="cursor-pointer text-sm font-medium">
+						Linear{" "}
+						<span className="float-right text-xs text-[var(--ds-text-3)]">
+							{status ? forgeStatus(status.forges.linear) : "—"}
+						</span>
+					</summary>
+					<div className="grid gap-3 pt-3">
 						<input
-							type="url"
+							type="password"
 							className={inputCls}
-							aria-label="Jira base URL"
-							value={jiraBaseUrl}
-							placeholder="https://your-org.atlassian.net"
-							onChange={(e) => setJiraBaseUrl(e.target.value)}
+							aria-label="Linear API key"
+							value={linearKey}
+							autoComplete="off"
+							placeholder={
+								status?.forges.linear.configured
+									? "Saved (enter new key to replace)"
+									: "lin_api_…"
+							}
+							onChange={(e) => setLinearKey(e.target.value)}
 						/>
-						<input
-							type="email"
-							className={inputCls}
-							aria-label="Jira email"
-							value={jiraEmail}
-							placeholder="you@company.com"
-							onChange={(e) => setJiraEmail(e.target.value)}
-						/>
+						{saveRow({
+							canClear: status?.forges.linear.source === "file",
+							clearLabel: "Clear Linear",
+							onClear: () =>
+								void save({ forges: { linearApiKey: null } }, "Cleared Linear"),
+							saveLabel: "Save Linear",
+							saveDisabled: !linearKey.trim(),
+							onSave: () =>
+								void save(
+									{ forges: { linearApiKey: linearKey.trim() } },
+									"Saved Linear integration",
+								),
+						})}
 					</div>
-					<input
-						type="password"
-						className={inputCls}
-						aria-label="Jira API token"
-						value={jiraToken}
-						autoComplete="off"
-						placeholder={
-							status?.forges.jira.configured
-								? "Saved (enter new token to replace)"
-								: "Atlassian API token"
-						}
-						onChange={(e) => setJiraToken(e.target.value)}
-					/>
-					{saveRow({
-						canClear: status?.forges.jira.source === "file",
-						clearLabel: "Clear Jira",
-						onClear: () =>
-							void save(
-								{
-									forges: {
-										jiraBaseUrl: null,
-										jiraEmail: null,
-										jiraApiToken: null,
+				</details>
+				<details className="border-t border-[var(--ds-border)] pt-3">
+					<summary className="cursor-pointer text-sm font-medium">
+						Jira Cloud{" "}
+						<span className="float-right text-xs text-[var(--ds-text-3)]">
+							{status ? forgeStatus(status.forges.jira) : "—"}
+						</span>
+					</summary>
+					<div className="grid gap-3 pt-3">
+						<div className="grid gap-2 sm:grid-cols-2">
+							<input
+								type="url"
+								className={inputCls}
+								aria-label="Jira base URL"
+								value={jiraBaseUrl}
+								placeholder="https://your-org.atlassian.net"
+								onChange={(e) => setJiraBaseUrl(e.target.value)}
+							/>
+							<input
+								type="email"
+								className={inputCls}
+								aria-label="Jira email"
+								value={jiraEmail}
+								placeholder="you@company.com"
+								onChange={(e) => setJiraEmail(e.target.value)}
+							/>
+						</div>
+						<input
+							type="password"
+							className={inputCls}
+							aria-label="Jira API token"
+							value={jiraToken}
+							autoComplete="off"
+							placeholder={
+								status?.forges.jira.configured
+									? "Saved (enter new token to replace)"
+									: "Atlassian API token"
+							}
+							onChange={(e) => setJiraToken(e.target.value)}
+						/>
+						{saveRow({
+							canClear: status?.forges.jira.source === "file",
+							clearLabel: "Clear Jira",
+							onClear: () =>
+								void save(
+									{
+										forges: {
+											jiraBaseUrl: null,
+											jiraEmail: null,
+											jiraApiToken: null,
+										},
 									},
-								},
-								"Cleared Jira",
-							),
-						saveLabel: "Save Jira",
-						saveDisabled: !jiraBaseUrl.trim() || !jiraEmail.trim(),
-						onSave: () =>
-							void save(
-								{
-									forges: {
-										jiraBaseUrl: jiraBaseUrl.trim(),
-										jiraEmail: jiraEmail.trim(),
-										...(jiraToken.trim()
-											? { jiraApiToken: jiraToken.trim() }
-											: {}),
+									"Cleared Jira",
+								),
+							saveLabel: "Save Jira",
+							saveDisabled: !jiraBaseUrl.trim() || !jiraEmail.trim(),
+							onSave: () =>
+								void save(
+									{
+										forges: {
+											jiraBaseUrl: jiraBaseUrl.trim(),
+											jiraEmail: jiraEmail.trim(),
+											...(jiraToken.trim()
+												? { jiraApiToken: jiraToken.trim() }
+												: {}),
+										},
 									},
-								},
-								"Saved Jira integration",
-							),
-					})}
-				</div>
+									"Saved Jira integration",
+								),
+						})}
+					</div>
+				</details>
 			</div>
 
 			<div className={cardCls} data-testid="guardrails-section">
 				<div>
 					<h3 className="m-0 text-sm font-semibold text-[var(--ds-text)]">
-						Command Guardrails
+						Command guardrails
 					</h3>
-					<p className="m-0 mt-0.5 text-xs text-[var(--ds-text-muted)]">
-						Block or require passkey confirmation for risky shell patterns
-						(stored in SQLite, zero repo dotfiles).
+					<p className="m-0 mt-0.5 text-xs text-[var(--ds-text-3)]">
+						Block risky commands or require a passkey.
 					</p>
 				</div>
 				<div className="grid gap-2">
 					{rules.length === 0 ? (
-						<p className="m-0 text-xs text-[var(--ds-text-muted)]">
+						<p className="m-0 text-xs text-[var(--ds-text-3)]">
 							No command guardrails configured.
 						</p>
 					) : (
@@ -365,7 +369,7 @@ export function IntegrationsSection({ mobile = false }: { mobile?: boolean }) {
 										<code>{r.pattern}</code> · {r.action} ({r.match})
 									</div>
 									{r.reason && (
-										<div className="text-xs text-[var(--ds-text-muted)]">
+										<div className="text-xs text-[var(--ds-text-3)]">
 											{r.reason}
 										</div>
 									)}

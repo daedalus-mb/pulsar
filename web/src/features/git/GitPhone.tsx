@@ -293,7 +293,9 @@ function GitPhoneImpl({ agent }: { agent: AgentRow; mobile: boolean }) {
 								aria-label={run.confirm.title}
 							>
 								<strong>{run.confirm.title}</strong>
-								<p>{run.confirm.body}</p>
+								<p className="max-h-[40dvh] overflow-y-auto whitespace-pre-wrap break-words">
+									{run.confirm.body}
+								</p>
 								<div className={MOBILE_FOOT_CLS}>
 									<Button
 										large

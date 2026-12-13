@@ -267,6 +267,7 @@ export class Views {
 		const lineage = this.lineageOf(agent.id);
 		return {
 			...this.d.registry.view(agent),
+			lastSeen: this.d.registry.lastActivity(agent),
 			machineId,
 			address,
 			state,
@@ -384,7 +385,7 @@ export class Views {
 					hit.live[i] !== a ||
 					r.status !== a.status ||
 					r.inbound !== a.inbound ||
-					r.lastSeen !== a.lastSeen ||
+					r.lastSeen !== this.d.registry.lastActivity(a) ||
 					r.name !== a.name ||
 					r.tags.length < a.tags.length
 				) {
@@ -651,7 +652,7 @@ export class Views {
 		);
 		const leaf = machineId !== undefined && project !== undefined;
 		if (leaf)
-			return this.sortRows(rows, AGENT_SORT[sort ?? "needs"]).map((r) =>
+			return this.sortRows(rows, AGENT_SORT[sort ?? "recent"]).map((r) =>
 				this.agentNode(r),
 			);
 		if (machineId !== undefined) {

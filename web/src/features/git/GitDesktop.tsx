@@ -294,7 +294,9 @@ function GitDesktopImpl({ agent }: { agent: AgentRow; mobile: boolean }) {
 				>
 					<div className="d-confirm-body">
 						<h2>{run.confirm.title}</h2>
-						<p>{run.confirm.body}</p>
+						<p className="max-h-[40dvh] overflow-y-auto whitespace-pre-wrap break-words">
+							{run.confirm.body}
+						</p>
 					</div>
 					<div className="d-pop-foot">
 						<button

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { ApiError, api, ProveCancelled } from "../../api/client.ts";
-import type { AgentRow, GitStatus } from "../../api/types.ts";
+import { ApiError, api, ProveCancelled, post } from "../../api/client.ts";
+import type { AgentRow, GitStatus, GitSuggestResult } from "../../api/types.ts";
 import { keys, queryClient, useCovered } from "../../data/hooks.ts";
 import { toast } from "../../lib/toast.ts";
 import { type Step, working } from "./model.ts";
@@ -122,7 +122,31 @@ export function useGitRunner(agent: AgentRow, status: GitStatus | undefined) {
 			remote: agent.id.includes("/"),
 			working: working(agent),
 			status,
-			act: (step, params) => api.gitAct(agent.id, step, params),
+			act: async (step, params) => {
+				if (step === "pr" && !agent.id.includes("/")) {
+					const draft = await post<GitSuggestResult>(
+						`/agents/${encodeURIComponent(agent.id)}/git/suggest`,
+						{ kind: "pr" },
+					).catch(() => null);
+					if (!live.current) throw new ProveCancelled();
+					if (draft?.source === "llm" && draft.title) {
+						if (
+							!(await ask({
+								title: "Review pull request",
+								body: [draft.title, draft.body].filter(Boolean).join("\n\n"),
+								ok: "Create PR",
+							}))
+						)
+							throw new ProveCancelled();
+						params = {
+							...params,
+							title: draft.title,
+							...(draft.body ? { body: draft.body } : {}),
+						};
+					}
+				}
+				return api.gitAct(agent.id, step, params);
+			},
 			classify,
 			askBusy: (what) =>
 				ask({

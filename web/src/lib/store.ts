@@ -122,7 +122,7 @@ export const recent = signal<AgentRow[]>([]);
 export type Sort = "needs" | "busy" | "recent" | "name";
 export const TREE_GROUP = "machines" as const;
 export const filter = signal("");
-export const sort = signal<Sort>(load<Sort>("sort", "needs"));
+export const sort = signal<Sort>("recent");
 
 export interface Pin {
 	id: string;
@@ -133,7 +133,6 @@ export interface Pin {
 }
 export const pins = signal<Pin[]>(load<Pin[]>("pins", []));
 effect(() => save("pins", pins.value));
-effect(() => save("sort", sort.value));
 
 export function togglePin(n: TreeNode) {
 	const has = pins.value.some((p) => p.id === n.id);

@@ -12,10 +12,6 @@ export interface Delta {
 	removes: string[];
 }
 
-function key(a: FedAgent): string {
-	return JSON.stringify({ ...a, lastSeen: Math.floor(a.lastSeen / 60_000) });
-}
-
 export class LocalFeed {
 	readonly bootId = randomBytes(8).toString("hex");
 	private seq = 0;
@@ -59,7 +55,7 @@ export class LocalFeed {
 						inbound: agent.inbound,
 						registered: agent.registered,
 						reach: agent.reach,
-						lastSeen: agent.lastSeen,
+						lastSeen: registry.lastActivity(agent),
 						createdAt: agent.createdAt,
 						needsYou: null,
 						wake: views.wakeOf(agent, "normal", full),
@@ -97,7 +93,7 @@ export class LocalFeed {
 					inbound: agent.inbound,
 					registered: agent.registered,
 					reach: agent.reach,
-					lastSeen: agent.lastSeen,
+					lastSeen: registry.lastActivity(agent),
 					createdAt: agent.createdAt,
 					needsYou: row.needsYou,
 					wake: row.wake,
@@ -117,7 +113,7 @@ export class LocalFeed {
 	tick(): Delta | null {
 		const next = new Map<string, { agent: FedAgent; key: string }>();
 		for (const agent of this.record())
-			next.set(agent.id, { agent, key: key(agent) });
+			next.set(agent.id, { agent, key: JSON.stringify(agent) });
 		const upserts: FedAgent[] = [];
 		const removes: string[] = [];
 		for (const [id, n] of next) {

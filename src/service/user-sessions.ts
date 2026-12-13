@@ -179,7 +179,9 @@ export class UserSessions {
 		const out: Stored[] = [];
 		for (const s of this.byId.values())
 			if (s.login.toLowerCase() === lower && s.expiresAt > now) out.push(s);
-		return out.sort((a, b) => b.createdAt - a.createdAt).map(info);
+		return out
+			.sort((a, b) => b.lastUsedAt - a.lastUsedAt || b.createdAt - a.createdAt)
+			.map(info);
 	}
 
 	revoke(login: string, id: string): boolean {

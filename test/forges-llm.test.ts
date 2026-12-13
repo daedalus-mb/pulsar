@@ -111,63 +111,53 @@ test("mergeBranchOrPr squash-merges worktree, merges cleanly & enforces removeWo
 	g(repo2, "worktree", "remove", "--force", wt2);
 });
 
-test("LLM suggestions fall back heuristically, store 0600 masked config & call OpenAI endpoint", async () => {
+test("Git drafts use an installed CLI over stdin, ignore legacy API keys and fall back on failure", async () => {
 	const repo = gitRepo();
 	g(repo, "checkout", "-q", "-b", "fix/123-auth-race");
 	writeFileSync(join(repo, "auth.ts"), "export const fixed = true;\n");
-
-	const hCommit = await suggestGitText(repo, { kind: "commit" }),
-		hPr = await suggestGitText(repo, { kind: "pr" }),
-		status = await saveLlmConfig({
-			baseUrl: "https://llm.example.test/v1",
-			model: "fast-model",
-			apiKey: "sk-secret-key",
+	const path = process.env.PATH;
+	const fake = join(home, "claude");
+	try {
+		process.env.PATH = `${home}:${path}`;
+		process.env.PULSAR_LLM_API_KEY = "must-not-be-used";
+		expect((await suggestGitText(repo, { kind: "commit" })).source).toBe(
+			"heuristic",
+		);
+		await expect(saveLlmConfig({ harness: "../claude" })).rejects.toThrow();
+		if (process.platform === "win32") return;
+		writeFileSync(
+			fake,
+			`#!/bin/sh
+test "$1" = "-p" || exit 1
+test -z "$PULSAR_LLM_API_KEY" || exit 1
+case "$(cat)" in
+ *Conventional*) echo '{"message":"fix: serialize refresh"}';;
+ *) echo '{"title":"Fix auth token race","body":"Serialize refresh calls"}';;
+esac
+`,
+			{ mode: 0o700 },
+		);
+		const status = await saveLlmConfig({ harness: "claude" });
+		expect(status.configured).toBe(true);
+		expect((await getLlmStatus()).harness).toBe("claude");
+		expect(statSync(join(stateDir(), "llm.json")).mode & 0o777).toBe(0o600);
+		expect(await suggestGitText(repo, { kind: "commit" })).toMatchObject({
+			source: "llm",
+			message: "fix: serialize refresh",
 		});
-	expect([
-		hCommit.source,
-		Boolean(hCommit.message),
-		hPr.source,
-		Boolean(hPr.title),
-		Boolean(hPr.body),
-	]).toEqual(["heuristic", true, "heuristic", true, true]);
-	expect(status).toMatchObject({
-		configured: true,
-		source: "file",
-		model: "fast-model",
-	});
-	expect([
-		(status as unknown as { apiKey?: string }).apiKey,
-		statSync(join(stateDir(), "llm.json")).mode & 0o777,
-		await getLlmStatus(),
-	]).toEqual([undefined, process.platform === "win32" ? 0o666 : 0o600, status]);
-
-	const llmPr = await suggestGitText(
-		repo,
-		{ kind: "pr", files: ["auth.ts"] },
-		{
-			fetchImpl: (async () =>
-				jsonRes({
-					choices: [
-						{
-							message: {
-								content: JSON.stringify({
-									title: "Fix auth token race",
-									body: "## Summary\n- Serialize refresh calls",
-								}),
-							},
-						},
-					],
-				})) as unknown as typeof fetch,
-		},
-	);
-	expect(llmPr).toMatchObject({
-		source: "llm",
-		model: "fast-model",
-		title: "Fix auth token race",
-	});
-	expect(llmPr.body).toContain("Serialize refresh calls");
-	await saveLlmConfig({ clear: true });
-	expect((await getLlmStatus()).configured).toBe(false);
+		expect(await suggestGitText(repo, { kind: "pr" })).toMatchObject({
+			source: "llm",
+			title: "Fix auth token race",
+		});
+		writeFileSync(fake, "#!/bin/sh\nexit 1\n");
+		expect((await suggestGitText(repo, { kind: "commit" })).source).toBe(
+			"heuristic",
+		);
+	} finally {
+		process.env.PATH = path;
+		delete process.env.PULSAR_LLM_API_KEY;
+		await saveLlmConfig({ clear: true });
+	}
 });
 
 describe("Multi-forge adapters (forges.ts)", () => {

@@ -234,9 +234,8 @@ export interface GitSuggestResult {
 
 export interface LlmConfigStatus {
 	configured: boolean;
-	baseUrl: string;
-	model: string;
-	source: "env" | "file" | "none";
+	harness: string | null;
+	available: { id: string; label: string }[];
 }
 
 export interface ForgesStatus {

@@ -352,6 +352,7 @@ export class Registry {
 	delete(id: string) {
 		if (!this.closed) this.store.releaseName(id);
 		this.liveness.forget(id);
+		this.activityAt.delete(id);
 		this.scanSeenUntil.delete(id);
 		this.agents.delete(id);
 		this.statusAt.delete(id);
@@ -420,6 +421,29 @@ export class Registry {
 	}
 
 	private statusAt = new Map<string, number>();
+	// Presence scans refresh lastSeen even for quiet sessions. Keep work timestamps separate.
+	private activityAt = new Map<string, number>();
+	lastActivity(agent: Agent) {
+		if (isRemote(agent) || agent.status === "gone") return agent.lastSeen;
+		return Math.max(
+			this.activityAt.get(agent.id) ?? this.statusSince(agent),
+			this.needsYou(agent.id)?.since ?? 0,
+		);
+	}
+	recordActivity(id: string, at: number) {
+		const a = this.agents.get(id);
+		if (
+			!a ||
+			a.status === "gone" ||
+			!Number.isFinite(at) ||
+			at <= 0 ||
+			at > Date.now() + 60000
+		)
+			return;
+		if (at <= (this.activityAt.get(id) ?? 0)) return;
+		this.activityAt.set(id, Math.min(at, Date.now()));
+		this.emitAgent(a, "update", true);
+	}
 
 	private noteStatus(
 		agent: Agent,
@@ -428,7 +452,14 @@ export class Registry {
 	) {
 		if (shown(was) === shown(agent.status)) return;
 		this.statusAt.set(agent.id, at);
-		if (was !== undefined) this.emitStatus(agent, was, at);
+		if (was !== undefined) {
+			if (was !== "gone" && was !== "unknown" && agent.status !== "gone")
+				this.activityAt.set(
+					agent.id,
+					Math.max(at, this.activityAt.get(agent.id) ?? 0),
+				);
+			this.emitStatus(agent, was, at);
+		}
 	}
 
 	private emitStatus(agent: Agent, from: AgentStatus, at: number) {

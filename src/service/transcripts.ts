@@ -81,6 +81,7 @@ export class Transcripts {
 	}
 	readonly tailer: TranscriptTailer;
 	private readonly previews?: OutgoingPreviews;
+	private readonly onActivity?: (id: string, at: number) => void;
 	private readonly onInput?: (
 		agentId: string,
 		messageId: string,
@@ -106,6 +107,7 @@ export class Transcripts {
 		opts: {
 			pollMs?: number;
 			previews?: OutgoingPreviews;
+			onActivity?: (id: string, at: number) => void;
 			onInput?: (agentId: string, messageId: string, attempt: number) => void;
 			resolveMs?: number;
 			missing?: (agent: Agent) => TranscriptMissing;
@@ -118,6 +120,7 @@ export class Transcripts {
 	) {
 		this.lookup = lookup;
 		this.previews = opts.previews;
+		this.onActivity = opts.onActivity;
 		this.onInput = opts.onInput;
 		this.isHomeAddress = opts.isHomeAddress ?? (() => false);
 		this.ensure = opts.ensure ?? (async () => {});
@@ -146,6 +149,11 @@ export class Transcripts {
 	}
 
 	private events(agentId: string, events: TranscriptEvent[]) {
+		let newest = 0;
+		for (const e of events)
+			if (!e.sidechain && e.role !== "system" && e.ts > newest) newest = e.ts;
+		if (newest) this.onActivity?.(agentId, newest);
+
 		const agent = this.lookup(agentId);
 		if (agent && agent.meta.acp !== "1" && agent.meta.acpChild !== "1") {
 			for (const event of events)
@@ -187,6 +195,7 @@ export class Transcripts {
 	): Promise<
 		| {
 				kind: "file";
+				mtimeMs: number;
 				path: string;
 				size: number;
 				identity: string;
@@ -203,6 +212,7 @@ export class Transcripts {
 			const st = await stat(r.source.path);
 			return {
 				kind: "file",
+				mtimeMs: Math.trunc(st.mtimeMs),
 				path: r.source.path,
 				size: st.size,
 				identity: `${st.dev}:${st.ino}`,

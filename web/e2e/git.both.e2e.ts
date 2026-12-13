@@ -68,6 +68,31 @@ test.describe("git actions", () => {
 			await form.getByRole("checkbox", { name: "NOTES.md" }).uncheck();
 			await expect(form.locator(".g-files-title")).toHaveText("6 of 7 files");
 		}
+		if (!phone) {
+			let finish!: () => void;
+			const delayed = new Promise<void>((resolve) => {
+				finish = resolve;
+			});
+			await page.route(
+				"**/git/suggest",
+				async (route) => {
+					await delayed;
+					await route.fulfill({
+						json: { source: "llm", message: "Stale draft" },
+					});
+				},
+				{ times: 1 },
+			);
+			const pending = page.waitForRequest("**/git/suggest");
+			await form.getByRole("button", { name: "Draft from changes" }).click();
+			await pending;
+			await form.locator(".g-textarea").fill("My own subject");
+			finish();
+			await expect(
+				form.getByRole("button", { name: "Draft from changes" }),
+			).toBeEnabled();
+			await expect(form.locator(".g-textarea")).toHaveValue("My own subject");
+		}
 		await form.getByRole("button", { name: "Draft from changes" }).click();
 		if (!phone) expect(await contrastFailures(page, ".g-commit *")).toEqual([]);
 		await form.getByRole("button", { name: "Commit", exact: true }).click();
@@ -82,6 +107,16 @@ test.describe("git actions", () => {
 		await expect(progress).toHaveText("Pushed to origin/fix-1378");
 
 		if (!phone) {
+			await page.route("**/git/suggest", (route) =>
+				route.fulfill({
+					json: {
+						source: "llm",
+						model: "Codex",
+						title: "Tidy the session list",
+						body: "Show newer sessions first.",
+					},
+				}),
+			);
 			const codex = await openAgentGit(
 				page,
 				request,
@@ -94,6 +129,11 @@ test.describe("git actions", () => {
 				.getByRole("alertdialog", { name: "codex@apparish is working" })
 				.getByRole("button", { name: "Push anyway" })
 				.click();
+			const review = page.getByRole("alertdialog", {
+				name: "Review pull request",
+			});
+			await expect(review).toContainText("Tidy the session list");
+			await review.getByRole("button", { name: "Create PR" }).click();
 			await expect(
 				progress.getByRole("link", { name: "Created PR #1500" }),
 			).toBeVisible();
@@ -129,6 +169,16 @@ test.describe("git actions", () => {
 			agent: "codex@apparish",
 			set: { behind: 3, ahead: 0 },
 		});
+		await page.route("**/git/suggest", (route) =>
+			route.fulfill({
+				json: {
+					source: "llm",
+					model: "Codex",
+					title: "Tidy the session list",
+					body: "Show newer sessions first.",
+				},
+			}),
+		);
 		const codex = await openAgentGit(page, request, context, "codex@apparish");
 		if (phone) {
 			await expect(

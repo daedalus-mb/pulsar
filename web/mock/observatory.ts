@@ -28,9 +28,11 @@ let controlPolicy: W.AgentControlPolicy = "auto-owned";
 export const defaultMockIntegrations = (): W.IntegrationsStatus => ({
 	llm: {
 		configured: false,
-		baseUrl: "https://api.openai.com/v1",
-		model: "gpt-4o-mini",
-		source: "none",
+		harness: null,
+		available: [
+			{ id: "codex", label: "Codex" },
+			{ id: "claude", label: "Claude Code" },
+		],
 	},
 	forges: {
 		gh: { installed: true, loggedIn: true },
@@ -388,25 +390,13 @@ export function mountObservatoryRoutes(app: Hono) {
 	app.post("/settings/integrations", async (c) => {
 		const params = await act(c, "settings.integrations");
 		const cur = mockIntegrationsState.value;
-		const llm = params.llm as
-			| {
-					baseUrl?: string | null;
-					model?: string | null;
-					apiKey?: string | null;
-					clear?: boolean;
-			  }
-			| undefined;
-		if (llm) {
-			cur.llm =
-				llm.clear || llm.apiKey === null
-					? defaultMockIntegrations().llm
-					: {
-							configured: Boolean(llm.apiKey) || cur.llm.configured,
-							baseUrl: llm.baseUrl ?? cur.llm.baseUrl,
-							model: llm.model ?? cur.llm.model,
-							source: llm.apiKey || cur.llm.configured ? "file" : "none",
-						};
-		}
+		const llm = params.llm as { harness?: string; clear?: boolean } | undefined;
+		if (llm)
+			cur.llm = {
+				...cur.llm,
+				configured: !!llm.harness,
+				harness: llm.harness ?? null,
+			};
 		const forges = params.forges as
 			| {
 					linearApiKey?: string | null;

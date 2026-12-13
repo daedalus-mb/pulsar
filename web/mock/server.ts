@@ -1779,7 +1779,7 @@ app.post("/agents/:id/git/suggest", async (c) => {
 	const llm = mockIntegrationsState.value.llm;
 	const base = {
 		source: llm.configured ? "llm" : "heuristic",
-		...(llm.configured ? { model: llm.model } : {}),
+		...(llm.configured ? { model: llm.harness ?? "Codex" } : {}),
 	} as const;
 	return c.json(
 		(body?.kind === "pr"
