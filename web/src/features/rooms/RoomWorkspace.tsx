@@ -549,9 +549,11 @@ export function RoomWorkspace({
 	const [archiving, setArchiving] = useState(false);
 	const [pinBusyId, setPinBusyId] = useState<string | null>(null);
 	const inputRef = useRef<HTMLTextAreaElement | null>(null);
-	const threadEndRef = useRef<HTMLDivElement | null>(null);
+	const scrollRef = useRef<HTMLDivElement | null>(null);
+	const following = useRef(false);
 	const lastRoomSlug = useRef(room.slug);
-	const lastCount = useRef(messages.length);
+	const latest = messages.at(-1)?.id;
+	const lastMessage = useRef(latest);
 
 	useEffect(() => {
 		setGoalDraft(room.goal ?? "");
@@ -559,18 +561,19 @@ export function RoomWorkspace({
 	}, [room.slug, room.goal]);
 
 	useEffect(() => {
+		const el = scrollRef.current;
+		if (!el) return;
 		if (lastRoomSlug.current !== room.slug) {
 			lastRoomSlug.current = room.slug;
-			lastCount.current = messages.length;
+			el.scrollTop = 0;
 			setReplyTo(null);
 			setSendError(null);
-			return;
+		} else if (latest !== lastMessage.current && following.current) {
+			el.scrollTop = el.scrollHeight;
 		}
-		if (messages.length > lastCount.current) {
-			lastCount.current = messages.length;
-			threadEndRef.current?.scrollIntoView({ block: "end" });
-		}
-	}, [room.slug, messages.length]);
+		lastMessage.current = latest;
+		following.current = el.scrollHeight - el.clientHeight - el.scrollTop < 40;
+	}, [room.slug, latest]);
 
 	const messageById = useMemo(
 		() => new Map(messages.map((m) => [m.id, m])),
@@ -647,6 +650,7 @@ export function RoomWorkspace({
 		const trimmed = body.trim();
 		if (!trimmed || sending) return;
 		setSending(true);
+		following.current = true;
 		setSendError(null);
 		try {
 			await api.postRoomMessage(room.slug, {
@@ -672,268 +676,278 @@ export function RoomWorkspace({
 		<div
 			className={`rooms-workspace ds-stack h-full min-h-0${mobile ? " is-mobile" : ""}`}
 		>
-			<header
-				className={`rooms-board-head flex-none ds-stack gap-2 border-b border-[var(--ds-border)] bg-[var(--ds-surface)] ${mobile ? "px-3 py-2" : "px-4 py-3"}`}
+			<div
+				className="rooms-scroll min-h-0 flex-1 overflow-y-auto overscroll-y-contain"
+				ref={scrollRef}
+				onScroll={({ currentTarget: el }) => {
+					following.current =
+						el.scrollHeight - el.clientHeight - el.scrollTop < 40;
+				}}
 			>
-				{showHeader && (
-					<div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
-						<div className="ds-stack gap-0.5">
-							<div className="flex items-center gap-2 flex-wrap min-w-0">
-								<h2 className="m-0 text-[length:var(--ds-text-title3)] font-semibold text-[var(--ds-text)]">
-									{room.title}
-								</h2>
-								<RoomKindBadges kind={room.kind} archived={room.archived} />
+				<header
+					className={`rooms-board-head flex-none ds-stack gap-2 border-b border-[var(--ds-border)] bg-[var(--ds-surface)] ${mobile ? "px-3 py-2" : "px-4 py-3"}`}
+				>
+					{showHeader && (
+						<div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
+							<div className="ds-stack gap-0.5">
+								<div className="flex items-center gap-2 flex-wrap min-w-0">
+									<h2 className="m-0 text-[length:var(--ds-text-title3)] font-semibold text-[var(--ds-text)]">
+										{room.title}
+									</h2>
+									<RoomKindBadges kind={room.kind} archived={room.archived} />
+								</div>
+								<span className="font-mono text-[length:var(--ds-text-caption)] text-[var(--ds-text-3)]">
+									room:{room.slug}
+								</span>
 							</div>
-							<span className="font-mono text-[length:var(--ds-text-caption)] text-[var(--ds-text-3)]">
-								room:{room.slug}
-							</span>
-						</div>
-						<button
-							type="button"
-							className="ds-btn is-sm"
-							disabled={archiving}
-							title={room.archived ? "Restore room" : "Archive room"}
-							onClick={() => void toggleArchive()}
-						>
-							{room.archived ? (
-								<ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
-							) : (
-								<FolderIcon className="size-3.5" aria-hidden="true" />
-							)}
-							<span>{room.archived ? "Restore" : "Archive"}</span>
-						</button>
-					</div>
-				)}
-
-				<div className="rooms-goal-banner px-3 py-2 rounded-[var(--ds-radius-md)] bg-[var(--ds-surface-2)] border border-[var(--ds-border)] min-w-0">
-					{editingGoal ? (
-						<form
-							className="flex items-center gap-2 flex-wrap"
-							onSubmit={(e) => {
-								e.preventDefault();
-								void saveGoal(goalDraft.trim() || null);
-							}}
-						>
-							<input
-								type="text"
-								className="ds-input flex-1 min-w-[180px]"
-								aria-label="Room goal"
-								placeholder="Shared goal shown on this swarm board..."
-								value={goalDraft}
-								onChange={(e) => setGoalDraft(e.currentTarget.value)}
-								disabled={savingGoal}
-							/>
-							<button
-								type="submit"
-								className="ds-btn is-sm is-primary"
-								title="Save goal"
-								disabled={savingGoal}
-							>
-								Save
-							</button>
 							<button
 								type="button"
 								className="ds-btn is-sm"
-								title="Cancel editing goal"
-								disabled={savingGoal}
-								onClick={() => {
-									setGoalDraft(room.goal ?? "");
-									setEditingGoal(false);
+								disabled={archiving}
+								title={room.archived ? "Restore room" : "Archive room"}
+								onClick={() => void toggleArchive()}
+							>
+								{room.archived ? (
+									<ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
+								) : (
+									<FolderIcon className="size-3.5" aria-hidden="true" />
+								)}
+								<span>{room.archived ? "Restore" : "Archive"}</span>
+							</button>
+						</div>
+					)}
+
+					<div className="rooms-goal-banner px-3 py-2 rounded-[var(--ds-radius-md)] bg-[var(--ds-surface-2)] border border-[var(--ds-border)] min-w-0">
+						{editingGoal ? (
+							<form
+								className="flex items-center gap-2 flex-wrap"
+								onSubmit={(e) => {
+									e.preventDefault();
+									void saveGoal(goalDraft.trim() || null);
 								}}
 							>
-								Cancel
-							</button>
-						</form>
-					) : (
-						<div className="flex items-center justify-between gap-2 flex-wrap">
-							<div className="flex items-baseline gap-2 min-w-0 flex-1 text-[length:var(--ds-text-secondary)] text-[var(--ds-text)] [overflow-wrap:anywhere]">
-								<span className="flex-none text-[length:var(--ds-text-caption)] font-semibold uppercase tracking-[var(--ds-tracking-kicker)] text-[var(--ds-text-3)]">
-									Goal
-								</span>
-								<span>
-									{room.goal || "No shared goal set for this board yet."}
-								</span>
-							</div>
-							<div className="flex items-center gap-2 flex-wrap">
+								<input
+									type="text"
+									className="ds-input flex-1 min-w-[180px]"
+									aria-label="Room goal"
+									placeholder="Shared goal shown on this swarm board..."
+									value={goalDraft}
+									onChange={(e) => setGoalDraft(e.currentTarget.value)}
+									disabled={savingGoal}
+								/>
+								<button
+									type="submit"
+									className="ds-btn is-sm is-primary"
+									title="Save goal"
+									disabled={savingGoal}
+								>
+									Save
+								</button>
 								<button
 									type="button"
 									className="ds-btn is-sm"
-									title="Edit room goal"
-									onClick={() => setEditingGoal(true)}
+									title="Cancel editing goal"
+									disabled={savingGoal}
+									onClick={() => {
+										setGoalDraft(room.goal ?? "");
+										setEditingGoal(false);
+									}}
 								>
-									{room.goal ? "Edit goal" : "Set goal"}
+									Cancel
 								</button>
-								{room.goal && (
+							</form>
+						) : (
+							<div className="flex items-center justify-between gap-2 flex-wrap">
+								<div className="flex items-baseline gap-2 min-w-0 flex-1 text-[length:var(--ds-text-secondary)] text-[var(--ds-text)] [overflow-wrap:anywhere]">
+									<span className="flex-none text-[length:var(--ds-text-caption)] font-semibold uppercase tracking-[var(--ds-tracking-kicker)] text-[var(--ds-text-3)]">
+										Goal
+									</span>
+									<span>
+										{room.goal || "No shared goal set for this board yet."}
+									</span>
+								</div>
+								<div className="flex items-center gap-2 flex-wrap">
 									<button
 										type="button"
 										className="ds-btn is-sm"
-										title="Clear room goal"
-										disabled={savingGoal}
-										onClick={() => void saveGoal(null)}
+										title="Edit room goal"
+										onClick={() => setEditingGoal(true)}
 									>
-										Clear
+										{room.goal ? "Edit goal" : "Set goal"}
 									</button>
-								)}
+									{room.goal && (
+										<button
+											type="button"
+											className="ds-btn is-sm"
+											title="Clear room goal"
+											disabled={savingGoal}
+											onClick={() => void saveGoal(null)}
+										>
+											Clear
+										</button>
+									)}
+								</div>
 							</div>
+						)}
+					</div>
+
+					<MemberRoster
+						room={room}
+						agents={agents}
+						onRefresh={onRefresh}
+						mobile={mobile}
+					/>
+				</header>
+
+				{pinned.length > 0 && (
+					<section
+						className={`rooms-pinned-strip flex-none ds-stack gap-2 border-b border-[var(--ds-border)] bg-[var(--ds-surface-2)] ${mobile ? "px-3 py-2" : "px-4 py-2"}`}
+						aria-label="Pinned briefs"
+					>
+						<button
+							type="button"
+							className="ds-btn-reset inline-flex items-center gap-1.5 self-start px-1 py-0.5 text-[var(--ds-accent-text)] text-[length:var(--ds-text-caption)] font-semibold"
+							aria-expanded={pinnedOpen}
+							title="Toggle pinned briefs"
+							onClick={() => setPinnedOpen((v) => !v)}
+						>
+							{pinnedOpen ? (
+								<ChevronDownIcon className="size-3.5" aria-hidden="true" />
+							) : (
+								<ChevronRightIcon className="size-3.5" aria-hidden="true" />
+							)}
+							<PinIcon className="size-3.5" aria-hidden="true" />
+							<span>Pinned briefs ({pinned.length})</span>
+						</button>
+						{pinnedOpen && (
+							<div className="flex gap-2 overflow-x-auto pb-0.5">
+								{pinned.map((p) => (
+									<article
+										key={p.id}
+										className="flex-[0_0_min(320px,85%)] ds-stack gap-1 px-3 py-2 rounded-[var(--ds-radius-md)] bg-[var(--ds-surface)] border border-[var(--ds-border)]"
+									>
+										<div className="flex items-center gap-1.5 text-[length:var(--ds-text-caption)] text-[var(--ds-text-2)]">
+											<span className="font-mono text-[var(--ds-text-3)]">
+												#{p.seq}
+											</span>
+											<strong>{p.fromName}</strong>
+											<Timestamp ts={p.createdAt} />
+											<button
+												type="button"
+												className="ml-auto px-[7px] py-0.5 rounded-[var(--ds-radius-sm)] border border-[var(--ds-control-border)] bg-[var(--ds-control)] text-[var(--ds-text)] text-[length:var(--ds-text-caption)] cursor-pointer"
+												title="Unpin brief"
+												disabled={pinBusyId === p.id}
+												onClick={() => void togglePin(p)}
+											>
+												Unpin
+											</button>
+										</div>
+										<p className="m-0 text-[length:var(--ds-text-secondary)] text-[var(--ds-text)] whitespace-pre-wrap [overflow-wrap:anywhere]">
+											{renderMentions(p.body)}
+										</p>
+									</article>
+								))}
+							</div>
+						)}
+					</section>
+				)}
+
+				<div
+					className={`rooms-thread ds-stack gap-2 ${mobile ? "p-3" : "px-4 py-3"}`}
+					role="log"
+					aria-label="Room messages"
+				>
+					{!messages.length ? (
+						<div className="flex flex-col items-center justify-center gap-2 p-6 text-center text-[var(--ds-text-2)]">
+							<MessagesSquareIcon className="size-6" aria-hidden="true" />
+							<p>Post a brief or @mention a member to begin.</p>
 						</div>
+					) : (
+						messages.map((m) => {
+							const parent = m.replyTo ? messageById.get(m.replyTo) : undefined;
+							return (
+								<article
+									key={m.id}
+									className={`rooms-msg ds-card ds-stack gap-1.5 p-3${m.pinned ? " is-pinned" : ""}${m.fromKind === "operator" ? " is-operator" : ""}`}
+									data-seq={m.seq}
+								>
+									<header className="flex items-center gap-2 flex-wrap min-w-0">
+										<AgentAvatar
+											harness={
+												m.fromHarness ??
+												(m.fromKind === "operator" ? "cli" : "other")
+											}
+											size="sm"
+										/>
+										<span className="font-semibold text-[var(--ds-text)] text-[length:var(--ds-text-body)]">
+											{m.fromName}
+										</span>
+										{m.fromKind === "operator" ? (
+											<span className="ds-pill ds-tone-primary h-5 px-[7px] font-medium">
+												Operator
+											</span>
+										) : (
+											m.fromHarness && (
+												<span className="ds-pill h-5 px-[7px] border border-[var(--ds-border)] bg-[var(--ds-surface-2)] text-[var(--ds-text-2)] font-medium">
+													{harnessName(m.fromHarness)}
+												</span>
+											)
+										)}
+										<span className="font-mono text-[length:var(--ds-text-caption)] text-[var(--ds-text-3)]">
+											#{m.seq}
+										</span>
+										<Timestamp ts={m.createdAt} />
+										<div className="ml-auto inline-flex items-center gap-1">
+											<button
+												type="button"
+												className="rooms-msg-act"
+												title={`Reply to #${m.seq}`}
+												onClick={() => {
+													setReplyTo(m);
+													inputRef.current?.focus();
+												}}
+											>
+												<ReplyIcon className="size-3.5" aria-hidden="true" />
+												<span>Reply</span>
+											</button>
+											<button
+												type="button"
+												className={`rooms-msg-act${m.pinned ? " is-pinned" : ""}`}
+												title={
+													m.pinned ? "Unpin message" : "Pin message as brief"
+												}
+												disabled={pinBusyId === m.id}
+												onClick={() => void togglePin(m)}
+											>
+												<PinIcon className="size-3.5" aria-hidden="true" />
+												<span>{m.pinned ? "Unpin" : "Pin"}</span>
+											</button>
+										</div>
+									</header>
+									{m.replyTo && (
+										<div className="text-[length:var(--ds-text-caption)] text-[var(--ds-text-3)] pl-2 border-l-2 border-[var(--ds-border-strong)]">
+											Replying to{" "}
+											{parent
+												? `#${parent.seq} (${parent.fromName})`
+												: m.replyTo}
+										</div>
+									)}
+									<div className="text-[length:var(--ds-text-body)] leading-[var(--ds-text-prose-lh)] text-[var(--ds-text)] whitespace-pre-wrap [overflow-wrap:anywhere]">
+										{renderMentions(m.body)}
+									</div>
+								</article>
+							);
+						})
 					)}
 				</div>
-
-				<MemberRoster
-					room={room}
-					agents={agents}
-					onRefresh={onRefresh}
-					mobile={mobile}
-				/>
-			</header>
-
-			{pinned.length > 0 && (
-				<section
-					className={`rooms-pinned-strip flex-none ds-stack gap-2 border-b border-[var(--ds-border)] bg-[var(--ds-surface-2)] ${mobile ? "px-3 py-2" : "px-4 py-2"}`}
-					aria-label="Pinned briefs"
-				>
-					<button
-						type="button"
-						className="ds-btn-reset inline-flex items-center gap-1.5 self-start px-1 py-0.5 text-[var(--ds-accent-text)] text-[length:var(--ds-text-caption)] font-semibold"
-						aria-expanded={pinnedOpen}
-						title="Toggle pinned briefs"
-						onClick={() => setPinnedOpen((v) => !v)}
-					>
-						{pinnedOpen ? (
-							<ChevronDownIcon className="size-3.5" aria-hidden="true" />
-						) : (
-							<ChevronRightIcon className="size-3.5" aria-hidden="true" />
-						)}
-						<PinIcon className="size-3.5" aria-hidden="true" />
-						<span>Pinned briefs ({pinned.length})</span>
-					</button>
-					{pinnedOpen && (
-						<div className="flex gap-2 overflow-x-auto pb-0.5">
-							{pinned.map((p) => (
-								<article
-									key={p.id}
-									className="flex-[0_0_min(320px,85%)] ds-stack gap-1 px-3 py-2 rounded-[var(--ds-radius-md)] bg-[var(--ds-surface)] border border-[var(--ds-border)]"
-								>
-									<div className="flex items-center gap-1.5 text-[length:var(--ds-text-caption)] text-[var(--ds-text-2)]">
-										<span className="font-mono text-[var(--ds-text-3)]">
-											#{p.seq}
-										</span>
-										<strong>{p.fromName}</strong>
-										<Timestamp ts={p.createdAt} />
-										<button
-											type="button"
-											className="ml-auto px-[7px] py-0.5 rounded-[var(--ds-radius-sm)] border border-[var(--ds-control-border)] bg-[var(--ds-control)] text-[var(--ds-text)] text-[length:var(--ds-text-caption)] cursor-pointer"
-											title="Unpin brief"
-											disabled={pinBusyId === p.id}
-											onClick={() => void togglePin(p)}
-										>
-											Unpin
-										</button>
-									</div>
-									<p className="m-0 text-[length:var(--ds-text-secondary)] text-[var(--ds-text)] whitespace-pre-wrap [overflow-wrap:anywhere]">
-										{renderMentions(p.body)}
-									</p>
-								</article>
-							))}
-						</div>
-					)}
-				</section>
-			)}
-
-			<div
-				className={`rooms-thread flex-1 overflow-y-auto ds-stack gap-2 min-h-0 ${mobile ? "p-3" : "px-4 py-3"}`}
-				role="log"
-				aria-label="Room messages"
-			>
-				{!messages.length ? (
-					<div className="flex flex-col items-center justify-center gap-2 p-6 text-center text-[var(--ds-text-2)]">
-						<MessagesSquareIcon className="size-6" aria-hidden="true" />
-						<p>Post a brief or @mention a member to begin.</p>
-					</div>
-				) : (
-					messages.map((m) => {
-						const parent = m.replyTo ? messageById.get(m.replyTo) : undefined;
-						return (
-							<article
-								key={m.id}
-								className={`rooms-msg ds-card ds-stack gap-1.5 p-3${m.pinned ? " is-pinned" : ""}${m.fromKind === "operator" ? " is-operator" : ""}`}
-								data-seq={m.seq}
-							>
-								<header className="flex items-center gap-2 flex-wrap min-w-0">
-									<AgentAvatar
-										harness={
-											m.fromHarness ??
-											(m.fromKind === "operator" ? "cli" : "other")
-										}
-										size="sm"
-									/>
-									<span className="font-semibold text-[var(--ds-text)] text-[length:var(--ds-text-body)]">
-										{m.fromName}
-									</span>
-									{m.fromKind === "operator" ? (
-										<span className="ds-pill ds-tone-primary h-5 px-[7px] font-medium">
-											Operator
-										</span>
-									) : (
-										m.fromHarness && (
-											<span className="ds-pill h-5 px-[7px] border border-[var(--ds-border)] bg-[var(--ds-surface-2)] text-[var(--ds-text-2)] font-medium">
-												{harnessName(m.fromHarness)}
-											</span>
-										)
-									)}
-									<span className="font-mono text-[length:var(--ds-text-caption)] text-[var(--ds-text-3)]">
-										#{m.seq}
-									</span>
-									<Timestamp ts={m.createdAt} />
-									<div className="ml-auto inline-flex items-center gap-1">
-										<button
-											type="button"
-											className="rooms-msg-act"
-											title={`Reply to #${m.seq}`}
-											onClick={() => {
-												setReplyTo(m);
-												inputRef.current?.focus();
-											}}
-										>
-											<ReplyIcon className="size-3.5" aria-hidden="true" />
-											<span>Reply</span>
-										</button>
-										<button
-											type="button"
-											className={`rooms-msg-act${m.pinned ? " is-pinned" : ""}`}
-											title={
-												m.pinned ? "Unpin message" : "Pin message as brief"
-											}
-											disabled={pinBusyId === m.id}
-											onClick={() => void togglePin(m)}
-										>
-											<PinIcon className="size-3.5" aria-hidden="true" />
-											<span>{m.pinned ? "Unpin" : "Pin"}</span>
-										</button>
-									</div>
-								</header>
-								{m.replyTo && (
-									<div className="text-[length:var(--ds-text-caption)] text-[var(--ds-text-3)] pl-2 border-l-2 border-[var(--ds-border-strong)]">
-										Replying to{" "}
-										{parent ? `#${parent.seq} (${parent.fromName})` : m.replyTo}
-									</div>
-								)}
-								<div className="text-[length:var(--ds-text-body)] leading-[var(--ds-text-prose-lh)] text-[var(--ds-text)] whitespace-pre-wrap [overflow-wrap:anywhere]">
-									{renderMentions(m.body)}
-								</div>
-							</article>
-						);
-					})
-				)}
-				<div ref={threadEndRef} />
 			</div>
 
 			<form
-				className={`rooms-composer flex-none ds-stack gap-2 border-t border-[var(--ds-border)] bg-[var(--ds-surface)] ${mobile ? "px-3 pt-2 pb-[calc(var(--ds-space-2)+var(--sab,0px))]" : "px-4 pt-3 pb-[calc(var(--ds-space-3)+var(--sab,0px))]"}`}
+				className={`rooms-composer flex-none max-h-[60%] overflow-y-auto ds-stack gap-2 border-t border-[var(--ds-border)] bg-[var(--ds-surface)] ${mobile ? "px-3 pt-2 pb-[calc(var(--ds-space-2)+var(--sab,0px))]" : "px-4 pt-3 pb-[calc(var(--ds-space-3)+var(--sab,0px))]"}`}
 				onSubmit={(e) => void sendMessage(e)}
 			>
 				<div
-					className="flex items-center gap-1.5 flex-wrap min-w-0"
+					className="flex items-center gap-1.5 min-w-0 overflow-x-auto flex-none whitespace-nowrap [&>button]:flex-none"
 					role="toolbar"
 					aria-label="Quick mentions"
 				>

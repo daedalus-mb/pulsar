@@ -22,6 +22,64 @@ test.describe("Rooms, Swarm Boards & Flight Deck", () => {
 	test.beforeEach(({ request }) => mockPost(request, "rooms/reset"));
 	test.afterEach(({ request }) => restoreMock(request));
 
+	test("long pinned briefs leave the full room scrollable above the composer", async ({
+		page,
+	}) => {
+		const phone = isPhone();
+		await page.setViewportSize(phone ? VIEWPORTS.mini : VIEWPORTS.laptop);
+		await page.route(
+			"**/api/v1/rooms/swarm-auth-migration?*",
+			async (route) => {
+				const response = await route.fetch();
+				const detail = await response.json();
+				detail.pinned[0].body = "Long pinned brief\n".repeat(65);
+				await route.fulfill({ response, json: detail });
+			},
+		);
+		await page.goto("/#/rooms");
+		const scope = phone
+			? topPage(page)
+			: page.getByRole("main", { name: "Rooms and Swarm Boards" });
+		await scope.locator('[data-room-slug="swarm-auth-migration"]').click();
+		await expect(scope.locator(".rooms-pinned-strip")).toContainText(
+			"Long pinned brief",
+		);
+		const send = scope.getByRole("button", { name: "Send", exact: true });
+		// WebKit rounds fractional button edges in IntersectionObserver.
+		await expect(send).toBeInViewport({ ratio: 0.999 });
+		const last = scope.locator(".rooms-msg").last();
+		if (phone) await last.scrollIntoViewIfNeeded();
+		else {
+			await scope.locator(".rooms-scroll").hover();
+			await page.mouse.wheel(0, 5000);
+		}
+		await expect(last).toBeInViewport();
+		await expect(scope.locator(".rooms-goal-banner")).not.toBeInViewport();
+		await expect(send).toBeInViewport({ ratio: 0.999 });
+		const scroll = scope.locator(".rooms-scroll");
+		await scroll.evaluate((el) => {
+			el.scrollTop = el.scrollHeight;
+		});
+		await expect
+			.poll(async () =>
+				last.evaluate(
+					(el) =>
+						el.getBoundingClientRect().bottom <=
+						el
+							.closest(".rooms-workspace")!
+							.querySelector(".rooms-composer")!
+							.getBoundingClientRect().top +
+							1,
+				),
+			)
+			.toBe(true);
+		await scroll.evaluate((el) => {
+			el.scrollTop = 0;
+		});
+		await expect(scope.locator(".rooms-goal-banner")).toBeInViewport();
+		if (phone) await expectNoHorizontalOverflow(page, VIEWPORTS.mini.width);
+	});
+
 	test("swarm board, @all + pin toggle, committee, and read-only advisor", async ({
 		page,
 		request,
