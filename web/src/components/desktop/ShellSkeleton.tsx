@@ -67,7 +67,7 @@ export function ShellSkeleton({ view = "home" }: { view?: Route["view"] }) {
 							<div className="d-section">
 								<Skeleton
 									data-shine=""
-									className="w-[132px] h-[22px] rounded-[7px]"
+									className="w-[132px] h-[22px] rounded-[var(--ds-radius-md)]"
 								/>
 							</div>
 						</div>
@@ -157,7 +157,7 @@ export function ShellSkeleton({ view = "home" }: { view?: Route["view"] }) {
 												<div className="d-card-row">
 													<Skeleton
 														data-shine=""
-														className="size-8 rounded-[9px] flex-none"
+														className="size-8 rounded-[var(--ds-radius-md)] flex-none"
 													/>
 													<span className="d-card-text">
 														<Skeleton
@@ -186,7 +186,7 @@ export function ShellSkeleton({ view = "home" }: { view?: Route["view"] }) {
 												<div className="d-card-row">
 													<Skeleton
 														data-shine=""
-														className="size-8 rounded-[9px] flex-none"
+														className="size-8 rounded-[var(--ds-radius-md)] flex-none"
 													/>
 													<span className="d-card-text">
 														<Skeleton

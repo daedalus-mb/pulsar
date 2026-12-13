@@ -27,7 +27,7 @@ function IssueDesktop({ agent, number }: Props) {
 			</Popover.Trigger>
 			<Popover.Portal>
 				<Popover.Content
-					className="i-pop z-60 w-[min(440px,calc(100vw-32px))] max-h-[min(560px,calc(100vh-120px))] overflow-y-auto p-3.5 border border-border rounded-[14px] bg-card shadow-[var(--ds-shadow-lg)] outline-none"
+					className="i-pop z-60 w-[min(440px,calc(100vw-32px))] max-h-[min(560px,calc(100vh-120px))] overflow-y-auto p-3.5 border border-border rounded-[var(--ds-radius-lg)] bg-card shadow-[var(--ds-shadow-lg)] outline-none"
 					align="end"
 					sideOffset={6}
 					aria-label={`Issue #${number}`}

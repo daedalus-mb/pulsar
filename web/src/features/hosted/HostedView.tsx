@@ -93,7 +93,7 @@ function taskTone(status: string) {
 }
 
 const BADGE_CLS =
-	"px-[0.4rem] py-[0.15rem] rounded-[0.35rem] bg-(--ds-surface-2) text-(--ds-text-2) text-(length:--ds-text-caption) first-letter:uppercase";
+	"px-[0.4rem] py-[0.15rem] rounded-[var(--ds-radius-sm)] bg-(--ds-surface-2) text-(--ds-text-2) text-(length:--ds-text-caption) first-letter:uppercase";
 
 function TaskRow({
 	task,
@@ -159,7 +159,7 @@ function TaskRow({
 					</span>
 					<ChevronDownIcon className="hosted-chevron" aria-hidden="true" />
 				</summary>
-				<div className="grid justify-items-start gap-[0.55rem] p-[0.7rem] mb-2 rounded-[0.55rem] bg-(--ds-surface-2) [&_dl]:m-0 [&_dl]:grid [&_dl]:gap-[0.4rem] [&_dl]:w-full [&_dd]:m-0 [&_dd]:min-w-0">
+				<div className="grid justify-items-start gap-[0.55rem] p-[0.7rem] mb-2 rounded-[var(--ds-radius-md)] bg-(--ds-surface-2) [&_dl]:m-0 [&_dl]:grid [&_dl]:gap-[0.4rem] [&_dl]:w-full [&_dd]:m-0 [&_dd]:min-w-0">
 					<dl>
 						<div>
 							<dt>Task ID</dt>
@@ -247,7 +247,7 @@ function ProviderSources({
 					return (
 						<li
 							key={m.machineId}
-							className="grid gap-[0.15rem] p-[0.55rem] rounded-[0.45rem] bg-(--ds-surface-2) [&_:is(span,small)]:text-(--ds-text-2)"
+							className="grid gap-[0.15rem] p-[0.55rem] rounded-[var(--ds-radius-md)] bg-(--ds-surface-2) [&_:is(span,small)]:text-(--ds-text-2)"
 						>
 							<strong>{m.name}</strong>
 							<span>{label}</span>
@@ -258,7 +258,7 @@ function ProviderSources({
 					);
 				})}
 				{!machines.size && (
-					<li className="grid gap-[0.15rem] p-[0.55rem] rounded-[0.45rem] bg-(--ds-surface-2)">
+					<li className="grid gap-[0.15rem] p-[0.55rem] rounded-[var(--ds-radius-md)] bg-(--ds-surface-2)">
 						No machines reported hosted status.
 					</li>
 				)}
@@ -321,7 +321,7 @@ export function HostedView() {
 	return (
 		<div className="hosted-view grid content-start gap-[0.9rem] max-w-[75rem] mx-auto px-[clamp(0.75rem,3vw,1.25rem)] pt-4 pb-6 text-(--ds-text) text-(length:--ds-text-body)">
 			<div className="hosted-toolbar flex flex-wrap gap-[0.45rem] items-center">
-				<label className="flex flex-1 basis-56 max-[480px]:basis-full items-center gap-[0.45rem] min-w-0 ps-[0.65rem] bg-(--ds-surface) border border-(--ds-border) rounded-[0.65rem]">
+				<label className="flex flex-1 basis-56 max-[480px]:basis-full items-center gap-[0.45rem] min-w-0 ps-[0.65rem] bg-(--ds-surface) border border-(--ds-border) rounded-[var(--ds-radius-lg)]">
 					<SearchIcon aria-hidden="true" />
 					<input
 						className="w-full border-0 bg-transparent text-inherit [font:inherit] py-[0.55rem] pe-[0.55rem] ps-0"
@@ -402,14 +402,14 @@ export function HostedView() {
 					const stale = observations.some((o) => o.state === "stale");
 					return (
 						<section
-							className="min-w-0 px-4 py-[0.95rem] border border-(--ds-border) rounded-[0.85rem] bg-(--ds-surface) shadow-(--ds-shadow-xs,0_1px_2px_rgba(0,0,0,0.04)) [overflow-wrap:anywhere]"
+							className="min-w-0 px-4 py-[0.95rem] border border-(--ds-border) rounded-[var(--ds-radius-lg)] bg-(--ds-surface) shadow-(--ds-shadow-xs,0_1px_2px_rgba(0,0,0,0.04)) [overflow-wrap:anywhere]"
 							key={provider}
 							hidden={filter !== "all" && filter !== provider}
 							aria-label={providers[provider].name}
 						>
 							<header className="flex items-center gap-[0.55rem] mb-[0.65rem]">
 								<CloudIcon
-									className="box-content w-[1.1rem] h-[1.1rem] p-[0.45rem] rounded-[0.55rem] text-(--ds-accent-text) bg-(--ds-accent-soft)"
+									className="box-content w-[1.1rem] h-[1.1rem] p-[0.45rem] rounded-[var(--ds-radius-md)] text-(--ds-accent-text) bg-(--ds-accent-soft)"
 									aria-hidden="true"
 								/>
 								<div>

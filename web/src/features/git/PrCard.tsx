@@ -250,7 +250,7 @@ export function PrCard({
 			)}
 			{mergeOpen && (
 				<div
-					className="grid gap-2 px-3 py-2.5 border border-[var(--ds-border)] rounded-[10px] bg-[var(--ds-surface-2)] text-[12.5px]"
+					className="grid gap-2 px-3 py-2.5 border border-[var(--ds-border)] rounded-[var(--ds-radius-md)] bg-[var(--ds-surface-2)] text-[12.5px]"
 					role="region"
 					aria-label="Merge options"
 				>

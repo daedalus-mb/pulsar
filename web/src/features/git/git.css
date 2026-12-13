@@ -40,7 +40,7 @@
 }
 
 .g-tip {
-	@apply z-60 max-w-80 rounded-[7px] text-xs leading-[1.35] bg-[var(--ds-text)] text-[var(--ds-bg)];
+	@apply z-60 max-w-80 rounded-[var(--ds-radius-md)] text-xs leading-[1.35] bg-[var(--ds-text)] text-[var(--ds-bg)];
 	padding: 6px 9px;
 	box-shadow: var(--ds-shadow-md);
 	.g-add {
@@ -69,7 +69,7 @@
 }
 
 .g-progress {
-	@apply inline-flex items-center gap-2 h-7 py-0 px-2.5 rounded-[7px] text-[12.5px] whitespace-nowrap;
+	@apply inline-flex items-center gap-2 h-7 py-0 px-2.5 rounded-[var(--ds-radius-md)] text-[12.5px] whitespace-nowrap;
 	background: color-mix(in oklch, var(--ds-text) 4%, transparent);
 	color: var(--ds-text-2);
 	font-weight: 550;
@@ -96,7 +96,7 @@
 }
 
 .g-pop {
-	@apply z-60 overflow-y-auto p-3 rounded-xl outline-none bg-[var(--ds-surface)];
+	@apply z-60 overflow-y-auto p-3 rounded-[var(--ds-radius-lg)] outline-none bg-[var(--ds-surface)];
 	width: min(420px, calc(100vw - 32px));
 	max-height: min(560px, calc(100vh - 120px));
 	box-shadow: var(--ds-shadow-lg);
@@ -156,7 +156,7 @@
 
 .g-commit.mobile {
 	.g-files {
-		@apply h-[30vh] border-0 rounded-xl bg-[var(--ds-surface)];
+		@apply h-[30vh] border-0 rounded-[var(--ds-radius-lg)] bg-[var(--ds-surface)];
 	}
 	.g-file-row {
 		@apply min-h-10;
@@ -168,7 +168,7 @@
 :is(.g-commit.mobile, .g-ask.mobile, .prv-form.mobile, .prv-phone .prv-box)
 	.g-textarea,
 .g-commit.mobile .g-input {
-	@apply border border-transparent rounded-xl text-base bg-[var(--ds-surface)] text-[var(--ds-text)];
+	@apply border border-transparent rounded-[var(--ds-radius-lg)] text-base bg-[var(--ds-surface)] text-[var(--ds-text)];
 }
 html.md {
 	:is(

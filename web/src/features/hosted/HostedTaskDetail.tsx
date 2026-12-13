@@ -12,7 +12,7 @@ import { HostedAction, HostedNote, OpenTaskLink } from "./HostedAction.tsx";
 import { taskUrl } from "./providers.ts";
 
 const BOX_CLS =
-	"max-w-full m-0 p-[0.65rem] border border-[var(--ds-border)] rounded-[0.45rem] bg-[var(--ds-surface)] text-[var(--ds-text)]";
+	"max-w-full m-0 p-[0.65rem] border border-[var(--ds-border)] rounded-[var(--ds-radius-md)] bg-[var(--ds-surface)] text-[var(--ds-text)]";
 
 export function HostedTaskDetail({
 	provider,
@@ -89,7 +89,7 @@ export function HostedTaskDetail({
 					<label className="grid gap-[0.2rem]">
 						Details from
 						<select
-							className="max-w-full min-h-[2.35rem] px-[0.5rem] py-[0.35rem] border border-(--ds-border-strong) rounded-[0.45rem] bg-(--ds-surface) text-(--ds-text)"
+							className="max-w-full min-h-[2.35rem] px-[0.5rem] py-[0.35rem] border border-(--ds-border-strong) rounded-[var(--ds-radius-md)] bg-(--ds-surface) text-(--ds-text)"
 							value={machine}
 							onChange={(event) => setMachine(event.target.value)}
 						>

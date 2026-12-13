@@ -323,7 +323,7 @@ function Body({
 							{totalItems.map(([k, v]) => (
 								<div
 									key={k}
-									className="min-w-0 px-3 py-2.5 border border-border rounded-[14px] bg-card shadow-[var(--ds-shadow-xs,0_1px_2px_rgba(0,0,0,0.04))] in-[.k-material]:rounded-[16px] in-[.k-material]:bg-muted [&>dt]:text-muted-foreground [&>dt]:text-[length:var(--ds-text-footnote)] [&>dd]:mt-0.5 [&>dd]:mb-0 [&>dd]:text-[length:var(--ds-text-headline)] [&>dd]:font-semibold [&>dd]:[overflow-wrap:anywhere]"
+									className="min-w-0 px-3 py-2.5 border border-border rounded-[var(--ds-radius-lg)] bg-card shadow-[var(--ds-shadow-xs,0_1px_2px_rgba(0,0,0,0.04))] in-[.k-material]:bg-muted [&>dt]:text-muted-foreground [&>dt]:text-[length:var(--ds-text-footnote)] [&>dd]:mt-0.5 [&>dd]:mb-0 [&>dd]:text-[length:var(--ds-text-headline)] [&>dd]:font-semibold [&>dd]:[overflow-wrap:anywhere]"
 								>
 									<dt>{k}</dt>
 									<dd className="ds-num">{v}</dd>

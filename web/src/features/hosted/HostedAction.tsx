@@ -17,7 +17,7 @@ import { rememberHostedRequest } from "./HostedReceipts.tsx";
 import { providers, taskUrl } from "./providers.ts";
 
 export const NOTE_CLS =
-	"m-0 p-[0.55rem] rounded-[0.45rem] text-(--ds-text-2) bg-(--ds-surface-2)";
+	"m-0 p-[0.55rem] rounded-[var(--ds-radius-md)] text-(--ds-text-2) bg-(--ds-surface-2)";
 const FIELD_CLS = "grid gap-[0.45rem] font-[550]";
 
 export function HostedNote({
@@ -206,7 +206,7 @@ export function HostedAction({
 				<ChevronDownIcon className="hosted-chevron" aria-hidden="true" />
 			</summary>
 			<form
-				className="grid gap-[0.45rem] max-w-[34rem] mt-[0.55rem] p-[0.65rem] border border-(--ds-border) rounded-[0.55rem]"
+				className="grid gap-[0.45rem] max-w-[34rem] mt-[0.55rem] p-[0.65rem] border border-(--ds-border) rounded-[var(--ds-radius-md)]"
 				onSubmit={(event) => {
 					void submit(event);
 				}}

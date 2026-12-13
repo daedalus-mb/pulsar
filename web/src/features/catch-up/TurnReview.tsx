@@ -114,7 +114,7 @@ function Review({
 
 	return (
 		<>
-			<div className="px-[18px] py-4 mb-4 border border-[var(--d-line,var(--ds-border))] rounded-[14px] bg-[var(--d-raised,var(--ds-surface))] shadow-[var(--ds-shadow-xs)]">
+			<div className="px-[18px] py-4 mb-4 border border-[var(--d-line,var(--ds-border))] rounded-[var(--ds-radius-lg)] bg-[var(--d-raised,var(--ds-surface))] shadow-[var(--ds-shadow-xs)]">
 				<div className="mb-2.5">
 					<h2 className="mt-0 mb-0.5 text-[17px] font-[650]">{item.name}</h2>
 					<p className="d-card-sub">

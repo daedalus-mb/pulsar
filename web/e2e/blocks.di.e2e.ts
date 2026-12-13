@@ -74,6 +74,11 @@ test("blocks gallery, sans/mono fonts, copy code, lightbox/PDF viewer, and omp t
 	const ctx = conv.locator(
 		'[data-tool="mcp__plugin_context-mode_context-mode__ctx_execute"]',
 	);
+	await expect(ctx).toHaveCSS("border-top-left-radius", "12px");
+	await expect(ctx.locator(".ds-code").first()).toHaveCSS(
+		"border-top-left-radius",
+		"8px",
+	);
 	await expect(ctx.locator(".ds-tool-verb")).toHaveText("Python script");
 	await expect(ctx.locator(".mcp-provider")).toHaveText("Context Mode");
 	await expect(ctx.locator('[data-lang="python"] pre')).toContainText(

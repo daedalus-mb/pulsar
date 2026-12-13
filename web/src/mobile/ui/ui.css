@@ -800,7 +800,7 @@ ion-app:has(> .p-workspace) > ion-nav {
 .p-workspace-sources {
 	margin: 0 8px 8px;
 	padding: 2px;
-	border-radius: 12px;
+	border-radius: var(--ds-radius-lg);
 	background: var(--p-fill);
 }
 .p-workspace-tools {
@@ -846,7 +846,7 @@ ion-app:has(> .p-workspace) > ion-nav {
 }
 .p-workspace-count {
 	padding: 0 6px;
-	border-radius: 8px;
+	border-radius: var(--ds-radius-md);
 	font-size: var(--p-foot);
 	background: var(--ds-needs-badge);
 	color: var(--ds-on-needs);

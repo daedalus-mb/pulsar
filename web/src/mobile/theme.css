@@ -241,7 +241,7 @@ ion-buttons ion-button svg {
 .p-icon {
 	width: 1.765rem; /* 30 */
 	height: 1.765rem;
-	border-radius: 8px;
+	border-radius: var(--ds-radius-md);
 	display: grid;
 	place-items: center;
 	color: var(--ds-text-2);
@@ -463,7 +463,7 @@ ion-buttons ion-button svg {
 	display: flex;
 	gap: 12px;
 	align-items: flex-start;
-	border-radius: 14px;
+	border-radius: var(--ds-radius-lg);
 	background: var(--p-cell);
 }
 .p-tip img {
@@ -503,7 +503,7 @@ ion-buttons ion-button svg {
 .p-banner {
 	margin: 4px 16px 8px;
 	padding: 12px 14px;
-	border-radius: 12px;
+	border-radius: var(--ds-radius-lg);
 	display: flex;
 	gap: 10px;
 	align-items: center;
@@ -631,7 +631,7 @@ ion-buttons ion-button svg {
 .p-status-more pre {
 	margin: 8px 0 0;
 	padding: 10px 12px;
-	border-radius: 8px;
+	border-radius: var(--ds-radius-md);
 	background: var(--p-fill);
 	color: var(--p-label);
 	font: var(--p-foot) / 1.45 var(--p-mono);
@@ -805,7 +805,7 @@ html.ios
 	gap: 12px;
 	padding: 10px 12px;
 	border: 0;
-	border-radius: 14px;
+	border-radius: var(--ds-radius-lg);
 	background: var(--p-needs-soft);
 	box-shadow: inset 0 0 0 1px
 		color-mix(in srgb, var(--ds-needs) 32%, transparent);
@@ -817,7 +817,7 @@ html.ios
 .p-approval-banner .p-icon.is-needs {
 	width: 34px;
 	height: 34px;
-	border-radius: 9px;
+	border-radius: var(--ds-radius-md);
 }
 .p-ab-text {
 	flex: 1;
@@ -859,7 +859,7 @@ html.ios
 	width: 30px;
 	height: 30px;
 	margin-inline-end: 14px;
-	border-radius: 8px;
+	border-radius: var(--ds-radius-md);
 	display: grid;
 	place-items: center;
 	color: var(--ds-text-2);
@@ -913,7 +913,7 @@ html.ios
 /* ------------------------------------------------------------ sheets */
 
 ion-modal {
-	--border-radius: 12px;
+	--border-radius: var(--ds-radius-lg);
 }
 /* A tap above a card sheet closes it, like every other modal's backdrop
    (Ionic makes a phone card's backdrop untappable). */
@@ -1050,7 +1050,7 @@ ion-header.header-collapse-condense ion-toolbar {
 	-webkit-touch-callout: none;
 }
 .p-agent .p-pressed > :is(.ds-parts, .ds-bubble, .ds-peer-body) {
-	border-radius: 12px;
+	border-radius: var(--ds-radius-lg);
 	background: var(--p-fill);
 	transition: background-color 0.15s ease-out;
 }

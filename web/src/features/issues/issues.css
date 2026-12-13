@@ -1,5 +1,5 @@
 html.ios .p-sheet .i-card.mobile {
 	padding: 14px 16px;
-	border-radius: 16px;
+	border-radius: var(--ds-radius-lg);
 	background: var(--ds-surface);
 }

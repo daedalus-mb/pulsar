@@ -36,7 +36,7 @@ const CHIP_ON =
 const COUNT_PILL =
 	"inline-flex items-center justify-center flex-none whitespace-nowrap min-w-5 h-5 px-[7px] rounded-full bg-[var(--ds-surface-2)] border border-[var(--d-line,var(--ds-border))] text-[var(--ds-text-2)] font-mono text-[11px] font-semibold ds-num";
 const EMPTY_BOX =
-	"flex flex-col items-center text-center gap-1.5 px-6 py-9 border border-[var(--d-line,var(--ds-border))] rounded-[14px] bg-[var(--d-raised,var(--ds-surface))]";
+	"flex flex-col items-center text-center gap-1.5 px-6 py-9 border border-[var(--d-line,var(--ds-border))] rounded-[var(--ds-radius-lg)] bg-[var(--d-raised,var(--ds-surface))]";
 
 type FilterMode = "all" | "diffs" | "failed";
 

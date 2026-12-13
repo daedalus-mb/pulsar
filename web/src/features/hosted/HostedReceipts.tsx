@@ -97,7 +97,7 @@ function Receipt({ entry }: { entry: Entry }) {
 	}
 
 	return (
-		<li className="grid gap-[0.15rem] p-[0.55rem] rounded-[0.45rem] bg-(--ds-surface-2)">
+		<li className="grid gap-[0.15rem] p-[0.55rem] rounded-[var(--ds-radius-md)] bg-(--ds-surface-2)">
 			<p>
 				<strong>
 					{providers[entry.provider].name} ·{" "}

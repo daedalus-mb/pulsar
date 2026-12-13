@@ -23,7 +23,7 @@
 		padding: 10px 4px 7px;
 		background: var(--p-cell);
 		color: var(--p-label-2);
-		border-radius: 16px;
+		border-radius: var(--ds-radius-lg);
 		font-size: var(--p-sub);
 		font-weight: 500;
 		cursor: pointer;
@@ -52,7 +52,7 @@
 .p-theme-preview {
 	width: min(70%, 70px);
 	height: 38px;
-	border-radius: 8px;
+	border-radius: var(--ds-radius-md);
 	box-shadow: inset 0 0 0 1px #8090b540;
 	background: linear-gradient(90deg, #edf1fa 50%, #1d2537 50%);
 	&[data-scheme="light"] {
@@ -67,7 +67,7 @@
 		display: block;
 		width: 52%;
 		height: 8px;
-		border-radius: 6px;
+		border-radius: var(--ds-radius-sm);
 	}
 	&::before {
 		background: #97a7c4;

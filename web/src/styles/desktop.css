@@ -96,7 +96,7 @@
 }
 
 .d-nav-item {
-	@apply relative flex items-center gap-2.5 h-8 px-2.5 rounded-[7px] font-medium text-left w-full bg-transparent border-0 text-[var(--d-fg-2)];
+	@apply relative flex items-center gap-2.5 h-8 px-2.5 rounded-[var(--ds-radius-md)] font-medium text-left w-full bg-transparent border-0 text-[var(--d-fg-2)];
 	transition:
 		background var(--ds-dur-fast) ease,
 		color var(--ds-dur-fast) ease;
@@ -137,7 +137,7 @@
 }
 
 .d-row {
-	@apply relative flex items-center gap-2 w-full h-full pr-2 border-0 rounded-[7px] bg-transparent text-left min-w-0 text-[var(--d-fg)];
+	@apply relative flex items-center gap-2 w-full h-full pr-2 border-0 rounded-[var(--ds-radius-md)] bg-transparent text-left min-w-0 text-[var(--d-fg)];
 	&:hover,
 	&.focused {
 		background: var(--d-hover);
@@ -330,9 +330,9 @@
 		background: linear-gradient(to bottom, transparent, var(--d-bg) 24px);
 	}
 	.confirm-inline {
-		@apply py-3 px-3.5 rounded-xl text-[13px] gap-2.5 bg-[var(--d-needs-bg)] text-[var(--d-fg)];
+		@apply py-3 px-3.5 rounded-[var(--ds-radius-lg)] text-[13px] gap-2.5 bg-[var(--d-needs-bg)] text-[var(--d-fg)];
 		.btn {
-			@apply h-[30px] py-0 px-3 rounded-[7px] font-semibold;
+			@apply h-[30px] py-0 px-3 rounded-[var(--ds-radius-md)] font-semibold;
 			&.primary {
 				@apply bg-[var(--d-fg)] text-[var(--d-bg)] border-transparent;
 			}
@@ -347,14 +347,14 @@
 		@apply border-r-0;
 	}
 	.d-main {
-		@apply rounded-[14px] overflow-hidden border border-[var(--d-line)];
+		@apply rounded-[var(--ds-radius-lg)] overflow-hidden border border-[var(--d-line)];
 		margin: 8px 8px 8px 0;
 		box-shadow: var(--ds-shadow-md);
 	}
 }
 
 .d-input {
-	@apply h-8 w-full box-border rounded-[7px] py-0 px-2.5 text-[13px] outline-none border border-[var(--d-line)] bg-[var(--d-bg)] text-[var(--d-fg)];
+	@apply h-8 w-full box-border rounded-[var(--ds-radius-md)] py-0 px-2.5 text-[13px] outline-none border border-[var(--d-line)] bg-[var(--d-bg)] text-[var(--d-fg)];
 	&::placeholder {
 		color: var(--d-fg-3);
 	}
@@ -371,7 +371,7 @@ select.d-input {
 }
 
 .d-btn {
-	@apply inline-flex items-center justify-center gap-1.5 h-8 py-0 px-3 rounded-[7px] text-[13px] whitespace-nowrap;
+	@apply inline-flex items-center justify-center gap-1.5 h-8 py-0 px-3 rounded-[var(--ds-radius-md)] text-[13px] whitespace-nowrap;
 	border: 1px solid var(--ds-control-border);
 	background: var(--ds-control);
 	color: var(--d-fg);
@@ -427,7 +427,7 @@ select.d-input {
 	@apply flex items-center gap-2.5 h-[52px] flex-none;
 	padding: 0 10px 0 16px;
 	img {
-		@apply rounded-[7px] flex-none;
+		@apply rounded-[var(--ds-radius-md)] flex-none;
 		box-shadow:
 			0 0 0 1px var(--ds-border-strong),
 			0 2px 6px rgba(8, 12, 28, 0.2);
@@ -570,7 +570,7 @@ svg + .d-input {
 	}
 }
 .d-kpi-card {
-	@apply flex flex-col justify-between h-24 box-border rounded-xl text-left min-w-0 border border-[var(--d-line)] bg-[var(--d-raised)] text-[var(--d-fg)];
+	@apply flex flex-col justify-between h-24 box-border rounded-[var(--ds-radius-lg)] text-left min-w-0 border border-[var(--d-line)] bg-[var(--d-raised)] text-[var(--d-fg)];
 	padding: 12px 14px;
 	box-shadow: var(--ds-shadow-xs);
 	transition:
@@ -692,7 +692,7 @@ button.d-kpi-card {
 	}
 }
 .d-card {
-	@apply list-none m-0 p-0 overflow-hidden rounded-[14px] border border-[var(--d-line)] bg-[var(--d-raised)];
+	@apply list-none m-0 p-0 overflow-hidden rounded-[var(--ds-radius-lg)] border border-[var(--d-line)] bg-[var(--d-raised)];
 	box-shadow: var(--ds-shadow-sm);
 	> li + li {
 		border-top: 1px solid var(--d-line);
@@ -843,14 +843,14 @@ button.d-kpi-card {
 	@apply flex items-center flex-wrap gap-2;
 }
 .d-welcome-cli {
-	@apply flex items-center flex-wrap gap-2 text-[12.5px] rounded-[10px] border border-[var(--d-line)] bg-[var(--d-surface-2,rgba(128,128,128,0.08))] text-[var(--d-fg-2)];
+	@apply flex items-center flex-wrap gap-2 text-[12.5px] rounded-[var(--ds-radius-lg)] border border-[var(--d-line)] bg-[var(--d-surface-2,rgba(128,128,128,0.08))] text-[var(--d-fg-2)];
 	padding: 7px 8px 7px 12px;
 	code {
 		@apply text-xs text-[var(--d-fg)];
 	}
 }
 .d-overlaps {
-	@apply flex-none rounded-xl border border-[var(--d-line)] bg-[var(--d-raised)] overflow-hidden mb-4;
+	@apply flex-none rounded-[var(--ds-radius-lg)] border border-[var(--d-line)] bg-[var(--d-raised)] overflow-hidden mb-4;
 	> summary {
 		@apply flex items-center gap-2 py-2.5 px-3.5 cursor-pointer select-none text-[13px] font-medium text-[var(--d-fg-2)];
 		list-style: none;
@@ -916,7 +916,7 @@ button.d-kpi-card {
 	background: var(--ds-surface-2);
 }
 .d-sh-avatar-skel {
-	@apply w-8 h-8 rounded-[9px] flex-none;
+	@apply w-8 h-8 rounded-[var(--ds-radius-md)] flex-none;
 }
 .d-sh-id {
 	@apply flex-1 min-w-[84px] overflow-hidden;
@@ -1052,11 +1052,11 @@ button.d-kpi-card {
 	@apply h-7 rounded-lg;
 }
 .d-layer .confirm-inline .btn {
-	@apply h-[30px] py-0 px-3 rounded-[7px] font-semibold border border-[var(--d-line)] bg-[var(--d-raised)];
+	@apply h-[30px] py-0 px-3 rounded-[var(--ds-radius-md)] font-semibold border border-[var(--d-line)] bg-[var(--d-raised)];
 }
 
 .d-menu {
-	@apply fixed z-50 flex flex-col min-w-[200px] p-[5px] rounded-[11px] border border-[var(--ds-border-strong)] bg-[var(--d-raised)];
+	@apply fixed z-50 flex flex-col min-w-[200px] p-[5px] rounded-[var(--ds-radius-lg)] border border-[var(--ds-border-strong)] bg-[var(--d-raised)];
 	box-shadow: var(--d-shadow-pop);
 	animation: d-fade 120ms ease-out;
 	button {
@@ -1082,7 +1082,7 @@ button.d-kpi-card {
 
 @media (min-width: 1024px) and (pointer: fine) {
 	.toast {
-		@apply inline-flex items-center gap-2 h-9 py-0 px-4 rounded-[10px];
+		@apply inline-flex items-center gap-2 h-9 py-0 px-4 rounded-[var(--ds-radius-lg)];
 		left: calc(50% + var(--d-side-w, 296px) / 2);
 		bottom: calc(24px + var(--sab, 0px));
 		background: light-dark(oklch(0.22 0.006 285), oklch(0.32 0.006 285));
@@ -1132,7 +1132,7 @@ button.d-kpi-card {
 		}
 	}
 	& :is(.receipt-rows, .replies) {
-		@apply list-none m-0 py-1 px-0 rounded-[10px] max-h-[280px] overflow-y-auto text-[13px] border border-[var(--d-line)];
+		@apply list-none m-0 py-1 px-0 rounded-[var(--ds-radius-lg)] max-h-[280px] overflow-y-auto text-[13px] border border-[var(--d-line)];
 		& li {
 			@apply flex items-baseline gap-2 border-0;
 			padding: 6px 12px;
