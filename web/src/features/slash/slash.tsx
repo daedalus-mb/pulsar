@@ -687,7 +687,10 @@ function ModelChip({
 	const [error, setError] = useState("");
 	const request = useRef<AbortController | null>(null);
 	useEffect(() => () => request.current?.abort(), []);
-	useEffect(() => setEntry(undefined), [agent.model]);
+	useEffect(
+		() => setEntry((prev) => prev && { ...prev, currentArgument: undefined }),
+		[agent.model],
+	);
 	async function load() {
 		request.current?.abort();
 		const controller = new AbortController();
@@ -707,7 +710,12 @@ function ModelChip({
 			);
 			if (model) setEntry(model);
 			if (!cat.runnable || !model)
-				setError(cat.reason || "This session does not offer model changes.");
+				setError(
+					agent.harness === "claude" &&
+						agent.capabilities?.surface === "attached"
+						? "Claude Code needs tmux and a session-only model picker."
+						: cat.reason || "This session does not offer model changes.",
+				);
 		} catch {
 			if (!controller.signal.aborted)
 				setError("Could not load models. Reopen to retry.");
@@ -758,7 +766,10 @@ function ModelChip({
 				...o,
 				disabled: !!why,
 				why,
-				sub: o.label === o.value ? undefined : o.value,
+				sub:
+					o.label === o.value || o.value.includes(" --effort ")
+						? undefined
+						: o.value,
 			}))}
 			extra={
 				why && options.length

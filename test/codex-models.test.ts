@@ -51,6 +51,7 @@ function fixture() {
 								{ model: "hidden", hidden: true },
 								{
 									model: "low-only",
+									defaultReasoningEffort: "low",
 									supportedReasoningEfforts: [{ reasoningEffort: "low" }],
 								},
 							],
@@ -75,6 +76,7 @@ test("lists visible compatible models from the live provider across pages", asyn
 		currentArgument: "old",
 		argumentChoices: [
 			{ value: "old", label: "Old" },
+			{ value: "low-only --effort low", label: "low-only · low effort" },
 			{ value: "new", label: "New" },
 		],
 	});
@@ -134,4 +136,17 @@ test("an empty update acknowledgement cannot prove the model or effort", async (
 		expect((await setCodexModel(agent, "new", ports)).result).toBe("failed");
 		expect(writes).toHaveLength(1);
 	}
+});
+
+test("a model requiring a different effort needs the explicit advertised pair", async () => {
+	const { ports, writes, after } = fixture();
+	after.model = "low-only";
+	after.reasoningEffort = "low";
+	expect(
+		(await setCodexModel(agent, "low-only --effort medium", ports)).result,
+	).toBe("blocked");
+	expect(
+		(await setCodexModel(agent, "low-only --effort low", ports)).result,
+	).toBe("ok");
+	expect(writes).toEqual([{ threadId, model: "low-only", effort: "low" }]);
 });

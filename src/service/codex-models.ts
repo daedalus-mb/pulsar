@@ -15,6 +15,7 @@ type ModelPage = {
 	data: {
 		model: string;
 		displayName: string;
+		defaultReasoningEffort?: string;
 		hidden: boolean;
 		supportedReasoningEfforts: { reasoningEffort: string }[];
 	}[];
@@ -68,16 +69,35 @@ async function selection(agent: Agent, ports: ControlPorts) {
 			],
 		])) as [ModelPage];
 		for (const m of page.data) {
-			if (m.hidden || typeof m.model !== "string" || !m.model.trim()) continue;
+			if (
+				m.hidden ||
+				typeof m.model !== "string" ||
+				!m.model.trim() ||
+				m.model.includes(" --effort ")
+			)
+				continue;
+			const label = m.displayName?.trim() || m.model;
 			if (
 				thread.reasoningEffort &&
 				m.supportedReasoningEfforts?.length &&
 				!m.supportedReasoningEfforts.some(
 					(e) => e.reasoningEffort === thread.reasoningEffort,
 				)
-			)
+			) {
+				// Require an explicit choice when the model cannot retain this effort.
+				const effort = m.defaultReasoningEffort;
+				if (
+					effort &&
+					/^[a-z]+$/.test(effort) &&
+					m.supportedReasoningEfforts.some((e) => e.reasoningEffort === effort)
+				)
+					choices.set(
+						`${m.model} --effort ${effort}`,
+						`${label} · ${effort} effort`,
+					);
 				continue;
-			choices.set(m.model, m.displayName?.trim() || m.model);
+			}
+			choices.set(m.model, label);
 		}
 		cursor = page.nextCursor;
 		if (cursor) {
@@ -136,21 +156,26 @@ export async function setCodexModel(
 				result: "blocked",
 				detail: "That model is unavailable at the current reasoning effort.",
 			};
+		const [model, effort] = value.split(" --effort ");
 		if (thread.model === value) return { via, result: "ok" };
-		// Patch only the model. Sending collaborationMode would replace mode instructions.
+		// Patch only the selected fields. Sending collaborationMode would replace mode instructions.
 		await ports.codex([
-			["thread/settings/update", { threadId: thread.id, model: value }],
+			[
+				"thread/settings/update",
+				{ threadId: thread.id, model, ...(effort && { effort }) },
+			],
 		]);
 		const after = await readThread(thread.id, ports);
 		if (
-			after?.model !== value ||
-			after.reasoningEffort !== thread.reasoningEffort
+			!after ||
+			after.model !== model ||
+			after.reasoningEffort !== (effort ?? thread.reasoningEffort)
 		)
 			return {
 				via,
 				result: "failed",
 				detail:
-					"Codex did not confirm the requested model and original reasoning effort.",
+					"Codex did not confirm the requested model and reasoning effort.",
 			};
 		return { via, result: "ok" };
 	} catch (error) {

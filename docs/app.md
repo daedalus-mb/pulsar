@@ -78,7 +78,7 @@ When the agent is idle, tap the model beside the chat input, search the list and
 
 | Harness | What the picker needs |
 | --- | --- |
-| Codex | A loaded app-server thread. Only models compatible with the current reasoning effort appear. |
+| Codex | A loaded app-server thread. If a model requires a different reasoning effort, its label shows the new effort. |
 | Claude Code | A tmux session with a model catalog and the **Use this session only** shortcut. |
 | OpenCode | A confirmed session and an enabled chat model in its project. |
 | pi and OMP | The Pulsar extension and an available model from the harness. |

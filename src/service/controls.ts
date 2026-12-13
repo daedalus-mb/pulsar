@@ -1342,7 +1342,9 @@ export class Controls {
 				const model =
 					!managed && ["pi", "omp", "opencode"].includes(agent.harness)
 						? value.slice(value.indexOf("/") + 1)
-						: value;
+						: !managed && agent.harness === "codex"
+							? value.split(" --effort ")[0]!
+							: value;
 				this.d.modelChanged?.(agent, model);
 			}
 			return result;
