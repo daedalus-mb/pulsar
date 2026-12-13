@@ -105,8 +105,16 @@ const settled = (p: BodyProps) => !!p.detail?.denied || !!p.detail?.interrupted;
 function SingleRun({ run, p }: { run: CommandRun; p: BodyProps }) {
 	const step = run.steps[0];
 	if (!step || !isShell(step)) return null;
+	const result = run.wrapped ? scriptResult(p.output) : null;
+	const exit =
+		result?.parts?.length === 1 ? result.parts[0]?.exitCode : undefined;
 	const status =
-		shellStatus(p) ?? (run.background && p.done ? "In background" : undefined);
+		shellStatus(p) ??
+		(exit
+			? `Exit ${exit}`
+			: run.background && p.done
+				? "In background"
+				: undefined);
 	return (
 		<>
 			<CommandBlock
@@ -114,9 +122,11 @@ function SingleRun({ run, p }: { run: CommandRun; p: BodyProps }) {
 				cwd={step.cwd ?? p.callCwd ?? p.agentCwd}
 				project={p.agentCwd}
 				description={run.description}
-				output={settled(p) ? undefined : shellOutput(p.output)}
+				output={
+					settled(p) ? undefined : (result?.output ?? shellOutput(p.output))
+				}
 				status={status}
-				failed={p.isError}
+				failed={p.isError || !!exit}
 				formatCommand
 			/>
 			{settled(p) && <StateNote {...p} />}

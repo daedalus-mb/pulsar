@@ -1,4 +1,4 @@
-import { execCalls, isShell, shellCommand } from "./command.ts";
+import { execCalls, isShell, shellCommand, wrappedCommand } from "./command.ts";
 import { asStr, lineCount, pick, rec } from "./shared.ts";
 import { messageContent } from "./tool-text.ts";
 import type { ToolDetail, TranscriptTodo } from "./types.ts";
@@ -460,6 +460,9 @@ export function describeCall(
 			return l("Ran|Running", t(shellCommand(input), "cmd"));
 		}
 		case "code": {
+			const wrapped = wrappedCommand(input);
+			if (wrapped)
+				return l("Ran|Running", t(wrapped.cmd, "cmd"), facts, "shell");
 			if (typeof input === "string") {
 				const steps = name === "exec" ? execCalls(input) : [];
 				const cmds = steps.filter(isShell);

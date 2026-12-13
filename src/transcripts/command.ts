@@ -13,6 +13,7 @@ export type CommandStep = ShellStep | ScriptStep;
 
 export interface CommandRun {
 	steps: CommandStep[];
+	wrapped?: boolean;
 	description?: string;
 	background?: boolean;
 	script?: { code: string; lang: "typescript" };
@@ -32,6 +33,8 @@ export function shellCommand(input: unknown): string {
 }
 
 export function commandRun(name: string, input: unknown): CommandRun | null {
+	const wrapped = wrappedCommand(input);
+	if (wrapped) return { steps: [wrapped], wrapped: true };
 	if (typeof input === "string") {
 		if (name !== "exec") return null;
 		const steps = execCalls(input);
@@ -77,6 +80,39 @@ function skipComment(src: string, i: number): number | null {
 		return end < 0 ? src.length : end + 2;
 	}
 	return null;
+}
+
+// Only collapse a complete, literal invocation. A script with additional
+// statements or computed arguments must remain available for inspection.
+export function wrappedCommand(input: unknown): ShellStep | null {
+	const a = rec(input);
+	const src = typeof input === "string" ? input : str(a.code);
+	if (
+		!src ||
+		src.length > SCRIPT_MAX ||
+		(a.language &&
+			!/^(?:js|javascript|ts|typescript)$/i.test(String(a.language)))
+	)
+		return null;
+	const start =
+		/^\s*(?:await\s+)?(?:tools\s*\.\s*exec_command|eval\s*\(\s*load\s*\(\s*(["'`])(?:r|sh|shell|bash|run|exec_command)\1\s*\)\s*\))\s*\(\s*/.exec(
+			src,
+		);
+	if (!start) return null;
+	const at = start[0].length;
+	if (isQuote(src[at])) {
+		const literal = readString(src, at);
+		if (!literal?.value?.trim()) return null;
+		// Optional output-token limit and wait time, including a trailing comma.
+		if (!/^(?:\s*,\s*\d+){0,2}\s*,?\s*\)\s*;?\s*$/.test(src.slice(literal.end)))
+			return null;
+		return { cmd: literal.value };
+	}
+	if (start[1] || src[at] !== "{") return null;
+	const end = scanToDelimiter(src, at + 1, src.length, "}", true);
+	if (end < 0 || !/^\s*,?\s*\)\s*;?\s*$/.test(src.slice(end + 1))) return null;
+	const step = callStep(src, at, end + 1, new Map(), true);
+	return step?.cmd.trim() ? step : null;
 }
 
 export function execCalls(script: string): CommandStep[] {
@@ -145,6 +181,7 @@ function callStep(
 	from: number,
 	to: number,
 	consts: Consts,
+	literalsOnly = false,
 ): ShellStep | null {
 	let i = skipSpace(src, from);
 	const c = src[i];
@@ -162,7 +199,7 @@ function callStep(
 			? { cmd: value }
 			: null;
 	}
-	const fields = objectFields(src, i + 1, to, consts);
+	const fields = objectFields(src, i + 1, to, consts, literalsOnly);
 	const cmd = fields?.get("cmd") ?? fields?.get("command");
 	if (typeof cmd !== "string") return null;
 	const cwd = fields?.get("workdir") ?? fields?.get("cwd");
@@ -174,6 +211,7 @@ function objectFields(
 	from: number,
 	limit: number,
 	consts: Consts,
+	literalsOnly = false,
 ): Map<string, string | null> | null {
 	const fields = new Map<string, string | null>();
 	for (let i = from; i < limit; ) {
@@ -195,11 +233,13 @@ function objectFields(
 		i = skipSpace(src, i);
 		if (src[i] === "," || src[i] === "}") {
 			fields.set(key, consts.get(key) ?? null);
+			if (literalsOnly) return null;
 			if (src[i] === ",") i++;
 			continue;
 		}
 		if (src[i] !== ":") return null;
 		i = skipSpace(src, i + 1);
+		const valueStart = i;
 		let value: string | null = null;
 		const id = readIdent(src, i);
 		const afterId = id ? skipSpace(src, i + id.length) : -1;
@@ -220,6 +260,13 @@ function objectFields(
 			i = scanToDelimiter(src, i, limit, ",}", false);
 			if (i < 0) return null;
 		}
+		if (
+			literalsOnly &&
+			(fields.has(key) ||
+				(value === null &&
+					!/^(?:\d+|true|false|null)$/.test(src.slice(valueStart, i).trim())))
+		)
+			return null;
 		fields.set(key, value);
 		i = skipSpace(src, i);
 		if (src[i] === ",") i++;

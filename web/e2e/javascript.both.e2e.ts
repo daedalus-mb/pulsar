@@ -31,3 +31,24 @@ test("JS script cards format, highlight and preserve the original source", async
 	await block.getByRole("button", { name: "Formatted" }).click();
 	await expect(block.locator(".ds-code-line")).toHaveCount(4);
 });
+
+test("a literal shell helper shows the command and its output without wrapper code", async ({
+	page,
+	request,
+}) => {
+	await openAgent(page, request, "fixture=blocks");
+	const card = page
+		.locator('[data-tool="exec"]')
+		.filter({ hasText: "README.md" })
+		.first();
+	await openContainingWorkGroups(card);
+	const head = card.locator(".ds-tool-head");
+	await expect(head.locator('[data-lang="bash"]')).toContainText(
+		'sed -n "1,4p" README.md',
+	);
+	await head.click();
+	await expect(card.locator(".ds-cmd")).toContainText("Readme heading");
+	await expect(card).not.toContainText(
+		/eval\(load|1280|Show script|chunk_id|Script completed/,
+	);
+});

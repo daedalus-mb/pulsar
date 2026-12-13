@@ -725,6 +725,18 @@ export function codexLog(): string {
 		"1\n2\n3",
 	);
 	call(
+		"custom_tool_call",
+		"exec",
+		'await eval(load("r"))(`sed -n "1,4p" README.md`, 1280)',
+		[
+			{
+				type: "input_text",
+				text: "Script completed\nWall time 0.4 seconds\nOutput:\n",
+			},
+			chunkOut("shell", 0.4, "Readme heading\n"),
+		],
+	);
+	call(
 		"function_call",
 		"spawn_agent",
 		{

@@ -198,3 +198,42 @@ test("JS tools use script summaries and JavaScript previews across harnesses", (
 	expect(describeCall("mcp__node_repl__js_reset", {}).kind).toBe("mcp");
 	expect(describeCall("mcp__other__parse_js", {}).kind).toBe("mcp");
 });
+
+test("literal shell wrappers keep limits out of the command and preserve non-shell scripts", () => {
+	const cmd =
+		"sed -n '347,429p' src/transcripts/describe.ts; rg -n 'script|grep' web/src";
+	const script = `await eval(load("r"))(\`${cmd}\`, 1280, 10000,);`;
+	for (const [name, input] of [
+		["exec", script],
+		["js", { code: script }],
+		["mcp__node_repl__js", { code: script }],
+		["eval", { language: "javascript", code: script }],
+	] as const) {
+		expect(describeCall(name, input)).toMatchObject({
+			kind: "shell",
+			verb: "Ran",
+			target: { as: "cmd", text: cmd },
+		});
+		expect(commandRun(name, input)).toEqual({
+			steps: [{ cmd }],
+			wrapped: true,
+		});
+	}
+	for (const code of [
+		'await tools.exec_command({cmd:"ls",workdir:getRoot()})',
+		'await tools.exec_command({cmd:"ls",workdir})',
+		'await tools.exec_command({cmd:"ls",cmd:"pwd"})',
+		'await eval(load("reply"))("hello",1280)',
+		'await eval(load("r"))(makeCmd(),1280)',
+		'await eval(load("r"))("ls",foo)',
+		'await eval(load("r"))("ls",1);other()',
+		'// await eval(load("r"))("ls",1)',
+	]) {
+		expect(describeCall("js", { code }).kind).toBe("code");
+	}
+	expect(
+		describeCall("js", {
+			code: 'await tools.exec_command({cmd:"git status",workdir:"/repo",yield_time_ms:500})',
+		}).kind,
+	).toBe("shell");
+});
