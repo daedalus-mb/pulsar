@@ -124,24 +124,17 @@ export async function sendWithRollback(
 		!vars.queueExpected &&
 		held !== undefined &&
 		held.available !== false;
-	const patchLine = (
-		fn: (e: TranscriptEvent) => TranscriptEvent | null,
-	): void => {
-		if (!key || !id) return;
+	// Draft ownership starts immediately. Only publish a local line after the
+	// receipt confirms delivery, or to offer retry after a transport error.
+	const line = showLine ? localLine(req.body!, req.clientId!) : null;
+	const setLine = (next: TranscriptEvent | null) => {
+		if (!key || !line) return;
 		client.setQueryData<TranscriptData>(key, (d) => {
 			if (!d) return d;
-			let hit = false;
-			const events: TranscriptEvent[] = [];
-			for (const e of d.events) {
-				if (e.id !== id) {
-					events.push(e);
-					continue;
-				}
-				hit = true;
-				const n = fn(e);
-				if (n) events.push(n);
-			}
-			return hit ? { ...d, events: reconcileLocal(events) } : d;
+			const events = d.events.filter((e) => e.id !== id);
+			if (next) events.push(next);
+			else if (events.length === d.events.length) return d;
+			return { ...d, events: reconcileLocal(events) };
 		});
 	};
 	const state = (s: "sending" | "sent" | "failed", error?: string) => {
@@ -152,14 +145,15 @@ export async function sendWithRollback(
 			retry: () =>
 				void sendWithRollback(client, { ...vars, req }, send).catch(() => {}),
 			discard: () => {
-				patchLine(() => null);
+				setLine(null);
+				setLocalBaseline(id, null);
 				setLocalSend(id, null);
 				vars.settledDraft?.();
 			},
 		});
 	};
-	if (showLine && key && id && req.body) {
-		const body = req.body;
+	if (line && id) {
+		if (localSend(id)) setLine(null);
 		state("sending");
 		if (!localBaseline(id))
 			setLocalBaseline(
@@ -168,14 +162,9 @@ export async function sendWithRollback(
 					(held?.events ?? []).filter((e) => !isLocal(e)).map((e) => e.id),
 				),
 			);
-		client.setQueryData<TranscriptData>(key, (d) =>
-			!d || d.events.some((e) => e.id === id)
-				? d
-				: { ...d, events: [...d.events, localLine(body, req.clientId!)] },
-		);
 	}
 	const drop = () => {
-		patchLine(() => null);
+		setLine(null);
 		if (id) {
 			setLocalSend(id, null);
 			setLocalBaseline(id, null);
@@ -191,39 +180,39 @@ export async function sendWithRollback(
 			vars.settledDraft?.();
 			return r;
 		}
-		if (r.reconfirm || r.drift) drop();
-		else if (r.messageId) {
-			noteSent(r.messageId);
-			vars.settledDraft?.();
+		if (r.reconfirm || r.drift || !r.messageId) {
+			drop();
+			return r;
 		}
-		// A receipt can be "sent" while the harness is still waiting for idle
-		// or steering. Only the native transcript knows its eventual position.
-		if (
-			r.messageId &&
-			vars.agentId &&
-			(vars.queueExpected || r.counts.queued || r.counts.held || r.counts.sent)
-		) {
+		noteSent(r.messageId);
+		vars.settledDraft?.();
+		// "sent" can still mean waiting for idle or steering.
+		const c = r.counts;
+		if (vars.agentId && (vars.queueExpected || c.queued || c.held || c.sent)) {
 			drop();
 			void client.invalidateQueries({ queryKey: keys.queue(vars.agentId) });
-		} else if (!(r.reconfirm || r.drift) && showLine && id) {
-			const mid = r.messageId;
+		} else if (
+			line &&
+			id &&
+			(c.delivered || c.read || c.replied || c.acked || c.done)
+		) {
 			state("sent");
-			patchLine((e) =>
-				mid ? { ...e, pulsar: { ...e.pulsar!, messageId: mid } } : e,
-			);
+			setLine({ ...line, pulsar: { ...line.pulsar!, messageId: r.messageId } });
 			setTimeout(() => {
 				if (localSend(id)?.state === "sent") setLocalSend(id, null);
 				setLocalBaseline(id, null);
 			}, LOCAL_TTL_MS + 1000);
-		}
+		} else drop();
 		return r;
 	} catch (e) {
 		if (e instanceof ProveCancelled) drop();
-		else
+		else {
 			state(
 				"failed",
 				e instanceof Error && e.message ? e.message : "Couldn't send",
 			);
+			setLine(line);
+		}
 		throw e;
 	}
 }

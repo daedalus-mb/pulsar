@@ -255,7 +255,7 @@ describe("LiveSync, patching, mutations & SSE", () => {
 				total: 1,
 				machines: 1,
 				breakdown: [],
-				counts: {},
+				counts: { delivered: 1 },
 			}),
 			req = (clientId: string, body = "hi"): SendRequest => ({
 				ids: ["a"],
@@ -295,23 +295,59 @@ describe("LiveSync, patching, mutations & SSE", () => {
 				.events.map((e) => e.id),
 		).toEqual(["1", "real1"]);
 
-		for (const state of ["queued", "held", "sent"] as const) {
+		for (const state of [
+			"expected",
+			"queued",
+			"held",
+			"sent",
+			"localQueued",
+			"unknown",
+		] as const) {
 			const clientId = `c_${state}`;
 			const events = () =>
 				client.getQueryData<TranscriptData>(keys.transcript("a"))!.events;
-			const queueExpected = state === "queued";
+			const queueExpected = state === "expected";
 			await sendWithRollback(
 				client,
 				{ req: req(clientId, "deferred"), agentId: "a", queueExpected },
 				async () => {
-					if (queueExpected)
-						expect(events().some((e) => e.text === "deferred")).toBe(false);
+					expect(events().some((e) => e.text === "deferred")).toBe(false);
+					if (state === "expected") return ok();
+					if (state === "localQueued")
+						return { ...ok(), localQueued: true, messageId: undefined };
 					return { ...ok(`m_${state}`), counts: { [state]: 1 } };
 				},
 			);
 			expect(localSend(localId(clientId))).toBeNull();
 			expect(events().some((e) => e.text === "deferred")).toBe(false);
 		}
+		// A native echo may beat the POST response. Do not append a second copy.
+		await sendWithRollback(
+			client,
+			{ req: req("c_echo", "early"), agentId: "a" },
+			async () => {
+				live.onEvent({
+					type: "transcript",
+					data: {
+						agent: "a",
+						events: [
+							ev("native", Date.now(), {
+								role: "user",
+								text: "early",
+								pulsar: { sender: "operator", messageId: "m_early" },
+							}),
+						],
+					},
+				});
+				return ok("m_early");
+			},
+		);
+		expect(
+			client
+				.getQueryData<TranscriptData>(keys.transcript("a"))!
+				.events.filter((e) => e.text === "early")
+				.map((e) => e.id),
+		).toEqual(["native"]);
 		let fail = true;
 		await expect(
 			sendWithRollback(

@@ -49,7 +49,7 @@ async function send(p: Page, text: string) {
 	await p.keyboard.press("ControlOrMeta+Enter");
 }
 
-test("optimistic send, Retry/dedup, broadcast retry, Answering…, and Stop Stopping…", async ({
+test("pending send stays out of chat, Retry/dedup, broadcast retry, Answering…, and Stop Stopping…", async ({
 	page,
 	request,
 	context,
@@ -69,9 +69,9 @@ test("optimistic send, Retry/dedup, broadcast retry, Answering…, and Stop Stop
 	});
 	const text = `slow send ${Date.now()}`;
 	await send(page, text);
-	await expect(bubbles(page, text)).toHaveCount(1);
-	await expect(page.locator('[data-send-state="sending"]')).toBeVisible();
+	await expect(page.locator(".composer-input")).toHaveValue("");
 	await expect.poll(() => held(request, "send")).toBe(1);
+	await expect(bubbles(page, text)).toHaveCount(0);
 	await page.evaluate(
 		(a) => (location.hash = `#/a/${encodeURIComponent(a)}`),
 		other,
@@ -81,7 +81,8 @@ test("optimistic send, Retry/dedup, broadcast retry, Answering…, and Stop Stop
 		(a) => (location.hash = `#/a/${encodeURIComponent(a)}`),
 		id,
 	);
-	await expect(bubbles(page, text)).toHaveCount(1);
+	await expect(page.locator(".composer-input")).toBeVisible();
+	await expect(bubbles(page, text)).toHaveCount(0);
 	await release(request, "send");
 	await expect.poll(() => held(request, "echo")).toBe(1);
 	await release(request, "echo");
