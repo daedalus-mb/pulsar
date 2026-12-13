@@ -34,7 +34,6 @@ import {
 	loadMore,
 	nodes,
 	noteInteraction,
-	resetTree,
 	setExpanded,
 	streamState,
 	toggleExpanded,
@@ -683,15 +682,6 @@ const setSearchText = (v: string) => {
 
 function SearchFieldImpl() {
 	const text = searchText.value;
-	useEffect(() => {
-		const t = setTimeout(() => {
-			if (text !== filter.peek()) {
-				filter.value = text;
-				resetTree();
-			}
-		}, 250);
-		return () => clearTimeout(t);
-	}, [text]);
 	const input = {
 		id: "p-home-q",
 		placeholder: "Search",

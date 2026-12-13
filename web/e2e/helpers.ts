@@ -108,6 +108,10 @@ export async function withMockSession(page: Page, request: APIRequestContext) {
 		(window as { __pulsarE2E?: object }).__pulsarE2E = {};
 	});
 	await ready(page);
+	await setMockSession(page, request);
+}
+
+export async function setMockSession(page: Page, request: APIRequestContext) {
 	const { token } = await mockJson<{ token: string }>(request, "session");
 	await page.evaluate((t) => {
 		(

@@ -408,3 +408,9 @@ html.md .p-search-plain svg {
 		calc(12px + var(--sal));
 	background: var(--ds-bg-sunken);
 }
+
+/* Search restores the saved offset as the unfiltered rows mount. */
+.p-home::part(scroll),
+.p-workspace-list {
+	overflow-anchor: none;
+}

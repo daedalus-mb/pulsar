@@ -812,3 +812,34 @@ body > div[id^="dmermaid"] svg,
 	font-weight: 600;
 	pointer-events: none;
 }
+
+.composer-deeplink {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 4px 8px;
+	padding: 6px 10px;
+	margin-bottom: 6px;
+	border-radius: 12px;
+	background: var(--ds-surface-2);
+	color: var(--ds-text);
+	font-size: 13px;
+	blockquote {
+		margin: 0;
+		flex-basis: 100%;
+		max-height: 4.2em;
+		overflow: auto;
+		overflow-wrap: anywhere;
+		white-space: pre-wrap;
+	}
+	> div {
+		display: flex;
+		gap: 6px;
+	}
+	@media (pointer: coarse) {
+		button.ds-btn {
+			min-height: 44px;
+		}
+	}
+}

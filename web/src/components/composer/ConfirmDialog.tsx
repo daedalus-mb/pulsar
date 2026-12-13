@@ -83,30 +83,46 @@ export async function preflightSend(opts: {
 	}
 }
 
+export interface LinkedPrompt {
+	text: string;
+	pending: boolean;
+}
+
 export function DeepLinkBanner({
-	onClear,
+	notice,
+	onChange,
 	onDismiss,
 }: {
-	onClear: () => void;
+	notice: LinkedPrompt;
+	onChange: (change: (value: string) => string) => void;
 	onDismiss: () => void;
 }) {
-	const btnCls =
-		"ds-btn is-sm h-[26px] px-[9px] rounded-[7px] font-semibold leading-none";
+	const { pending, text } = notice;
+	const btnCls = "ds-btn is-sm px-3 rounded-lg font-semibold";
 	return (
-		<div
-			className="composer-deeplink flex items-center justify-between gap-2 px-[11px] py-[7px] mb-1.5 rounded-xl text-xs font-medium leading-[1.35] text-[var(--ds-text)] bg-[var(--ds-surface-2)] border border-[var(--ds-border-strong)]"
-			role="status"
-			data-deeplink-banner
-		>
-			<span>Prefilled from link — review before sending</span>
-			<span className="composer-deeplink-actions inline-flex items-center gap-1.5 shrink-0">
-				<button type="button" className={btnCls} onClick={onClear}>
-					Clear
+		<div className="composer-deeplink" role="status" data-deeplink-banner>
+			<span>
+				{pending ? "Text from link" : "Review the linked text before sending."}
+			</span>
+			{pending && <blockquote dir="auto">{text}</blockquote>}
+			<div>
+				<button
+					type="button"
+					className={btnCls}
+					onClick={() => {
+						onChange((value) => {
+							if (!pending) return value === text ? "" : value;
+							return value ? `${value}\n\n${text}` : text;
+						});
+						onDismiss();
+					}}
+				>
+					{pending ? "Add to draft" : "Clear"}
 				</button>
 				<button type="button" className={btnCls} onClick={onDismiss}>
 					Dismiss
 				</button>
-			</span>
+			</div>
 		</div>
 	);
 }

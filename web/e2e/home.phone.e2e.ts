@@ -105,3 +105,39 @@ test("IonNav sets its animation transition after the lazy module loads", async (
 		)
 		.toBe("function");
 });
+
+test("search starts at the first result and clearing it restores the list", async ({
+	page,
+}) => {
+	await ready(page);
+	const home = page.locator("ion-content.p-home");
+	const top = () =>
+		home.evaluate(
+			async (el) =>
+				(
+					await (
+						el as unknown as { getScrollElement(): Promise<HTMLElement> }
+					).getScrollElement()
+				).scrollTop,
+		);
+	await home.evaluate(async (el) => {
+		(
+			await (
+				el as unknown as { getScrollElement(): Promise<HTMLElement> }
+			).getScrollElement()
+		).scrollTop = 460;
+	});
+	await expect.poll(top).toBe(460);
+	const search = page.getByLabel("Search agents and messages");
+	await search.fill("apparish");
+	await expect(page.getByTestId("needs-summary")).toHaveCount(0);
+	await expect.poll(top).toBeLessThanOrEqual(1);
+	await search.press("Enter");
+	await expect(search).not.toBeFocused();
+	await page.getByRole("button", { name: "Clear search" }).click();
+	await expect(search).toBeFocused();
+	await expect.poll(top).toBe(460);
+	await search.fill("apparish");
+	await search.press("Escape");
+	await expect(search).toHaveValue("");
+});

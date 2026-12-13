@@ -40,6 +40,7 @@ import {
 	ConfirmDialog,
 	confirmTier,
 	DeepLinkBanner,
+	type LinkedPrompt,
 	preflightSend,
 	reconfirmText,
 	resendFollowUp,
@@ -137,7 +138,9 @@ function ComposerImpl({
 	const [ran, setRan] = useState<{ command: string; detail?: string } | null>(
 		null,
 	);
-	const [deepLinkNotice, setDeepLinkNotice] = useState(false);
+	const [deepLinkNotice, setDeepLinkNotice] = useState<LinkedPrompt | null>(
+		null,
+	);
 	const [failed, setFailed] = useState<SendRequest | null>(null);
 	const [last, setLast] = useState<{
 		id: string;
@@ -168,7 +171,7 @@ function ComposerImpl({
 	useEffect(() => {
 		if (prevResetKey.current !== key) {
 			prevResetKey.current = key;
-			setDeepLinkNotice(false);
+			setDeepLinkNotice(null);
 		}
 		setPhase("idle");
 		setDry(null);
@@ -183,6 +186,9 @@ function ComposerImpl({
 		const field = ta.current;
 		if (!field) return;
 		const sync = () => {
+			setDeepLinkNotice((n) =>
+				n && !n.pending && field.value !== n.text ? null : n,
+			);
 			draft.text = field.value;
 			setHasText(!!field.value.trim());
 			draft.checkpoint();
@@ -210,11 +216,13 @@ function ComposerImpl({
 				selector: targetSelector,
 			},
 			(staged) => {
-				field.value = staged;
-				draft.text = staged;
-				draft.checkpoint();
-				setDeepLinkNotice(true);
-				field.focus();
+				const pending = !!field.value || draft.files.peek().length > 0;
+				if (!pending) {
+					field.value = staged;
+					field.dispatchEvent(new Event("input", { bubbles: true }));
+					field.focus({ preventScroll: true });
+				}
+				setDeepLinkNotice({ text: staged, pending });
 			},
 		);
 		field.dispatchEvent(new Event("input", { bubbles: true }));
@@ -229,7 +237,7 @@ function ComposerImpl({
 	}, [draft, key, legacyKey, target.kind, targetAgentId, targetSelector]);
 
 	const accept = (revision: string) => {
-		setDeepLinkNotice(false);
+		setDeepLinkNotice(null);
 		openComposers.get(key)?.accept(revision);
 		draft.accept(revision);
 	};
@@ -503,13 +511,15 @@ function ComposerImpl({
 			{header}
 			{deepLinkNotice && (
 				<DeepLinkBanner
-					onClear={() => {
-						setDeepLinkNotice(false);
-						clearField(ta.current);
-						draft.text = "";
-						draft.clear();
+					notice={deepLinkNotice}
+					onChange={(change) => {
+						const field = ta.current;
+						if (!field) return;
+						field.value = change(field.value);
+						field.dispatchEvent(new Event("input", { bubbles: true }));
+						field.focus({ preventScroll: true });
 					}}
-					onDismiss={() => setDeepLinkNotice(false)}
+					onDismiss={() => setDeepLinkNotice(null)}
 				/>
 			)}
 			{compact && showTiming && (

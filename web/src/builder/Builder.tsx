@@ -28,7 +28,10 @@ import {
 	SendConfirm,
 	SendError,
 } from "../components/Composer.tsx";
-import { preflightSend } from "../components/composer/ConfirmDialog.tsx";
+import {
+	type LinkedPrompt,
+	preflightSend,
+} from "../components/composer/ConfirmDialog.tsx";
 import { Layer } from "../components/desktop/Layer.tsx";
 import { useReceipts } from "../data/hooks.ts";
 import { newClientId, sendMessage } from "../data/mutations.ts";
@@ -227,7 +230,9 @@ function BuilderImpl({
 	const [preview, setPreview] = useState<AgentsPage | null>(null);
 	const [items, setItems] = useState<AgentRow[]>([]);
 	const [body, setBody] = useState(saved?.body ?? "");
-	const [deepLinkNotice, setDeepLinkNotice] = useState(false);
+	const [deepLinkNotice, setDeepLinkNotice] = useState<LinkedPrompt | null>(
+		null,
+	);
 	const [priority, setPriority] = useState<Priority>(saved?.priority ?? "fyi");
 	const [expectReply, setExpectReply] = useState(saved?.expectReply ?? true);
 	const [sendState, setSendState] = useState<SendState>(IDLE);
@@ -244,11 +249,12 @@ function BuilderImpl({
 					selector: initial,
 				},
 				(staged) => {
-					setBody(staged);
-					setDeepLinkNotice(true);
+					const pending = !!body || !!sent;
+					if (!pending) setBody(staged);
+					setDeepLinkNotice({ text: staged, pending });
 				},
 			),
-		[initial, selector],
+		[initial, selector, body, sent],
 	);
 	useEffect(() => {
 		writeJsonStorage(
@@ -352,7 +358,7 @@ function BuilderImpl({
 				return;
 			}
 			setSent({ id: r.messageId!, total: r.total, req: request });
-			setDeepLinkNotice(false);
+			setDeepLinkNotice(null);
 			setSendState(IDLE);
 		} catch (err) {
 			if (
@@ -670,11 +676,9 @@ function BuilderImpl({
 				<footer className={CLS.compose}>
 					{deepLinkNotice && (
 						<DeepLinkBanner
-							onClear={() => {
-								setBody("");
-								setDeepLinkNotice(false);
-							}}
-							onDismiss={() => setDeepLinkNotice(false)}
+							notice={deepLinkNotice}
+							onChange={setBody}
+							onDismiss={() => setDeepLinkNotice(null)}
 						/>
 					)}
 					<textarea
@@ -689,7 +693,10 @@ function BuilderImpl({
 									? "Message…"
 									: `Message ${plural(total, "agent")}…`
 						}
-						onChange={(e) => setBody(e.currentTarget.value)}
+						onChange={(e) => {
+							setBody(e.currentTarget.value);
+							if (!deepLinkNotice?.pending) setDeepLinkNotice(null);
+						}}
 						onKeyDown={(e) => {
 							if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
 								e.preventDefault();

@@ -2,6 +2,17 @@ import { Searchbar } from "konsta/react";
 import { CircleXIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 
+import { filter, resetTree } from "../lib/store.ts";
+
+function listFor(box: HTMLElement | null) {
+	const side = box?.closest(".p-workspace");
+	if (side) return side.querySelector<HTMLElement>(".p-workspace-list");
+	return box
+		?.closest(".ion-page")
+		?.querySelector("ion-content.p-home")
+		?.shadowRoot?.querySelector<HTMLElement>('[part="scroll"]');
+}
+
 export interface SearchInputProps {
 	id: string;
 	placeholder: string;
@@ -19,8 +30,43 @@ export default function KonstaSearch({
 }: SearchInputProps) {
 	const box = useRef<HTMLDivElement>(null);
 	useEffect(() => {
-		if (focused?.()) box.current?.querySelector("input")?.focus();
+		const input = box.current?.querySelector("input");
+		if (!input) return;
+		input.enterKeyHint = "search";
+		input.autocapitalize = "none";
+		input.spellcheck = false;
+		input.setAttribute("autocorrect", "off");
+		if (focused?.()) input.focus();
 	}, []);
+	const savedTop = useRef(0);
+	useEffect(() => {
+		const query = value.trim();
+		if (query === filter.peek()) return;
+		let frame = 0;
+		const timer = setTimeout(
+			() => {
+				const list = listFor(box.current);
+				if (!filter.peek()) savedTop.current = list?.scrollTop ?? 0;
+				filter.value = query;
+				resetTree();
+				const top = query ? 0 : savedTop.current;
+				const end = performance.now() + 1500;
+				const restore = () => {
+					const el = listFor(box.current);
+					if (!el || query !== filter.peek()) return;
+					el.scrollTop = top;
+					if (el.scrollTop + 1 < top && performance.now() < end)
+						frame = requestAnimationFrame(restore);
+				};
+				frame = requestAnimationFrame(restore);
+			},
+			query ? 250 : 0,
+		);
+		return () => {
+			clearTimeout(timer);
+			cancelAnimationFrame(frame);
+		};
+	}, [value]);
 	return (
 		<div ref={box} className="p-search-field">
 			<Searchbar
@@ -30,6 +76,15 @@ export default function KonstaSearch({
 				onInput={(e: React.FormEvent<HTMLInputElement>) =>
 					onText(e.currentTarget.value)
 				}
+				onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+					if (e.nativeEvent.isComposing) return;
+					if (e.key === "Escape" && value) {
+						e.preventDefault();
+						e.stopPropagation();
+						onText("");
+					}
+					if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+				}}
 				clearButton={false}
 			/>
 			{value && (
