@@ -5,10 +5,8 @@ export default function DraftDesktop({ params }: PageProps) {
 	return (
 		<div className="d-session ld-desktop">
 			<header className="d-session-head session-header">
-				<div className="d-sh-id">
-					<div className="d-sh-line1">
-						<h1 className="d-sh-name">New agent</h1>
-					</div>
+				<div className="d-sh-line1">
+					<h1>New agent</h1>
 				</div>
 			</header>
 			<Draft

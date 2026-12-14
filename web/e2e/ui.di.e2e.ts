@@ -78,6 +78,25 @@ const nearGap = (
 		.toBeLessThanOrEqual(max);
 
 test.describe("UI invariants", () => {
+	test("desktop session titles stay centered in their header row", async ({
+		page,
+		request,
+	}) => {
+		test.skip(isPhone());
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto("/#/new");
+		const header = page.locator(".ld-desktop .session-header");
+		await nearGap(
+			A.midY,
+			header.getByRole("heading", { name: "New agent" }),
+			header,
+			1,
+		);
+		await openSess(page, await agentId(request, "name=apparish-auth"));
+		const row = page.locator(".session-header .d-sh-top");
+		await nearGap(A.midY, row.locator("h1"), row, 1);
+	});
+
 	for (const scheme of ["light", "dark"] as const) {
 		test(`cursors, AA contrast, and screenshots, ${scheme}`, async ({
 			page,
