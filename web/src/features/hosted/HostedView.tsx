@@ -16,6 +16,7 @@ import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { Btn } from "../../components/ui/kit.tsx";
 import { queryClient } from "../../data/hooks.ts";
 import { sentence } from "../../lib/format.ts";
+import type { PageProps } from "../../lib/registry.tsx";
 import {
 	HostedAction,
 	HostedNote,
@@ -100,6 +101,7 @@ const BADGE_CLS =
 	"px-[0.4rem] py-[0.15rem] rounded-[var(--ds-radius-sm)] bg-(--ds-surface-2) text-(--ds-text-2) text-(length:--ds-text-caption)";
 
 function TaskRow({
+	expanded,
 	task,
 	machines,
 	available,
@@ -111,11 +113,12 @@ function TaskRow({
 	machines: Map<string, Machine>;
 	available: Machine[];
 	refresh: () => void;
+	expanded: boolean;
 	hidden: boolean;
 	canWrite: boolean;
 }) {
-	const [hasOpened, setHasOpened] = useState(false);
-	const [open, setOpen] = useState(false);
+	const [hasOpened, setHasOpened] = useState(expanded);
+	const [open, setOpen] = useState(expanded);
 	const href = taskUrl(task.url, task.provider);
 	const current =
 		canWrite &&
@@ -132,6 +135,7 @@ function TaskRow({
 	return (
 		<li className="border-t border-(--ds-border)" hidden={hidden}>
 			<details
+				open={open}
 				onToggle={(event) => {
 					setOpen(event.currentTarget.open);
 					if (event.currentTarget.open) setHasOpened(true);
@@ -271,9 +275,9 @@ function ProviderSources({
 	);
 }
 
-export function HostedView() {
+export function HostedView({ params }: Pick<PageProps, "params">) {
 	const [filter, setFilter] = useState<HostedProvider | "all">("all");
-	const [search, setSearch] = useState("");
+	const [search, setSearch] = useState(params.task ?? "");
 	const [pages, setPages] = useState(new Map<string, Page>());
 	const [loading, setLoading] = useState("");
 	const [pageError, setPageError] = useState("");
@@ -438,6 +442,9 @@ export function HostedView() {
 							<ul className="m-0 p-0 list-none not-empty:mt-[0.65rem]">
 								{items.map((task) => (
 									<TaskRow
+										expanded={
+											params.task === task.id && params.provider === provider
+										}
 										key={task.id}
 										task={task}
 										machines={machines}
@@ -495,13 +502,13 @@ export function HostedView() {
 	);
 }
 
-export function HostedDesktop() {
+export function HostedDesktop({ params }: PageProps) {
 	return (
 		<main className="min-h-0 overflow-auto [container-type:inline-size]">
 			<h1 className="max-w-[75rem] mt-5 mx-auto mb-0 px-5 text-[length:var(--ds-text-title1)] font-[650]">
 				Hosted agents
 			</h1>
-			<HostedView />
+			<HostedView key={JSON.stringify(params)} params={params} />
 		</main>
 	);
 }

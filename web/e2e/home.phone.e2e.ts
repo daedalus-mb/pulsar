@@ -30,12 +30,8 @@ test("phone home chrome, search/summary toggles, ids list, and lazy Ionic ripple
 		),
 	).toEqual([]);
 
-	const group = page.locator(".is-summary .p-cell");
-	const [sum, catchUp, field] = [
-		group.getByTestId("needs-summary"),
-		group.getByRole("button", { name: "Catch up" }),
-		page.getByLabel("Search agents and messages"),
-	];
+	const sum = page.getByRole("navigation", { name: "Agent actions" });
+	const field = page.getByLabel("Search agents and messages");
 	await expect(page.locator(".p-home-search .k-searchbar input")).toHaveId(
 		"p-home-q",
 	);
@@ -46,10 +42,7 @@ test("phone home chrome, search/summary toggles, ids list, and lazy Ionic ripple
 	await expect(sum).toBeVisible();
 	await expect(page.getByTestId("pool-footer")).toContainText(/machines?$/);
 
-	await catchUp.click();
-	await expect(page).toHaveURL(/#\/catch-up$/);
-	await page.goBack();
-	await sum.click();
+	await page.getByTestId("tab-needs").click();
 	await expect(page).toHaveURL(/#\/needs$/);
 
 	const ids = [

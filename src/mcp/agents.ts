@@ -58,7 +58,7 @@ export function registerAgentReadTools(ctx: McpToolCtx) {
 		{
 			title: "List agents",
 			description:
-				"List live agents, bus rooms, or fleet status. selector: 'select:*' (default), 'select:project=x', or 'agent:<id>'. view: agents, fleet, overlaps, limits, or rooms. question: lookup; wakes nobody.",
+				"Find existing agents before launching one. selector: 'select:*' (default), 'select:project=x', or 'agent:<id>'. view: agents, fleet, overlaps, limits, or rooms. question: lookup; wakes nobody.",
 			input: $.object({
 				selector: $.str({
 					description:
@@ -119,15 +119,15 @@ export function registerAgentReadTools(ctx: McpToolCtx) {
 	}>(
 		"inspect_agent",
 		{
-			title: "Inspect an agent or room",
+			title: "Read agent, group or task context",
 			description:
-				"What an agent did/does, or inspect room:<slug>. target: 'agent:<id>' or 'room:<slug>'. view: summary, turns (1-10), brief, files, instructions (note=...). Use search/offset/limit (file=transcript|diff) or since=.",
+				"Read state without waking anyone. target: agent:<id>, room:<slug> or lane:<slug>. view: summary, turns (1-10), brief, files, instructions (note=...). Use search/offset/limit (file=transcript|diff) or since=.",
 			input: $.object(
 				{
 					target: $.str({
 						min: 1,
 						description:
-							"Canonical address: agent:<name-or-id> or room:<slug>.",
+							"Canonical address: agent:<name-or-id>, room:<slug> or lane:<slug>.",
 					}),
 					view: $.oneOf(INSPECT_VIEWS, "What to show (default summary)."),
 					turns: $.int({

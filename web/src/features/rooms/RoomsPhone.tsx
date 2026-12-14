@@ -101,14 +101,14 @@ export const RoomsPhone = observer(function RoomsPhone({
 	return (
 		<>
 			<PageShell
-				title="Rooms"
+				title="Groups"
 				route={{ view: "page", name: "rooms" }}
 				className="rooms-phone-list"
 				testId="rooms-list-phone"
 				end={
 					<IonButton
-						aria-label="New Room"
-						title="Create new room"
+						aria-label="New group"
+						title="Create new group"
 						onClick={() => data.setModal("create")}
 					>
 						<PlusIcon aria-hidden="true" />
@@ -150,6 +150,8 @@ export const RoomsPhone = observer(function RoomsPhone({
 				>
 					<div className="ctrl-sheet-pad">
 						<RoomModalBody
+							key={data.modal + params.subject}
+							subject={params.subject}
 							mode={data.modal}
 							agents={data.agents}
 							onClose={data.closeModal}

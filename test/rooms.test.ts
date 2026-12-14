@@ -209,6 +209,19 @@ describe("Bus rooms, swarm boards, committee & advisor", () => {
 	test("Committee, Advisor & HTTP /api/v1/rooms endpoints", async () => {
 		const rig = await createHttpRig({ owner: OWNER, node: "studio" });
 		cleanups.push(rig.close);
+		const first = await rig.post("/rooms", {
+			slug: "existing",
+			title: "Restricted group",
+			kind: "room",
+			createOnly: true,
+		});
+		expect(first.status).toBe(200);
+		const duplicate = await rig.post("/rooms", {
+			slug: "existing",
+			kind: "swarm",
+			createOnly: true,
+		});
+		expect(duplicate.status).toBe(409);
 		const claude = rig.attachExtension({
 				sessionId: "s_claude",
 				name: "claude-arch",

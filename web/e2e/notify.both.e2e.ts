@@ -93,9 +93,7 @@ test("activity toasts open agents and operator push settings persist", async ({
 
 	await page.evaluate(() => (location.hash = "#/"));
 	if (!isPhone())
-		await expect(
-			page.getByRole("heading", { name: "Agent Pool" }),
-		).toBeVisible();
+		await expect(page.getByRole("heading", { name: "Agents" })).toBeVisible();
 	await expect(card).toHaveCount(0);
 	await mockRealtime(request, {
 		action: "turn",

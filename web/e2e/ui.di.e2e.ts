@@ -60,7 +60,7 @@ const screens = (phone: boolean): Screen[] => [
 		"broadcast",
 		async (p) => {
 			await (phone ? phoneHome : ready)(p);
-			if (phone) await p.getByRole("button", { name: "Broadcast…" }).tap();
+			if (phone) await p.getByRole("button", { name: "Message agents" }).tap();
 			else await p.keyboard.press("ControlOrMeta+Shift+b");
 			await p.getByTestId("match-count").waitFor();
 		},

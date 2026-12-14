@@ -1,14 +1,12 @@
 import {
 	CopyIcon,
 	KeyboardIcon,
-	LayoutGridIcon,
 	SparklesIcon,
 	SquarePenIcon,
 	XIcon,
 } from "lucide-react";
 import { openDraft } from "../features/launch/open.ts";
 import { copyText } from "../lib/clipboard.ts";
-import { navigate } from "../lib/router.ts";
 import { observer, signal } from "../lib/signals.ts";
 import { readStorage, removeStorage, writeStorage } from "../lib/storage.ts";
 import { can } from "../lib/store.ts";
@@ -99,14 +97,6 @@ function WelcomeCardImpl() {
 						Start a session
 					</button>
 				)}
-				<button
-					type="button"
-					className="d-btn sm"
-					onClick={() => navigate({ view: "page", name: "flight-deck" })}
-				>
-					<LayoutGridIcon aria-hidden="true" />
-					Flight Deck
-				</button>
 				<button
 					type="button"
 					className="d-btn sm"

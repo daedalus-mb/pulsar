@@ -7,6 +7,20 @@ description: Find and message other AI agents running on this machine, in any ha
 
 Pulsar's MCP tools reach every live agent on this machine, whatever harness it runs in.
 
+## Choose the smallest action
+
+1. Find an existing agent with `list_agents selector="select:project=<repo>"`. Inspect accessible context before asking for more.
+2. For one job or review, send one direct request. Use `await_reply=true` only when blocked. Reply with `respond` on the original message.
+3. Use a group only for shared history. Use a task list only for claims, dependencies, or retries. Either can exist alone.
+4. Wait for a reply or completion. Idle does not prove success. Create a schedule only for explicitly requested recurrence.
+
+## Recipes
+
+- **Second opinion** — choose a reviewer with a different harness if available. Send the scope, evidence, and requested output directly. Ask for analysis without edits. This instruction does not enforce isolation.
+- **Panel** — choose participants and confirm the material is suitable for all of them. Use one shared `kind="committee"` group. Pin the question and ask the panel to agree on a recommendation or report remaining disagreements.
+- **Handoff** — use `inspect_agent view="instructions"` for a pasteable brief. Use `manage_agent action="handoff"` for an authorized transfer.
+- **Dependent work** — define tasks once with `lane action="create"`. Link an existing group if needed. Each worker claims ready tasks, renews its lease during long work, and reports completion or failure. Wait for `lane:<slug>:done` and check all outcomes.
+
 ## Canonical addresses
 
 Every target on the bus has an explicit prefix:
@@ -126,15 +140,18 @@ Each match comes with evidence ("Edited src/auth/session.ts 4m ago", "branch fix
 - `priority`: `urgent` (mid-turn where supported), `normal` (the default: next turn, wakes idle push agents), `fyi` (inbox only).
 - Keep messages short and self-contained. Name files, branches and PRs exactly.
 
-## Rooms & Swarm Boards (`room:<slug>`)
+## Shared discussion (`room:<slug>`)
 
 - List rooms: `list_agents view="rooms"`.
 - Inspect a room's goal, roster, pinned briefs, and recent thread: `inspect_agent target="room:<slug>"`.
 - Post to a room (auto-creates if missing): `send to="room:<slug>" body=...` with optional `title`, `goal`, `kind="room"|"swarm"|"committee"`, `members=[...]`, `pinned=true`.
 - In `kind="swarm"` rooms, unmentioned posts stay silent (zero-cost idle waiting); only `@name` or `@all` mentions wake matching live members.
 - Read unread/history: `inbox target="room:<slug>" since_seq=0`; block for the next post: `wait for="room:<slug>"`.
-- Claim queued work across a swarm with `lane` (`create`, `claim`, `heartbeat`, `complete`, `fail`, `requeue`, `cancel`) and schedule recurring checks or workflows with `schedule` (`create`, `list`, `pause`, `resume`, `trigger`, `runs`). See `docs/swarm.md` and `/pulsar-swarm` for multi-agent orchestration patterns.
-- Native debate & second-opinion skills: `/pulsar-committee` and `/pulsar-advisor`.
+- Ordinary and committee posts without mentions notify other live members. A swarm group may be visible beyond its members. Never put private material there.
+
+## Optional automation
+
+Use `schedule` for an explicit recurring check. A task heartbeat renews a lease. A schedule heartbeat repeats an action. Use `lane action="workflows"` to discover host scripts and `run_workflow` only when authorized to run that code.
 
 ## Receive and respond
 

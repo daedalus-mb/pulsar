@@ -44,7 +44,7 @@ const MODALS: Modal[] = [
 		open: async (p) => {
 			await ready(p);
 			if (isPhone()) {
-				await p.getByRole("button", { name: "Broadcast…" }).tap();
+				await p.getByRole("button", { name: "Message agents" }).tap();
 				return sheet(p);
 			}
 			await p.goto("/#/broadcast?s=*");

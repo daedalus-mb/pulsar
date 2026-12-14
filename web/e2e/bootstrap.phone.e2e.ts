@@ -17,20 +17,25 @@ test("the home cards reserve their space above the machine list during startup",
 	try {
 		await page.goto("/", { waitUntil: "domcontentloaded" });
 		const list = page.locator(".p-home .p-list").first();
-		await expect(page.locator(".p-summary-wait")).toBeVisible();
+		await expect(page.locator(".p-summary-wait")).toHaveCount(0);
 		await expect(page.locator(".p-rail-wait")).toBeVisible();
-		for (const selector of [".p-summary-wait", ".p-rail-wait"]) {
-			const radius = await page
-				.locator(selector)
-				.first()
-				.evaluate((el) => getComputedStyle(el, "::before").borderTopLeftRadius);
-			expect(radius).toBe("12px");
+		for (const selector of [".p-rail-wait"]) {
+			await expect
+				.poll(() =>
+					page
+						.locator(selector)
+						.first()
+						.evaluate(
+							(el) => getComputedStyle(el, "::before").borderTopLeftRadius,
+						),
+				)
+				.toBe("12px");
 		}
 		const before = await list.boundingBox();
 		release();
 		await expect(page.locator(".p-active-card").first()).toBeVisible();
 		await expect(page.locator('[data-node="m:studio"]')).toBeVisible();
-		for (const selector of [".p-bento-card", ".p-active-card"]) {
+		for (const selector of [".p-active-card"]) {
 			await expect(page.locator(selector).first()).toHaveCSS(
 				"border-top-left-radius",
 				"12px",

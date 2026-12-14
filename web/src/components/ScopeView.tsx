@@ -30,6 +30,7 @@ import { observer } from "../lib/signals.ts";
 import { nodes, treeVersion } from "../lib/store.ts";
 import { CloseX } from "./CloseX.tsx";
 import { Composer, type Target } from "./Composer.tsx";
+import { GroupSelection } from "./GroupSelection.tsx";
 import { Btn } from "./ui/kit.tsx";
 
 const SCOPE_SEC =
@@ -481,8 +482,14 @@ function IdsViewImpl({ ids, mobile }: { ids: string[]; mobile: boolean }) {
 				</span>
 				<div className="pane-title">
 					<h1>Message {label}</h1>
-					<p>Sent by id: these agents don't share a selector.</p>
+					<p>Each agent receives a separate message.</p>
 				</div>
+				<GroupSelection
+					key={JSON.stringify(ids)}
+					agents={page?.items}
+					ids={ids}
+					mobile={mobile}
+				/>
 			</header>
 			<div className="h-4 flex-none" />
 			<Preview page={page} mobile={mobile} />

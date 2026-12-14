@@ -118,9 +118,9 @@ export function registerCoordinationTools(ctx: McpToolCtx) {
 	}>(
 		"lane",
 		{
-			title: "Coordinate swarm task lanes and durable workflows",
+			title: "Coordinate dependent tasks",
 			description:
-				"SQLite task queues (lane:<slug>) with atomic claim (wait_seconds), DAGs, leases, get/status, complete(claim_next, commit_sha, branch), and workflows in ~/.local/state/pulsar/workflows/.",
+				"Use lane:<slug> for claims, dependencies or retries. Read with get. Claim with wait_seconds, renew with heartbeat and finish with complete or fail. Optional run_workflow executes a host script.",
 			input: $.object(
 				{
 					action: $.oneOf([
@@ -385,9 +385,9 @@ export function registerCoordinationTools(ctx: McpToolCtx) {
 	}>(
 		"schedule",
 		{
-			title: "Manage cron schedules and agent heartbeats",
+			title: "Manage recurring work",
 			description:
-				"Create, pause, resume, trigger, or inspect recurring cron schedules and session heartbeats (schedule:<id>).",
+				"Only for requested recurrence. Manage cron or interval checks (schedule:<id>). Use wait for one result.",
 			input: $.object(
 				{
 					action: $.oneOf([

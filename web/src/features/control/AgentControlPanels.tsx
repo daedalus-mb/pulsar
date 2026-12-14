@@ -4,7 +4,7 @@ import type { AgentRow } from "../../api/types.ts";
 import { Layer } from "../../components/desktop/Layer.tsx";
 import { lazy } from "../../lib/lazy.tsx";
 import type { SheetShell as SheetShellType } from "../../mobile/ui/SheetShell.tsx";
-import { RoomConsultStrip } from "../rooms/RoomConsultStrip.tsx";
+
 import { CheckpointsBody } from "./CheckpointsModal.tsx";
 import { ForkBody } from "./ForkModal.tsx";
 import { ScriptsBody } from "./ScriptsModal.tsx";
@@ -99,10 +99,7 @@ export default function AgentControlPanels({
 				scrollBody
 				testId={`control-${activeMode}-sheet`}
 			>
-				<div className="px-4 pt-3 pb-5">
-					{body}
-					<RoomConsultStrip agent={agent} mobile onClose={onClose} />
-				</div>
+				<div className="px-4 pt-3 pb-5">{body}</div>
 			</MobileSheetShell>
 		);
 	}
@@ -116,7 +113,6 @@ export default function AgentControlPanels({
 		>
 			<div className="flex-1 min-h-0 overflow-y-auto px-4 pt-3 pb-4">
 				{body}
-				<RoomConsultStrip agent={agent} onClose={onClose} />
 			</div>
 		</Layer>
 	);

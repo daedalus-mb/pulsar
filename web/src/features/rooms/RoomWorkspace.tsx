@@ -43,7 +43,7 @@ import {
 } from "../../ds/index.ts";
 import { fullDate, sentence } from "../../lib/format.ts";
 import { navigate } from "../../lib/router.ts";
-import { showToast } from "../../lib/store.ts";
+import { can, showToast } from "../../lib/store.ts";
 import { FILTER_TABS, KIND_LABEL, type KindFilter, ROLES } from "./useRooms.ts";
 
 async function runRoomOp(
@@ -70,21 +70,8 @@ export function RoomActionButtons({
 	onModal: (m: "create" | "committee" | "advisor") => void;
 }) {
 	const items = [
-		[
-			"create",
-			PlusIcon,
-			newLabel,
-			"Create a new room or swarm board",
-			"is-primary",
-		],
-		[
-			"committee",
-			UsersIcon,
-			"Committee",
-			"Start a read-only committee debate",
-			"",
-		],
-		["advisor", EyeIcon, "Advisor", "Ask a contrasting harness advisor", ""],
+		["create", PlusIcon, newLabel, "Start a group conversation", "is-primary"],
+		["advisor", EyeIcon, "Request review", "Ask one reviewer or a panel", ""],
 	] as const;
 	return (
 		<>
@@ -102,15 +89,6 @@ export function RoomActionButtons({
 						<span>{label}</span>
 					</button>
 				))}
-			<button
-				type="button"
-				className="ds-btn is-sm"
-				title="Open Flight Deck (Lanes, Schedules & Workflows)"
-				onClick={() => navigate({ view: "page", name: "flightdeck" })}
-			>
-				<ArrowUpRightIcon aria-hidden="true" />
-				<span>Flight Deck</span>
-			</button>
 		</>
 	);
 }
@@ -147,16 +125,16 @@ export function RoomListPane({
 	if (!rooms.length)
 		return (
 			<div className="flex flex-col items-center justify-center gap-2 p-6 text-center text-[var(--ds-text-2)]">
-				<p>No rooms match this filter.</p>
+				<p>No groups match this filter.</p>
 				{onCreate && (
 					<button
 						type="button"
 						className="ds-btn is-sm"
-						title="Create a room"
+						title="Create a group"
 						onClick={onCreate}
 					>
 						<SparklesIcon className="size-3.5" aria-hidden="true" />
-						<span>New Room</span>
+						<span>New group</span>
 					</button>
 				)}
 			</div>
@@ -251,7 +229,7 @@ export function RoomFilterBar({
 			<div
 				className="inline-flex items-center flex-wrap gap-1 min-w-0"
 				role="tablist"
-				aria-label="Room kind filter"
+				aria-label="Group filter"
 			>
 				{FILTER_TABS.map((t) => {
 					const active = kindFilter === t.key;
@@ -266,7 +244,7 @@ export function RoomFilterBar({
 							title={`Filter: ${t.label}`}
 							onClick={() => setKindFilter(t.key)}
 						>
-							{compact && t.key === "swarm" ? "Boards" : t.label}
+							{t.label}
 						</button>
 					);
 				})}
@@ -737,7 +715,7 @@ export function RoomWorkspace({
 									type="text"
 									className="ds-input flex-1 min-w-[180px]"
 									aria-label="Room goal"
-									placeholder="Shared goal shown on this swarm board..."
+									placeholder="What should this group accomplish?"
 									value={goalDraft}
 									onChange={(e) => setGoalDraft(e.currentTarget.value)}
 									disabled={savingGoal}
@@ -981,6 +959,28 @@ export function RoomWorkspace({
 				className={`rooms-composer flex-none max-h-[60%] overflow-y-auto ds-stack gap-2 border-t border-[var(--ds-border)] bg-[var(--ds-surface)] ${mobile ? "px-3 pt-2 pb-[calc(var(--ds-space-2)+var(--sab,0px))]" : "px-4 pt-3 pb-[calc(var(--ds-space-3)+var(--sab,0px))]"}`}
 				onSubmit={(e) => void sendMessage(e)}
 			>
+				<div className="ds-row justify-between flex-wrap gap-2">
+					<span className="ds-muted text-xs">
+						{room.kind === "swarm"
+							? "Shared group · Only mentions wake agents"
+							: "Group members · Mention specific agents or notify all"}
+					</span>
+					{can("lanes") && (
+						<button
+							type="button"
+							className="ds-btn is-sm"
+							onClick={() =>
+								navigate({
+									view: "page",
+									name: "flightdeck",
+									params: { group: room.slug },
+								})
+							}
+						>
+							Tasks
+						</button>
+					)}
+				</div>
 				<div
 					className="flex items-center gap-1.5 min-w-0 overflow-x-auto flex-none whitespace-nowrap [&>button]:flex-none"
 					role="toolbar"
@@ -1029,9 +1029,7 @@ export function RoomWorkspace({
 					className="ds-focus-ring w-full min-h-[68px] max-h-[180px] px-2.5 py-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-control-border)] bg-[var(--ds-bg)] text-[var(--ds-text)] text-[length:var(--ds-text-body)] leading-[var(--ds-text-body-lh)] resize-y"
 					aria-label="Room message"
 					placeholder={
-						mobile
-							? "Message or @mention an agent…"
-							: `Message room:${room.slug} (use @name or @all to wake live members)…`
+						mobile ? "Message or @mention an agent…" : `Message ${room.title}…`
 					}
 					value={body}
 					onChange={(e) => setBody(e.currentTarget.value)}

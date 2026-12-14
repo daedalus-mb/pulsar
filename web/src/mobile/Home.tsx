@@ -1,16 +1,12 @@
 import {
-	BellDotIcon,
 	ChevronRightIcon,
-	ClockIcon,
 	CloudOffIcon,
-	MessagesSquareIcon,
 	SearchIcon,
-	SquarePenIcon,
 	XIcon,
 } from "lucide-react";
 import { lazy, memo, Suspense, useEffect, useState } from "react";
 import type { AgentRow, TreeNode } from "../api/types.ts";
-import { attentionType } from "../approval/attention.ts";
+import { AgentScopes } from "../components/AgentScopes.tsx";
 import {
 	mobileRows,
 	noMatch,
@@ -19,16 +15,12 @@ import {
 } from "../components/treeRows.ts";
 import { Btn } from "../components/ui/kit.tsx";
 
-import { num } from "../lib/format.ts";
 import { Slot } from "../lib/registry.tsx";
 import { navigate } from "../lib/router.ts";
 import { observer, signal } from "../lib/signals.ts";
 import { readStorage, writeStorage } from "../lib/storage.ts";
 import {
-	attention,
-	attentionRead,
 	branches,
-	can,
 	expanded,
 	filter,
 	hello,
@@ -50,7 +42,7 @@ const confirmStop = (a: AgentRow) =>
 	void actions().then((m) => m.confirmStop(a));
 
 import "./home.css";
-import { IonButton, IonItem } from "./ionic.ts";
+import { IonItem } from "./ionic.ts";
 import { type LazyIonic, useIonicLazy } from "./lazyIonic.ts";
 import { useLongPress } from "./longpress.ts";
 import { isMaterial, splitTouch } from "./platform.ts";
@@ -480,67 +472,6 @@ function HomeListImpl({ selectedAgent }: { selectedAgent?: string }) {
 }
 export const HomeList = observer(HomeListImpl);
 
-function ActivitySummaryImpl() {
-	const n = attention.value.length;
-	if (!hello.value || attentionRead.value === "pending")
-		return (
-			<div className="p-vrow is-summary p-summary-wait" aria-hidden="true" />
-		);
-	const catchUp = can("catch-up");
-	if ((!n && !catchUp) || (!splitTouch.value && filter.value.trim()))
-		return null;
-	const permissions = attention.value.filter(
-		(item) => attentionType(item) === "permission",
-	).length;
-	return (
-		<div className="p-vrow is-summary gf gl">
-			<div className="p-cell p-bento-deck">
-				{n > 0 && (
-					<div className="p-bento-slot" data-testid="needs-summary">
-						<Btn
-							cls="p-bento-card is-needs"
-							aria-label={`${num(n)} ${n === 1 ? "needs" : "need"} you`}
-							onClick={() => navigate({ view: "needs" })}
-						>
-							<span className="p-bento-top">
-								<span className="p-icon is-needs" aria-hidden="true">
-									<BellDotIcon />
-								</span>
-								<ChevronRightIcon className="p-bento-chev" aria-hidden="true" />
-							</span>
-							<span className="p-bento-title">
-								<strong>{num(n)}</strong> {n === 1 ? "needs" : "need"} you
-							</span>
-							<span className="p-bento-sub">
-								{permissions
-									? `${num(permissions)} ${permissions === 1 ? "permission" : "permissions"}`
-									: "Review prompts"}
-							</span>
-						</Btn>
-					</div>
-				)}
-				{catchUp && (
-					<Btn
-						cls="p-bento-card is-catchup"
-						aria-label="Catch up"
-						onClick={() => navigate({ view: "page", name: "catch-up" })}
-					>
-						<span className="p-bento-top">
-							<span className="p-icon is-catch-up" aria-hidden="true">
-								<ClockIcon />
-							</span>
-							<ChevronRightIcon className="p-bento-chev" aria-hidden="true" />
-						</span>
-						<span className="p-bento-title">Catch up</span>
-						<span className="p-bento-sub">Unread & diffs</span>
-					</Btn>
-				)}
-			</div>
-		</div>
-	);
-}
-const ActivitySummary = observer(ActivitySummaryImpl);
-
 type Hint = "install" | null;
 
 function standalone() {
@@ -712,27 +643,7 @@ function HomeImpl() {
 			title={HOME_TITLE}
 			className="p-home"
 			below={wide ? undefined : <HomeSearch />}
-			end={
-				<>
-					<Slot name="sidebar.header" mobile />
-					{can("rooms") && (
-						<IonButton
-							aria-label="Rooms"
-							title="Rooms & Swarm Boards"
-							onClick={() => navigate({ view: "page", name: "rooms" })}
-						>
-							<MessagesSquareIcon aria-hidden="true" />
-						</IonButton>
-					)}
-					<IonButton
-						aria-label="Broadcast…"
-						title="Broadcast"
-						onClick={() => navigate({ view: "broadcast", selector: "*" })}
-					>
-						<SquarePenIcon />
-					</IonButton>
-				</>
-			}
+			end={<Slot name="sidebar.header" mobile />}
 		>
 			<div className="p-home-body" onTouchStart={noteInteraction}>
 				<div className="p-home-head">
@@ -742,7 +653,11 @@ function HomeImpl() {
 					</Suspense>
 					<InstallHint />
 				</div>
-				<ActivitySummary />
+				{!filter.value.trim() && (
+					<div className="px-4 pt-2">
+						<AgentScopes />
+					</div>
+				)}
 				{wide ? (
 					<Suspense fallback={<SkeletonRows count={6} />}>
 						<RecentSessions

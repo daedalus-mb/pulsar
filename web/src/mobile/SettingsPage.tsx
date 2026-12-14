@@ -24,6 +24,7 @@ import { branches, can, hello, nodes } from "../lib/store.ts";
 import { setShowInactive, showInactive } from "../lib/subagents.ts";
 import { APPEARANCES, appearance, setAppearance } from "../lib/theme.ts";
 import { ProvePhoneRow } from "../prove/ProvePhoneRow.tsx";
+import { settingsGroups } from "../settings/groups.ts";
 import { PUSH_TEXT, useSettings } from "../settings/useSettings.ts";
 import "./settings.css";
 import { Bar, linkWord } from "./rows.tsx";
@@ -161,11 +162,13 @@ function SettingsPageImpl({ section }: { section?: string }) {
 			id: `x-${x.id}`,
 			title: x.title,
 			summary:
-				x.id === "usage-limits"
-					? "Provider quotas"
-					: x.id === "agent-activity"
-						? "Alerts and sounds"
-						: "",
+				x.id === "automations"
+					? "Schedules and workflows"
+					: x.id === "usage-limits"
+						? "Provider quotas"
+						: x.id === "agent-activity"
+							? "Alerts and sounds"
+							: "",
 		})),
 		{ id: "voice", title: "Voice", summary: "Playback" },
 		{ id: "control", title: "Agent Control", summary: "Policy and profiles" },
@@ -414,17 +417,21 @@ function SettingsPageImpl({ section }: { section?: string }) {
 				/>
 			</GroupedList>
 
-			<GroupedList label="More settings">
-				{!h
-					? [40, 32, 54, 37, 45, 48, 36].map((w) => (
-							<ListItem
-								key={w}
-								media={<span className="p-set-icon p-sk" />}
-								title={<Bar w={w} />}
-								after={<Bar w={112} />}
-							/>
-						))
-					: pages.map((x) => (
+			{!h ? (
+				<GroupedList label="More settings">
+					{[40, 32, 54, 37, 45, 48, 36].map((w) => (
+						<ListItem
+							key={w}
+							media={<span className="p-set-icon p-sk" />}
+							title={<Bar w={w} />}
+							after={<Bar w={112} />}
+						/>
+					))}
+				</GroupedList>
+			) : (
+				settingsGroups(pages, (x) => x.id).map((group) => (
+					<GroupedList key={group.label} title={group.label}>
+						{group.items.map((x) => (
 							<LinkRow
 								key={x.id}
 								title={x.title}
@@ -434,7 +441,9 @@ function SettingsPageImpl({ section }: { section?: string }) {
 								onClick={() => navigate({ view: "settings", section: x.id })}
 							/>
 						))}
-			</GroupedList>
+					</GroupedList>
+				))
+			)}
 			{h && (
 				<GroupedList title="About">
 					<ValueRow

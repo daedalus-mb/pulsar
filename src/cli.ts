@@ -38,6 +38,9 @@ const callOp = <T>(
 
 const HELP = `Pulsar ${VERSION} — find and message agents on this machine or across your mesh
 
+Start with pulsar ls, then pulsar send agent:<name> "your request" --await-reply.
+Use a room for shared discussion, a lane for dependent tasks and a schedule for recurring work.
+
 Usage:
   pulsar setup [--yes] [--all-detected] [--client <name>]... [--dry-run] [--no-mcp] [--skills-dir <path>] [--no-approvals] [--mesh] [--desktop] [--claude-limits] [--uninstall]
                                   configure detected harnesses and install session integrations
@@ -68,9 +71,9 @@ Usage:
   pulsar checkpoints <agent:...>  list recorded turn checkpoints for an agent
   pulsar rewind <agent:...> <ref> rewind workspace files to a checkpoint (saves backup first)
   pulsar fleet [--view fleet|overlaps|limits]     machine load, file overlaps, and limits
-  pulsar rooms [--all]            list active bus rooms and swarm boards
-  pulsar room <slug> [msg...]     read or post to a bus room (--title, --goal, --kind room|swarm|committee, --members a,b, --pin)
-  pulsar lane [list|get|create|add|claim|done|fail|requeue|cancel] ...   manage task lanes (lane:<slug>)
+  pulsar rooms [--all]            list group conversations
+  pulsar room <slug> [msg...]     read or post to a group (--title, --goal, --kind room|swarm|committee, --members a,b, --pin)
+  pulsar lane [list|get|create|add|claim|done|fail|requeue|cancel] ...   manage task lists (lane:<slug>)
   pulsar schedule [list|create|pause|resume|trigger|delete|runs] ...    manage cron & heartbeat schedules
   pulsar workflow [list|run|runs] [name]                                inspect or run ~/.local/state/pulsar/workflows/ scripts
   pulsar guardrails [list|add|remove] ...                               manage command deny/confirm guardrails

@@ -9,7 +9,7 @@ import {
 import { AgentAvatar, harnessName } from "../ds/index.ts";
 import Limits from "../features/limits/Limits.tsx";
 import { type ActionButton, showActions } from "../mobile/ui/actions.ts";
-import { TabShell } from "../mobile/ui/PageShell.tsx";
+import { PageShell } from "../mobile/ui/PageShell.tsx";
 import { PhoneSegmented } from "../mobile/ui/SegmentedControl.tsx";
 import { SheetShell } from "../mobile/ui/SheetShell.tsx";
 import {
@@ -88,7 +88,12 @@ export default function UsagePhone() {
 				.concat({ text: "Cancel", role: "cancel" }),
 		});
 	return (
-		<TabShell title="Usage" className="p-usage" testId="usage-page">
+		<PageShell
+			route={{ view: "page", name: "usage" }}
+			title="Usage"
+			className="p-usage"
+			testId="usage-page"
+		>
 			<div className="usage usage-phone [--p-usage-value-column:min(7rem,40%)] flex flex-col text-[var(--ds-text)] pb-2">
 				<Block className="mt-1 my-3 flex flex-col gap-2.5">
 					<PhoneSegmented
@@ -151,7 +156,7 @@ export default function UsagePhone() {
 				)}
 			</div>
 			<UsageModals page={page} frame={PhoneFrame} />
-		</TabShell>
+		</PageShell>
 	);
 }
 

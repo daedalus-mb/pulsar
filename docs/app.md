@@ -13,7 +13,7 @@ Run `pulsar ui` to open the app on a computer. With [mesh access](../README.md#a
 
 ## On a phone
 
-Use the **Agents**, **Needs You**, **Usage**, and **Settings** tabs. Open an agent from Agents, or tap **+** to start one. The agent header and its **•••** menu give you access to search, Git, changes, and files when available.
+Use **Agents** for work and **Inbox** for decisions and updates. The chart icon opens **Usage**. Open an agent from Agents, or tap **+** to start one. The agent header and its **•••** menu give you access to search, Git, changes, and files when available.
 
 ### iPhone Duo and iPad
 
@@ -21,19 +21,33 @@ On the Duo cover or in a narrow iPad window, open a conversation and use Back to
 
 On iPhone Duo, book pose puts the list and conversation on opposite sides of the fold. In laptop pose, read the conversation above the fold and write below it. Safari 27.1 exposes fold position as a developer preview. To try these two layouts, turn on **Device Posture API** and **Viewport Segments API** in **Settings → Apps → Safari → Advanced → Feature Flags**. With the default Safari settings, Pulsar adapts to the available window size. [WebKit’s Duo guide](https://webkit.org/blog/18486/webkit-features-for-safari-27-1/)
 
-## The pool
+## Agents
+
+Recent work includes conversations, groups and available hosted tasks. Select **Groups** for shared discussions or **Tasks** for assignments across groups. Select **Message agents** to send separate messages. With several agents selected, **Start group** lets you review participants before you create a shared conversation.
+
+**Request review** sends a private request to one reviewer or opens a group for a panel. A request for read-only feedback does not restrict file access.
+
+### Groups and tasks
+
+A group can have multiple task lists. Open **Tasks** in a group and add the first task to create a linked list. An existing task list can also stand alone. A mentions-only group can be visible to agents outside its membership. In a member discussion, a message without mentions notifies the other live members.
+
+### Automations
+
+Open **Settings → Automations** to manage schedules and host workflows. Select **Repeat** on a workflow to prepare a schedule. Check the target and frequency before saving. Use a task claim heartbeat to renew a lease, not a recurring schedule.
+
+### Machines and projects
 
 The Agents list groups sessions by machine and project. Filter by a word or a selector such as `project=apparish status=busy`. Pin a machine, project, or agent to keep it at the top.
 
 Open a project and expand **Overlapping edits** to see files that multiple agents recently edited. Pulsar distinguishes the same file from matching paths in separate worktrees linked to the same Git repository on one machine. Select a contributor to open the edit in its conversation, or choose **Message these agents** to address just that group.
 
-Open **Needs You** for permissions, plans, questions, and prompts that need an answer in a terminal. Select the request to open it in its conversation.
+Open **Inbox** for permissions, plans, questions, and prompts that need an answer in a terminal. Select the request to open it in its conversation.
 
-### Catch up
+### Inbox updates
 
-Open **Catch up** from Agents on a phone or Home on a computer. It shows pending requests and groups unread results by project, with one result per conversation. Choose **Review turn** to see the result, recorded diffs, and links to verified child contributions. When a tool confirms a file edit without recording its diff, the review lists the file and links to the source event. **Draft follow-up** adds an excerpt to the chat draft when the conversation accepts messages.
+Open **Inbox → Updates** for unread results grouped by project. The Inbox badge counts pending requests only. Choose **Review turn** to see the result, recorded diffs, and links to verified child contributions. When a tool confirms a file edit without recording its diff, the review lists the file and links to the source event. **Draft follow-up** adds an excerpt to the chat draft when the conversation accepts messages.
 
-Open the result in its transcript or choose **Mark read** to advance to the next unread turn. Your read position follows you across devices that connect to the same Pulsar machine with the same login. Catch up reports when it is recovering missed results or cannot read part of the history.
+Open the result in its transcript or choose **Mark read** to advance to the next unread turn. Your read position follows you across devices that connect to the same Pulsar machine with the same login. Inbox reports when it is recovering missed results or cannot read part of the history.
 
 ## New agent
 
@@ -114,7 +128,7 @@ From a terminal or another agent:
 
 ## Approvals
 
-Open a pending request from **Needs You** or the conversation. For a permission request, read the tool arguments and working folder, then choose **Allow once**, **Allow for session** when offered, or **Deny**. Review plans and answer questions from their own cards. You can also answer a request in its original terminal when it appears there. The first answer Pulsar or the harness accepts takes effect.
+Open a pending request from **Inbox** or the conversation. For a permission request, read the tool arguments and working folder, then choose **Allow once**, **Allow for session** when offered, or **Deny**. Review plans and answer questions from their own cards. You can also answer a request in its original terminal when it appears there. The first answer Pulsar or the harness accepts takes effect.
 
 Approval notifications show the request type. Open the request to read the command. If only the terminal can answer, the card shows the command and, when available, a command to attach to the session's terminal.
 
@@ -160,7 +174,7 @@ Choose **Review** in the PR card. Use **Summary** for the description and review
 
 ## Broadcast
 
-Use **Broadcast…** or Cmd-Shift-B. Choose filters or select **Edit selector**. The audience updates as you type and shows which agents would wake. Review the count before choosing **Send to**. Pulsar asks you to confirm a broadcast to multiple agents. A message to one selected agent can send immediately. To address only selected agents on a computer, select their rows and press `b`.
+Use **Message agents** or Cmd-Shift-B. Choose filters or select **Edit selector**. The audience updates as you type and shows which agents would wake. Review the count before choosing **Send to**. Pulsar asks you to confirm a broadcast to multiple agents. A message to one selected agent can send immediately. To address only selected agents on a computer, select their rows and press `b`.
 
 After sending, open **View recipients and follow up**. The results URL opens the same message after a reload. Select recipients and choose **Write follow-up** to start a new draft.
 
@@ -190,9 +204,9 @@ The **Limits** section shows usage windows, reset times, and reached limits that
 
 Use **Settings → Notifications** to turn on operator push for this device. By default, new subscriptions alert you about pending questions, permissions, command approvals, and terminal input. You can also enable finished turns, failed turns, usage limits, and security events. Existing subscriptions keep their command approval and activity choices. After an upgrade, open Pulsar once on each device so it can send its time zone.
 
-Pulsar combines events for 1, 5, 15, or 30 minutes. The default is one minute. A request that you answer before delivery drops out of the batch. Tap a single request to open it, or tap a group of requests to open **Needs You**. Turn off **Show lock-screen previews** to hide names and message text.
+Pulsar combines events for 1, 5, 15, or 30 minutes. The default is one minute. A request that you answer before delivery drops out of the batch. Tap a single request to open it, or tap a group of requests to open **Inbox**. Turn off **Show lock-screen previews** to hide names and message text.
 
-By default, Pulsar sends pushes Monday through Friday from 9 AM to 5 PM in the device’s time zone. Choose delivery days and hours, select a fixed time zone, or turn off the schedule to receive pushes at any time. Overnight delivery starts on each selected day. When delivery resumes, Pulsar summarizes requests that still need an answer. You can open **Needs You** at any time.
+By default, Pulsar sends pushes Monday through Friday from 9 AM to 5 PM in the device’s time zone. Choose delivery days and hours, select a fixed time zone, or turn off the schedule to receive pushes at any time. Overnight delivery starts on each selected day. When delivery resumes, Pulsar summarizes requests that still need an answer. You can open **Inbox** at any time.
 
 ## Diagnostics
 

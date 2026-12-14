@@ -14,7 +14,7 @@ const loadedEntry = (page: Page) =>
 
 async function openApp(page: Page) {
 	await page.goto("/");
-	await expect(page.getByTestId("tab-usage")).toBeVisible();
+	await expect(page.getByTestId("open-usage")).toBeVisible();
 	await page.waitForFunction(
 		() =>
 			performance
@@ -69,7 +69,7 @@ test.describe("a deploy under an open phone app", () => {
 		await openApp(page);
 		const seen = await watch(page);
 		await serve(request, { previous: [a.root], webBuild: NO_UPDATE });
-		await page.getByTestId("tab-usage").click();
+		await page.getByTestId("open-usage").click();
 		await expect(usageTotal(page)).toHaveText(/^\$[\d,.]+$/);
 		expect(seen).toEqual({ loads: 0, failed: false });
 		expect(await loadedEntry(page)).toBe(a.entry);
@@ -85,7 +85,7 @@ test.describe("a deploy under an open phone app", () => {
 		await openApp(page);
 		const seen = await watch(page);
 		await serve(request, { webBuild: NO_UPDATE });
-		await page.getByTestId("tab-usage").click();
+		await page.getByTestId("open-usage").click();
 		await expect(usageTotal(page)).toHaveText(/^\$[\d,.]+$/);
 		expect(seen).toEqual({ loads: 1, failed: false });
 		expect(await loadedEntry(page)).toBe(current().entry);

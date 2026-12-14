@@ -385,7 +385,17 @@ export function mountFlightDeckRoutes(app: Hono) {
 				updatedAt: now,
 				archivedAt: null,
 			},
-			tasks: [],
+			tasks: Array.isArray(params.tasks)
+				? params.tasks.map((t) =>
+						makeTask(
+							slug,
+							`t_${(++mockFdSeq).toString(36)}`,
+							String(t.title),
+							now,
+							{},
+						),
+					)
+				: [],
 		};
 		mockLanes.set(slug, state);
 		return c.json({ lane: summarizeLane(state), tasks: state.tasks });

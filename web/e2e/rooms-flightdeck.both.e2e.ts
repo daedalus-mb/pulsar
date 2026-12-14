@@ -18,7 +18,7 @@ import {
 } from "./helpers.ts";
 import { contrastFailures } from "./ui-audit.ts";
 
-test.describe("Rooms, Swarm Boards & Flight Deck", () => {
+test.describe("Groups, tasks and automations", () => {
 	test.beforeEach(({ request }) => mockPost(request, "rooms/reset"));
 	test.afterEach(({ request }) => restoreMock(request));
 
@@ -39,7 +39,7 @@ test.describe("Rooms, Swarm Boards & Flight Deck", () => {
 		await page.goto("/#/rooms");
 		const scope = phone
 			? topPage(page)
-			: page.getByRole("main", { name: "Rooms and Swarm Boards" });
+			: page.getByRole("main", { name: "Groups" });
 		await scope.locator('[data-room-slug="swarm-auth-migration"]').click();
 		await expect(scope.locator(".rooms-pinned-strip")).toContainText(
 			"Long pinned brief",
@@ -87,21 +87,20 @@ test.describe("Rooms, Swarm Boards & Flight Deck", () => {
 		if (phone) await expectNoHorizontalOverflow(page, VIEWPORTS.mini.width);
 	});
 
-	test("swarm board, @all + pin toggle, committee, and read-only advisor", async ({
+	test("group mentions, pins, panel and direct review", async ({
 		page,
 		request,
 	}) => {
 		const phone = isPhone();
 		await page.setViewportSize(phone ? VIEWPORTS.mini : VIEWPORTS.desktop);
 		await ready(page);
-		await (phone ? topPage(page) : page.locator(".d-brand"))
-			.getByRole("button", { name: "Rooms" })
+		await page
+			.getByRole("navigation", { name: "Agent actions" })
+			.getByRole("button", { name: "Groups" })
 			.click();
 		await expect(page).toHaveURL(/#\/rooms/);
 		const scope = () =>
-			phone
-				? topPage(page)
-				: page.getByRole("main", { name: "Rooms and Swarm Boards" });
+			phone ? topPage(page) : page.getByRole("main", { name: "Groups" });
 		await scope().locator('[data-room-slug="swarm-auth-migration"]').click();
 		await expect(scope().locator(".rooms-goal-banner")).toContainText(
 			"Coordinate JWT refresh mutex",
@@ -130,53 +129,60 @@ test.describe("Rooms, Swarm Boards & Flight Deck", () => {
 
 		await page.goto("/#/rooms");
 		await scope()
-			.getByRole("button", { name: "Committee", exact: true })
+			.getByRole("button", { name: "Request review", exact: true })
 			.click();
 		const cDlg = phone
-			? page.getByTestId("rooms-committee-sheet")
-			: page.getByRole("dialog", { name: "Start Committee Debate" });
+			? page.getByTestId("rooms-advisor-sheet")
+			: page.getByRole("dialog", { name: "Request review" });
+		await cDlg.getByRole("button", { name: "Panel", exact: true }).click();
 		const topic = "Should room replay use sequence cursors or timestamps?";
-		await cDlg.getByRole("textbox", { name: "Debate topic" }).fill(topic);
+		await cDlg.getByRole("textbox", { name: "Review question" }).fill(topic);
 		await cDlg
-			.getByRole("button", { name: "Start committee", exact: true })
+			.getByRole("button", { name: "Start panel review", exact: true })
 			.click();
 		await expect(scope().locator(".rooms-thread")).toContainText(topic);
 
 		if (phone) await page.goto("/#/rooms");
-		await scope().getByRole("button", { name: "Advisor", exact: true }).click();
+		await scope()
+			.getByRole("button", { name: "Request review", exact: true })
+			.click();
 		const aDlg = phone
 			? page.getByTestId("rooms-advisor-sheet")
-			: page.getByRole("dialog", { name: "Ask Read-Only Advisor" });
+			: page.getByRole("dialog", { name: "Request review" });
+		const created: string[] = [];
+		page.on("request", (req) => {
+			if (
+				req.method() === "POST" &&
+				/api\/v1\/(rooms|lanes|schedules)/.test(req.url())
+			)
+				created.push(req.url());
+		});
 		const q = "Audit retry backoff bounds for half-open SSE streams.";
 		await aDlg.getByRole("textbox", { name: "Question" }).fill(q);
 		await aDlg
-			.getByRole("button", { name: "Ask advisor", exact: true })
+			.getByRole("combobox", { name: /^Reviewer/ })
+			.selectOption({ index: 1 });
+		await aDlg
+			.getByRole("button", { name: "Request review", exact: true })
 			.click();
-		await expect(scope().locator(".rooms-thread")).toContainText(q);
+		await expect(page).toHaveURL(/#\/a\//);
+		expect(created).toEqual([]);
 
 		if (!phone) {
 			await page.goto(
 				`/#/a/${encodeURIComponent(await agentId(request, "name=apparish-auth"))}`,
 			);
 			await page.locator(".transcript .ev:visible").first().waitFor();
-			await page.getByRole("button", { name: "Fork", exact: true }).click();
-			const dlg = page.getByRole("dialog", { name: /Fork · apparish-auth/ });
-			await dlg
-				.getByRole("button", { name: "Ask Read-Only Advisor", exact: true })
-				.click();
-			await dlg
-				.getByRole("textbox", { name: "Advisor question" })
-				.fill("Double-check mutex edges.");
-			await dlg
-				.getByRole("button", { name: "Ask advisor", exact: true })
-				.click();
-			await expect(scope().locator(".rooms-thread")).toContainText(
-				"agent:apparish-auth",
-			);
+			await page.getByRole("button", { name: "More actions" }).click();
+			await page.getByRole("menuitem", { name: "Request review" }).click();
+			const review = page.getByRole("dialog", { name: "Request review" });
+			await expect(
+				review.getByRole("combobox", { name: /Subject session/ }),
+			).toHaveValue(await agentId(request, "name=apparish-auth"));
 		}
 	});
 
-	test("Flight Deck manages task lanes, schedules, and durable workflows", async ({
+	test("tasks, schedules and workflows keep their existing links", async ({
 		page,
 		request,
 		context,
@@ -187,9 +193,9 @@ test.describe("Rooms, Swarm Boards & Flight Deck", () => {
 		await page.setViewportSize(phone ? VIEWPORTS.duoInner : VIEWPORTS.desktop);
 		await setupPlatformPasskey(page, request, context);
 		await page.goto(`${localhostBase()}/#/flightdeck`);
-		const view = phone
+		let view = phone
 			? topPage(page).getByTestId("flightdeck-phone")
-			: page.getByRole("main", { name: "Flight Deck" });
+			: page.getByRole("main", { name: "Tasks" });
 		await expect(view.locator('[data-lane-slug="auth-rollout"]')).toBeVisible();
 
 		await view.getByRole("button", { name: "Add task" }).click();
@@ -204,10 +210,10 @@ test.describe("Rooms, Swarm Boards & Flight Deck", () => {
 		await verifyCard.getByRole("button", { name: "Done" }).click();
 		await expect(verifyCard.locator(".ds-pill.ds-tone-ok")).toHaveText("Done");
 		if (!phone) {
-			await view.getByRole("button", { name: "New lane" }).click();
+			await view.getByRole("button", { name: "New list" }).click();
 			await view.getByLabel("Slug").fill("kernel-sync");
 			await view.getByLabel("Title").fill("Kernel Sync");
-			await view.getByRole("button", { name: "Create lane" }).click();
+			await view.getByRole("button", { name: "Create list" }).click();
 			await expect(
 				view.locator('[data-lane-slug="kernel-sync"]'),
 			).toBeVisible();
@@ -216,7 +222,14 @@ test.describe("Rooms, Swarm Boards & Flight Deck", () => {
 			await contrastFailures(page, phone ? ".fd-phone-body *" : ".fd-page *"),
 		).toEqual([]);
 
-		await view.getByRole("tab", { name: /^Schedules/ }).click();
+		await page.goto(`${localhostBase()}/#/flightdeck?tab=schedules`);
+		view = phone
+			? topPage(page).getByTestId("flightdeck-phone")
+			: page.getByRole("main", { name: "Automations" });
+		await expect(view.getByRole("tab", { name: /^Schedules/ })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
 		const sched = view.locator('[data-schedule-id="sched_monitor"]');
 		for (const b of ["Pause", "Resume", "Run now", "Runs"])
 			await sched.getByRole("button", { name: b }).click();

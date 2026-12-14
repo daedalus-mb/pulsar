@@ -16,16 +16,16 @@ export type KindFilter = "all" | RoomKind;
 export type ModalMode = "create" | "committee" | "advisor";
 
 export const KIND_LABEL: Record<RoomKind, string> = {
-	swarm: "Swarm Board",
-	committee: "Committee",
-	room: "Room",
+	swarm: "Mentions only",
+	committee: "Review",
+	room: "Discussion",
 };
 
 export const FILTER_TABS: { key: KindFilter; label: string }[] = [
 	{ key: "all", label: "All" },
-	{ key: "swarm", label: "Swarm Boards" },
-	{ key: "committee", label: "Committees" },
-	{ key: "room", label: "Rooms" },
+	{ key: "swarm", label: "Mentions only" },
+	{ key: "committee", label: "Reviews" },
+	{ key: "room", label: "Discussions" },
 ];
 
 export const ROLES: RoomRole[] = [
@@ -115,8 +115,8 @@ export function useRoomsData(
 	const activeSlug = useMemo(() => {
 		if (arg) return arg;
 		if (mobile) return "";
-		return filteredRooms[0]?.slug ?? rooms[0]?.slug ?? "";
-	}, [arg, mobile, filteredRooms, rooms]);
+		return filteredRooms[0]?.slug ?? "";
+	}, [arg, mobile, filteredRooms]);
 
 	const room = useQuery(
 		{

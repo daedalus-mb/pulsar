@@ -10,12 +10,9 @@ import {
 import { useLayoutEffect, useRef, useState } from "react";
 import { request } from "../../api/client.ts";
 import type { AttentionItem, CatchUpItem } from "../../api/types.ts";
-import { attentionAction } from "../../approval/attention.ts";
-import { openAttention } from "../../approval/focus.ts";
 import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { Btn } from "../../components/ui/kit.tsx";
 import { useLive } from "../../data/hooks.ts";
-import { AgentAvatar } from "../../ds/index.ts";
 import { age, num } from "../../lib/format.ts";
 import type { PageProps } from "../../lib/registry.tsx";
 import { navigate, route } from "../../lib/router.ts";
@@ -179,8 +176,6 @@ export const Feed = observer(function Feed({
 		(a, b) => b[1].length - a[1].length,
 	);
 
-	const requestCount = data?.requests.length ?? 0;
-	const visibleRequests = data?.requests.slice(0, 2) ?? [];
 	const rememberFrom = (e: React.MouseEvent<HTMLElement>) => {
 		const row = e.currentTarget.closest("li");
 		if (row) remember(row);
@@ -196,23 +191,10 @@ export const Feed = observer(function Feed({
 			{showHeader && (
 				<header className="d-page-head d-deck-hero mb-5">
 					<div className="d-deck-hero-id">
-						<h1 className="d-title">Catch up</h1>
-						{data && (
-							<p className="d-subtitle">
-								{requestCount === 0 && allItems.length === 0
-									? "Everything reviewed across your agents."
-									: [
-											requestCount > 0
-												? `${num(requestCount)} ${requestCount === 1 ? "request" : "requests"} waiting`
-												: null,
-											allItems.length > 0
-												? `${num(allItems.length)} unread ${allItems.length === 1 ? "turn" : "turns"}`
-												: null,
-										]
-											.filter(Boolean)
-											.join(" · ")}
-							</p>
-						)}
+						<h1 className="d-title">Inbox</h1>
+						<Btn cls="cu-link" onClick={() => navigate({ view: "needs" })}>
+							View requests
+						</Btn>
 					</div>
 				</header>
 			)}
@@ -239,54 +221,6 @@ export const Feed = observer(function Feed({
 
 			{data && (
 				<>
-					{data.requests.length > 0 && (
-						<section className="mb-4" aria-label="Needs you">
-							<div className="cu-head">
-								<div className="inline-flex items-center gap-2 min-w-0">
-									<span className="d-head-dot is-needs" aria-hidden="true" />
-									<h2 className="m-0">Needs you</h2>
-									<span className={COUNT_PILL}>
-										{num(data.requests.length)}
-									</span>
-								</div>
-								{data.requests.length > visibleRequests.length && (
-									<Btn
-										cls="cu-link ml-auto"
-										onClick={() => navigate({ view: "needs" })}
-									>
-										View all {num(data.requests.length)}
-										<ChevronRightIcon aria-hidden="true" />
-									</Btn>
-								)}
-							</div>
-							<ul className="d-card">
-								{visibleRequests.map((r) => (
-									<li key={r.id}>
-										<Btn
-											cls="d-card-row cu-request"
-											onClick={() => void openAttention(r)}
-										>
-											<AgentAvatar harness={r.agent.harness} size="list" />
-											<span className="d-card-text">
-												<span className="line-clamp-2 font-semibold">
-													{r.title}
-												</span>
-												<span className="truncate text-[var(--ds-text-2)] text-[13px]">
-													{r.agent.name} · {r.agent.machine}
-												</span>
-											</span>
-											<span className="sr-only">{attentionAction(r)}</span>
-											<ChevronRightIcon
-												className="d-card-chev"
-												aria-hidden="true"
-											/>
-										</Btn>
-									</li>
-								))}
-							</ul>
-						</section>
-					)}
-
 					{data.items.length > 0 && (
 						<section className="mb-6" aria-label="Unread results">
 							<div className="cu-head">
@@ -490,8 +424,7 @@ export const Feed = observer(function Feed({
 					{!data.loading &&
 						!data.coverage?.recovering &&
 						!data.coverage?.unavailable.length &&
-						!data.items.length &&
-						!data.requests.length && (
+						!data.items.length && (
 							<div className={EMPTY_BOX}>
 								<CircleCheckIcon
 									className="size-[26px] text-[var(--ds-success-text)] mb-1"
@@ -501,7 +434,7 @@ export const Feed = observer(function Feed({
 									All caught up
 								</p>
 								<p className="mt-0 mb-1.5 text-[13.5px] text-[var(--ds-text-2)]">
-									No unread results or pending requests.
+									No unread results.
 								</p>
 							</div>
 						)}

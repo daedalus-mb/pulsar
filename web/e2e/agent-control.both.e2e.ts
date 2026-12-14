@@ -22,13 +22,20 @@ async function openCtrl(
 		await page.getByRole("button", { name: "More" }).last().click();
 		await page
 			.getByRole("menuitem", {
-				name: menuName === "Scripts" ? "Project…" : "Session…",
+				name:
+					menuName === "Scripts" || menuName.startsWith("Checkpoints")
+						? "Project…"
+						: "Session…",
 			})
 			.click();
 		await page.getByRole("menuitem", { name: menuName }).click();
 		return page.getByTestId(sheetId);
 	}
-	await page.locator(".session-header").getByRole("button", { name }).click();
+	await page
+		.locator(".session-header")
+		.getByRole("button", { name: "More actions" })
+		.click();
+	await page.getByRole("menuitem", { name }).click();
 	return page.getByRole("dialog", { name: dialogRe });
 }
 

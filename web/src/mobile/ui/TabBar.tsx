@@ -1,10 +1,5 @@
 import { Icon, Tabbar, TabbarLink, ToolbarPane } from "konsta/react";
-import {
-	ChartColumnIcon,
-	InboxIcon,
-	LayoutListIcon,
-	SettingsIcon,
-} from "lucide-react";
+import { InboxIcon, LayoutListIcon, SettingsIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { lazy } from "../../lib/lazy.tsx";
 import { hrefFor, route } from "../../lib/router.ts";
@@ -17,7 +12,7 @@ import { activeTab, atTabRoot, selectTab, TABS, type TabId } from "../tabs.ts";
 const ICONS: Record<TabId, typeof InboxIcon> = {
 	agents: LayoutListIcon,
 	needs: InboxIcon,
-	usage: ChartColumnIcon,
+
 	settings: SettingsIcon,
 };
 
@@ -79,9 +74,7 @@ function WorkspaceImpl() {
 					selectTab(tab.id);
 				}}
 			>
-				{(tab.id === "usage" || tab.id === "settings") && (
-					<Icon aria-hidden="true" />
-				)}
+				{tab.id === "settings" && <Icon aria-hidden="true" />}
 				<span>{tab.label}</span>
 				{tab.id === "needs" && pending > 0 && (
 					<span className="p-workspace-count">{pending}</span>

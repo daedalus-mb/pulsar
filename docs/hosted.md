@@ -1,6 +1,6 @@
 # Hosted agents
 
-Open **Hosted agents** from the Agents header to view and start work with GitHub Copilot, Codex Cloud, or Cursor Cloud. Each connected Pulsar machine uses its own provider credentials.
+Open **Hosted** from Agents to view and start work with GitHub Copilot, Codex Cloud, or Cursor Cloud. Each connected Pulsar machine uses its own provider credentials.
 
 ## Connect a provider
 

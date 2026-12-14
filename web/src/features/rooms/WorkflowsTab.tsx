@@ -6,12 +6,14 @@ import { useFlightDeckAction } from "./FlightDeckBody.tsx";
 import { pillTone, runLabel } from "./LanesTab.tsx";
 
 export function WorkflowsTab({
+	onRepeat,
 	workflows,
 	wfRuns,
 	busy,
 	setBusy,
 	loadAll,
 }: {
+	onRepeat: (name: string) => void;
 	workflows: WorkflowInfo[];
 	wfRuns: WorkflowRunInfo[];
 	busy: boolean;
@@ -52,15 +54,25 @@ export function WorkflowsTab({
 									)}
 									<code className="fd-path">{w.path}</code>
 								</div>
-								<button
-									type="button"
-									className="ds-btn is-primary"
-									disabled={busy}
-									onClick={() => void runWorkflow(w.name)}
-								>
-									<WorkflowIcon className="size-3.5" aria-hidden="true" />
-									<span>Run</span>
-								</button>
+								<div className="ds-row gap-2 flex-wrap">
+									<button
+										type="button"
+										className="ds-btn"
+										disabled={busy}
+										onClick={() => onRepeat(w.name)}
+									>
+										Repeat…
+									</button>
+									<button
+										type="button"
+										className="ds-btn is-primary"
+										disabled={busy}
+										onClick={() => void runWorkflow(w.name)}
+									>
+										<WorkflowIcon className="size-3.5" aria-hidden="true" />
+										<span>Run</span>
+									</button>
+								</div>
 							</div>
 						</div>
 					))

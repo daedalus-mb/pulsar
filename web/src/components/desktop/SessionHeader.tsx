@@ -2,7 +2,10 @@ import {
 	ArrowUpRightIcon,
 	BookmarkIcon,
 	Columns2Icon,
+	EllipsisIcon,
+	EyeIcon,
 	FolderIcon,
+	FolderTreeIcon,
 	GitBranchIcon,
 	GitForkIcon,
 	GitPullRequestIcon,
@@ -11,6 +14,7 @@ import {
 	SquareTerminalIcon,
 	TerminalIcon,
 } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
 import { lazy, Suspense, useEffect, useState } from "react";
 import type { AgentRow } from "../../api/types.ts";
 import { useChangesPeek } from "../../changes/data.ts";
@@ -22,6 +26,8 @@ import {
 	STATUS_LABEL,
 	StatusBadge,
 } from "../../ds/index.ts";
+import { openHandoff } from "../../features/handoff/model.ts";
+import { fileRoute } from "../../lib/file-links.ts";
 import {
 	fullDate,
 	shortModel,
@@ -95,6 +101,8 @@ const AgentControlPanels = lazy(
 	() => import("../../features/control/AgentControlPanels.tsx"),
 );
 
+const menuItem =
+	"flex items-center gap-2.5 cursor-pointer rounded-lg px-3 py-2 text-sm outline-none data-[highlighted]:bg-[var(--d-active)] [&>svg]:size-4";
 const LINEAGE_VERB = {
 	fork: "Forked from",
 	spawn: "Spawned by",
@@ -206,24 +214,6 @@ function DesktopSessionHeaderImpl({
 									`d-btn sm${termOpen ? " is-active" : ""}`,
 									termOpen,
 								],
-								agent.cwd && [
-									TerminalIcon,
-									"Scripts",
-									"Run repository scripts",
-									() => setControlMode("scripts"),
-								],
-								agent.cwd && [
-									BookmarkIcon,
-									"Checkpoints",
-									"Checkpoints & rewind",
-									() => setControlMode("checkpoints"),
-								],
-								[
-									GitForkIcon,
-									"Fork",
-									"Fork agent",
-									() => setControlMode("fork"),
-								],
 							] as Array<
 								| [
 										typeof Columns2Icon,
@@ -253,21 +243,99 @@ function DesktopSessionHeaderImpl({
 								),
 							)}
 					{(!agent.archived || agent.softArchived) && !isSub && (
-						<Btn
-							cls="d-btn sm"
-							disabled={archiving}
-							title={agent.softArchived ? "Unarchive agent" : "Archive agent"}
-							onClick={() => void toggleArchive()}
-						>
-							{agent.softArchived ? (
-								<ArrowUpRightIcon aria-hidden="true" />
-							) : (
-								<FolderIcon aria-hidden="true" />
-							)}
-							<span className="d-btn-label">
-								{agent.softArchived ? "Unarchive" : "Archive"}
-							</span>
-						</Btn>
+						<DropdownMenu.Root modal={false}>
+							<DropdownMenu.Trigger
+								className="d-btn sm"
+								aria-label="More actions"
+								title="More actions"
+							>
+								<EllipsisIcon aria-hidden="true" />
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Portal>
+								<DropdownMenu.Content
+									align="end"
+									sideOffset={6}
+									className="d-menu !relative z-[100] min-w-48 p-1 rounded-xl shadow-lg bg-[var(--d-raised)] border border-[var(--d-line)] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-auto"
+								>
+									{!agent.archived && (
+										<>
+											{agent.cwd && (
+												<>
+													<DropdownMenu.Label className="d-kicker px-3 py-2">
+														Workspace
+													</DropdownMenu.Label>
+													<DropdownMenu.Item
+														className={menuItem}
+														onSelect={() => navigate(fileRoute(agent.id, ""))}
+													>
+														<FolderTreeIcon />
+														Files
+													</DropdownMenu.Item>
+													<DropdownMenu.Item
+														className={menuItem}
+														onSelect={() => setControlMode("scripts")}
+													>
+														<TerminalIcon />
+														Scripts
+													</DropdownMenu.Item>
+													<DropdownMenu.Item
+														className={menuItem}
+														onSelect={() => setControlMode("checkpoints")}
+													>
+														<BookmarkIcon />
+														Checkpoints
+													</DropdownMenu.Item>
+												</>
+											)}
+											<DropdownMenu.Label className="d-kicker px-3 py-2">
+												Session
+											</DropdownMenu.Label>
+											{can("rooms") && (
+												<DropdownMenu.Item
+													className={menuItem}
+													onSelect={() =>
+														navigate({
+															view: "page",
+															name: "rooms",
+															params: { action: "advisor", subject: agent.id },
+														})
+													}
+												>
+													<EyeIcon />
+													Request review
+												</DropdownMenu.Item>
+											)}
+											<DropdownMenu.Item
+												className={menuItem}
+												onSelect={() => setControlMode("fork")}
+											>
+												<GitForkIcon />
+												Fork
+											</DropdownMenu.Item>
+											{can("send") &&
+												agent.hasTranscript &&
+												agent.sessionFrom !== "folder" && (
+													<DropdownMenu.Item
+														className={menuItem}
+														onSelect={() => openHandoff(agent.id)}
+													>
+														<ArrowUpRightIcon />
+														Hand off
+													</DropdownMenu.Item>
+												)}
+										</>
+									)}
+									<DropdownMenu.Item
+										className={menuItem}
+										disabled={archiving}
+										onSelect={() => void toggleArchive()}
+									>
+										<FolderIcon />
+										{agent.softArchived ? "Unarchive" : "Archive"}
+									</DropdownMenu.Item>
+								</DropdownMenu.Content>
+							</DropdownMenu.Portal>
+						</DropdownMenu.Root>
 					)}
 					{canStop && (
 						<Btn

@@ -41,12 +41,10 @@ export async function revisitPaintsFromSnapshot(
 	await expect(page.locator('[data-node="m:gone"]')).toBeVisible();
 	if (phone) {
 		const n = asked.length;
-		await expect(
-			page.getByTestId("needs-summary").getByRole("button", {
-				name: `${n} ${n === 1 ? "needs" : "need"} you`,
-				exact: true,
-			}),
-		).toBeVisible();
+		await expect(page.getByTestId("tab-needs")).toHaveAttribute(
+			"aria-label",
+			`Inbox, ${n}`,
+		);
 	} else {
 		await expect(
 			page

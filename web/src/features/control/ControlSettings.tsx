@@ -26,7 +26,7 @@ const POLICIES: {
 	{
 		value: "confirm",
 		title: "Confirm",
-		desc: "Confirm — ask you in Needs You before agent control acts",
+		desc: "Confirm — ask you in Inbox before agent control acts",
 	},
 	{
 		value: "auto-owned",

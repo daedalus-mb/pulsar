@@ -90,30 +90,7 @@ html.md .p-home .p-section h2 {
 	color: var(--p-label-2);
 }
 
-/* ------------------------------------------------------------ needs & bento deck
-   2-column Bento action deck (Needs you + Catch up) + Active Now fleet rail. */
-.p-vrow.is-summary {
-	margin-block: 8px 6px;
-	/* Always laid out: an estimated height above a restored scroll
-	   position would move the list when the real one lands. */
-	content-visibility: visible;
-}
-.p-home .p-vrow.is-summary .p-cell.p-bento-deck {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 10px;
-	background: transparent;
-	overflow: visible;
-	border-radius: 0;
-}
-.p-bento-deck > :only-child {
-	grid-column: 1 / -1;
-}
-.p-bento-slot {
-	display: flex;
-	min-width: 0;
-}
-.p-bento-card,
+/* Recent work */
 .p-active-card {
 	display: flex;
 	flex-direction: column;
@@ -128,46 +105,16 @@ html.md .p-home .p-section h2 {
 	cursor: pointer;
 	font: inherit;
 }
-.p-bento-card {
-	width: 100%;
-	padding: 12px 13px;
-}
-.p-bento-card.is-needs {
-	--accent: var(--ds-needs);
-}
-.p-bento-card.is-catchup {
-	--accent: var(--ds-primary);
-}
-.p-bento-card:is(.is-needs, .is-catchup) {
-	border-color: var(--ds-hairline);
-	background: linear-gradient(
-		135deg,
-		color-mix(in srgb, var(--accent) 12%, var(--p-cell)),
-		var(--p-cell) 90%
-	);
-}
-.p-bento-card:active,
 .p-active-card:active {
 	filter: brightness(0.92);
 }
-.p-bento-top,
+
 .p-active-top {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	width: 100%;
 }
-.p-bento-top {
-	margin-bottom: 10px;
-}
-.p-bento-chev {
-	width: 16px;
-	height: 16px;
-	color: var(--p-label-3);
-	flex: none;
-}
-.p-bento-title,
-.p-bento-sub,
 .p-active-machine,
 .p-active-name,
 .p-active-sub {
@@ -175,43 +122,11 @@ html.md .p-home .p-section h2 {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.p-bento-title,
-.p-bento-sub,
+
 .p-active-name,
 .p-active-sub {
 	display: block;
 	width: 100%;
-}
-.p-bento-title {
-	font-size: var(--p-body);
-	line-height: 1.25;
-	font-weight: 600;
-}
-.p-bento-title strong {
-	color: var(--p-needs-text);
-	font-weight: 700;
-	font-variant-numeric: tabular-nums;
-}
-.p-bento-sub {
-	margin-top: 2px;
-	font-size: var(--p-foot);
-	line-height: 1.3;
-	color: var(--p-label-2);
-}
-.p-bento-card .p-icon:is(.is-catch-up, .is-needs) {
-	width: 34px;
-	height: 34px;
-	border-radius: 11px;
-	color: white;
-	background: var(--ds-primary);
-	box-shadow: 0 2px 5px color-mix(in srgb, var(--accent) 24%, transparent);
-}
-.p-bento-card.is-needs .p-icon.is-needs {
-	background: #c65309;
-}
-.p-bento-card .p-icon svg {
-	width: 20px;
-	height: 20px;
 }
 .p-fleet-deck {
 	margin-top: 2px;
@@ -406,8 +321,7 @@ html.md .p-search-plain svg {
 	overflow-anchor: none;
 }
 
-/* Match both rows of cards above the tree, including scaled text. */
-.p-summary-wait,
+/* Reserve space for recent work while the list loads. */
 .p-rail-wait {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -421,8 +335,7 @@ html.md .p-search-plain svg {
 	grid-template-columns: repeat(2, clamp(156px, 50%, 216px));
 	overflow: hidden;
 }
-.p-summary-wait::before,
-.p-summary-wait::after,
+
 .p-rail-wait::before,
 .p-rail-wait::after {
 	content: "";
@@ -436,18 +349,4 @@ html.md .p-search-plain svg {
 	border-radius: var(--ds-radius-lg);
 	height: calc(56px + 1.25 * var(--p-sub) + 1.3 * var(--p-cap));
 	box-sizing: border-box;
-}
-.p-summary-wait::before,
-.p-summary-wait::after {
-	height: calc(72px + 1.25 * var(--p-body) + 1.3 * var(--p-foot));
-	background-size:
-		34px 34px,
-		55% 12px,
-		72% 9px,
-		auto;
-	background-position:
-		13px 12px,
-		13px 60px,
-		13px 84px,
-		center;
 }

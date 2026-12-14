@@ -23,8 +23,9 @@ import { observer } from "../lib/signals.ts";
 import { FAILURE_ICONS, FIRST_RUN_STEPS } from "../lib/status-copy.ts";
 import { attention, attentionRead, hello, lastKnown } from "../lib/store.ts";
 import { showHelp, showPalette, showSettings } from "./chrome.tsx";
-import { NeedsRow } from "./desktop/Home.tsx";
 import { Layer } from "./desktop/Layer.tsx";
+import { NeedsRow } from "./desktop/NeedsRow.tsx";
+import { InboxSections } from "./InboxSections.tsx";
 import {
 	FailureMore,
 	FirstRunStepBody,
@@ -182,59 +183,62 @@ function FirstRunImpl({ onQr }: { onQr: () => void }) {
 function NeedsListImpl(_: { mobile: boolean }) {
 	const items = attention.value;
 	const { field, matches } = useRequestFilter(items);
-	if (attentionRead.value === "pending")
-		return <ContentSkeleton label="Loading requests" layout="messages" />;
-	if (attentionRead.value === "error")
-		return <p role="alert">Couldn’t load requests.</p>;
 	return (
 		<div className="d-scroll">
 			<section className="d-page needs-list" aria-labelledby="needs-title">
 				<header className="d-page-head">
 					<h1 id="needs-title" className="d-title">
-						Needs you
+						Inbox
 					</h1>
-					<p className="d-subtitle">
-						{items.length
-							? `${plural(items.length, "request")} waiting on you.`
-							: "Nothing is waiting on you."}
-					</p>
 				</header>
-				{field}
-				{items.length > 0 && !matches.length && (
-					<p className="ds-muted text-center">No matching requests</p>
-				)}
-				{items.length === 0 ? (
-					<div className="d-card d-allclear" role="status">
-						<span className="d-allclear-icon" aria-hidden="true">
-							<CheckIcon />
-						</span>
-						<div>
-							<p className="d-card-title">All clear</p>
-							<p className="d-card-sub">No pending approvals or questions.</p>
-						</div>
-					</div>
-				) : (
-					groupAttention(matches).map(({ label, items: group }) => (
-						<section key={label} className="d-block">
-							<div className="d-block-head">
-								<h2>
-									{label}
-									<span
-										className="ml-2 text-[var(--d-fg-3)] font-medium"
-										aria-hidden="true"
-									>
-										{group.length}
+				<InboxSections>
+					{attentionRead.value === "pending" ? (
+						<ContentSkeleton label="Loading requests" layout="messages" />
+					) : attentionRead.value === "error" ? (
+						<p role="alert">Couldn’t load requests.</p>
+					) : (
+						<>
+							{field}
+							{items.length > 0 && !matches.length && (
+								<p className="ds-muted text-center">No matching requests</p>
+							)}
+							{items.length === 0 ? (
+								<div className="d-card d-allclear" role="status">
+									<span className="d-allclear-icon" aria-hidden="true">
+										<CheckIcon />
 									</span>
-								</h2>
-							</div>
-							<ul className="d-card">
-								{group.map((i) => (
-									<NeedsRow key={i.id} item={i} />
-								))}
-							</ul>
-						</section>
-					))
-				)}
+									<div>
+										<p className="d-card-title">All clear</p>
+										<p className="d-card-sub">
+											No pending approvals or questions.
+										</p>
+									</div>
+								</div>
+							) : (
+								groupAttention(matches).map(({ label, items: group }) => (
+									<section key={label} className="d-block">
+										<div className="d-block-head">
+											<h2>
+												{label}
+												<span
+													className="ml-2 text-[var(--d-fg-3)] font-medium"
+													aria-hidden="true"
+												>
+													{group.length}
+												</span>
+											</h2>
+										</div>
+										<ul className="d-card">
+											{group.map((i) => (
+												<NeedsRow key={i.id} item={i} />
+											))}
+										</ul>
+									</section>
+								))
+							)}
+						</>
+					)}
+				</InboxSections>
 			</section>
 		</div>
 	);
@@ -245,7 +249,7 @@ const STATIC_SHORTCUTS: [string, [string[][], string][]][] = [
 		"Anywhere",
 		[
 			[[["mod", "1..9"]], "Jump to pane or agent"],
-			[[["mod", "0"]], "Go to Home"],
+			[[["mod", "0"]], "Go to Agents"],
 			[[["shift", "F6"]], "Cycle focus backward"],
 			[[["esc"]], "Close or go back"],
 		],

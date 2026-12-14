@@ -15,6 +15,7 @@ import {
 } from "../approval/attention.ts";
 import { terminalTitle, terminalWhy } from "../approval/terminal.ts";
 import { visible } from "../approval/visible.ts";
+import { InboxSections } from "../components/InboxSections.tsx";
 import { FilterSkeleton, useRequestFilter } from "../components/ListFilter.tsx";
 import { age } from "../lib/format.ts";
 import { observer } from "../lib/signals.ts";
@@ -207,19 +208,21 @@ export const Requests = observer(RequestsImpl);
 
 const NeedsPage = observer(function NeedsPage() {
 	return (
-		<TabShell title="Needs You" className="p-needs" testId="needs">
-			{splitTouch.value && attention.value.length > 0 ? (
-				<div className="p-empty">
-					<InboxIcon aria-hidden="true" />
-					<h2>
-						{filter.value.trim()
-							? "Select a search result"
-							: "Select a request from the sidebar"}
-					</h2>
-				</div>
-			) : (
-				<Requests />
-			)}
+		<TabShell title="Inbox" className="p-needs" testId="needs">
+			<InboxSections mobile>
+				{splitTouch.value && attention.value.length > 0 ? (
+					<div className="p-empty">
+						<InboxIcon aria-hidden="true" />
+						<h2>
+							{filter.value.trim()
+								? "Select a search result"
+								: "Select a request from the sidebar"}
+						</h2>
+					</div>
+				) : (
+					<Requests />
+				)}
+			</InboxSections>
 		</TabShell>
 	);
 });

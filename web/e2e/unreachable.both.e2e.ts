@@ -26,11 +26,11 @@ const cfg = (page: Page) =>
 				openLazy: () =>
 					page.evaluate(() =>
 						document
-							.querySelector<HTMLElement>('[data-testid="tab-usage"]')
+							.querySelector<HTMLElement>('[data-testid="open-usage"]')
 							?.click(),
 					),
 				lazyShown: () => topPage(page).getByTestId("usage-total"),
-				home: () => page.getByTestId("tab-usage"),
+				home: () => page.getByTestId("open-usage"),
 			}
 		: {
 				title: "Can't reach studio",

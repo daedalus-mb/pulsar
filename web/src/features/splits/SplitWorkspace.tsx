@@ -35,8 +35,8 @@ import { findAgent } from "../../lib/store.ts";
 function paneTitle(pane: SplitPane): string {
 	if (pane.title) return pane.title;
 	const r = pane.route;
-	if (r.view === "home") return "Flight Deck";
-	if (r.view === "needs") return "Needs You";
+	if (r.view === "home") return "Agents";
+	if (r.view === "needs") return "Inbox";
 	if (r.view === "agent" || r.view === "approval" || r.view === "changes")
 		return findAgent(r.id)?.name ?? r.id;
 	if (r.view === "subagent") return r.id.split("/sub:")[1] ?? r.id;

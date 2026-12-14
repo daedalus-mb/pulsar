@@ -1,4 +1,5 @@
 import { Composer } from "../components/Composer.tsx";
+import { GroupSelection } from "../components/GroupSelection.tsx";
 import { useAgents } from "../components/ScopeView.tsx";
 import { num, plural } from "../lib/format.ts";
 import { navigate } from "../lib/router.ts";
@@ -19,6 +20,14 @@ export default function IdsPage({ ids }: { ids: string[] }) {
 			large={false}
 			className="p-ids"
 			testId="ids-page"
+			end={
+				<GroupSelection
+					key={JSON.stringify(ids)}
+					agents={page?.items}
+					ids={ids}
+					mobile
+				/>
+			}
 			footer={
 				<div className="p-ids-dock">
 					<Composer
@@ -31,7 +40,7 @@ export default function IdsPage({ ids }: { ids: string[] }) {
 			}
 		>
 			<GroupedList
-				title="Sent by id"
+				title="Separate messages"
 				label="Agents"
 				footer={
 					<span data-testid="ids-footer">

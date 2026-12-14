@@ -1,26 +1,11 @@
-import { CloudIcon } from "lucide-react";
-import { lazy } from "../../lib/lazy.tsx";
 import {
+	type PageProps,
 	registerCommand,
 	registerDualPage,
-	registerSlot,
-	type SlotProps,
 } from "../../lib/registry.tsx";
 import { navigate } from "../../lib/router.ts";
-import { observer } from "../../lib/signals.ts";
 import { can } from "../../lib/store.ts";
 
-const PhoneButton = lazy<{ open: () => void }>(
-	() =>
-		import("../../mobile/ionic.ts").then(({ IonButton }) => ({
-			default: ({ open }: { open: () => void }) => (
-				<IonButton aria-label="Hosted agents" onClick={open}>
-					<CloudIcon />
-				</IonButton>
-			),
-		})),
-	() => <></>,
-);
 const offered = () => can("hosted");
 const open = () => navigate({ view: "page", name: "hosted" });
 
@@ -32,14 +17,14 @@ registerDualPage(
 			import("../../mobile/ui/PageShell.tsx"),
 			import("./HostedView.tsx"),
 		]).then(([{ PageShell }, { HostedView }]) => ({
-			default: () => (
+			default: ({ params }: PageProps) => (
 				<PageShell
 					title="Hosted agents"
-					route={{ view: "page", name: "hosted" }}
+					route={{ view: "page", name: "hosted", params }}
 					large={false}
 					testId="hosted"
 				>
-					<HostedView />
+					<HostedView key={JSON.stringify(params)} params={params} />
 				</PageShell>
 			),
 		})),
@@ -51,23 +36,4 @@ registerCommand({
 	keywords: ["Copilot", "Codex Cloud", "Cursor"],
 	when: offered,
 	run: open,
-});
-registerSlot("sidebar.header", {
-	id: "hosted.open",
-	order: -1,
-	component: observer(({ mobile }: SlotProps["sidebar.header"]) => {
-		if (!offered()) return null;
-		if (mobile) return <PhoneButton open={open} />;
-		return (
-			<button
-				type="button"
-				className="d-btn ghost sm icon"
-				aria-label="Hosted agents"
-				title="Hosted agents"
-				onClick={open}
-			>
-				<CloudIcon size={20} />
-			</button>
-		);
-	}),
 });

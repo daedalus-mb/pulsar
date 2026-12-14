@@ -1,21 +1,19 @@
-import { MessagesSquareIcon } from "lucide-react";
+import { lazy, PageWait } from "../../lib/lazy.tsx";
 import {
 	type PageProps,
 	registerCommand,
 	registerDualPage,
-	registerSlot,
-	type SlotProps,
+	registerSettingsSection,
 } from "../../lib/registry.tsx";
 import { navigate } from "../../lib/router.ts";
-import { observer } from "../../lib/signals.ts";
 import { can } from "../../lib/store.ts";
 
-const { desktop: RoomsDesktop } = registerDualPage(
+registerDualPage(
 	"rooms",
 	() => import("./RoomsDesktop.tsx"),
 	() => import("./RoomsPhone.tsx"),
 );
-const { desktop: FlightDeckDesktop } = registerDualPage(
+registerDualPage(
 	"flightdeck",
 	() =>
 		import("./FlightDeckBody.tsx").then((m) => ({
@@ -28,11 +26,21 @@ const { desktop: FlightDeckDesktop } = registerDualPage(
 		]).then(([{ PageShell }, { FlightDeckBody, parseFlightDeckTab }]) => ({
 			default: ({ params }: PageProps) => (
 				<PageShell
-					title="Flight Deck"
-					route={{ view: "page", name: "flightdeck" }}
+					title={
+						parseFlightDeckTab(params?.tab) === "schedules" ||
+						params?.tab === "workflows"
+							? "Automations"
+							: "Tasks"
+					}
+					route={{ view: "page", name: "flightdeck", params }}
 					testId="flightdeck-phone"
 				>
-					<FlightDeckBody initialTab={parseFlightDeckTab(params?.tab)} mobile />
+					<FlightDeckBody
+						key={JSON.stringify(params)}
+						group={params?.group}
+						initialTab={parseFlightDeckTab(params?.tab)}
+						mobile
+					/>
 				</PageShell>
 			),
 		})),
@@ -43,70 +51,48 @@ const offeredLanes = () => can("lanes");
 const open = () => navigate({ view: "page", name: "rooms" });
 const openFlightDeck = () => navigate({ view: "page", name: "flightdeck" });
 
-registerSlot("sidebar.header", {
-	id: "rooms",
-	only: "desktop",
-	component: observer(({ mobile }: SlotProps["sidebar.header"]) => {
-		if (!offered() || mobile) return null;
-		return (
-			<button
-				type="button"
-				className="d-btn ghost sm icon"
-				aria-label="Rooms"
-				title="Rooms & Swarm Boards (⌘⇧R)"
-				onMouseEnter={() => void RoomsDesktop.preload()}
-				onClick={open}
-			>
-				<MessagesSquareIcon aria-hidden="true" />
-			</button>
-		);
-	}),
+const Automations = lazy<{ mobile?: boolean }>(
+	() =>
+		import("./FlightDeckBody.tsx").then(({ FlightDeckBody }) => ({
+			default: ({ mobile }) => (
+				<FlightDeckBody initialTab="schedules" mobile={mobile} />
+			),
+		})),
+	PageWait,
+);
+registerSettingsSection({
+	id: "automations",
+	title: "Automations",
+	when: offeredLanes,
+	desktop: () => <Automations />,
+	phone: () => <Automations mobile />,
 });
-
-registerSlot("sidebar.header", {
-	id: "flightdeck",
-	only: "desktop",
-	component: observer(({ mobile }: SlotProps["sidebar.header"]) => {
-		if (!offeredLanes() || mobile) return null;
-		return (
-			<button
-				type="button"
-				className="d-btn ghost sm icon"
-				aria-label="Flight Deck"
-				title="Flight Deck: Lanes & Schedules (⌘⇧L)"
-				onMouseEnter={() => void FlightDeckDesktop.preload()}
-				onClick={openFlightDeck}
-			>
-				<svg
-					width="16"
-					height="16"
-					viewBox="0 0 16 16"
-					fill="none"
-					stroke="currentColor"
-					strokeWidth="1.5"
-					strokeLinecap="round"
-					aria-hidden="true"
-				>
-					<path d="M3 4h10M3 8h7M3 12h10" />
-				</svg>
-			</button>
-		);
-	}),
+registerCommand({
+	id: "automations.open",
+	label: "Automations",
+	group: "Go to",
+	keywords: ["schedule", "cron", "heartbeat", "workflow"],
+	when: offeredLanes,
+	run: () =>
+		navigate({
+			view: "page",
+			name: "flightdeck",
+			params: { tab: "schedules" },
+		}),
 });
-
 registerCommand({
 	id: "flightdeck.open",
-	label: "Flight Deck (Lanes & Schedules)",
+	label: "Tasks",
 	group: "Go to",
 	keys: ["mod", "shift", "L"],
-	keywords: ["lane", "schedule", "cron", "heartbeat", "workflow", "flight"],
+	keywords: ["lane", "flight deck"],
 	when: offeredLanes,
 	run: openFlightDeck,
 });
 
 registerCommand({
 	id: "rooms.open",
-	label: "Rooms & Swarm Boards",
+	label: "Groups",
 	group: "Go to",
 	keys: ["mod", "shift", "R"],
 	keywords: ["room", "swarm", "board", "committee", "advisor", "bus"],
@@ -115,24 +101,17 @@ registerCommand({
 });
 
 registerCommand({
-	id: "rooms.committee",
-	label: "Start Committee Debate",
-	group: "Actions",
-	keywords: ["committee", "debate", "panel", "consensus", "rooms"],
-	when: offered,
-	run: () =>
-		navigate({
-			view: "page",
-			name: "rooms",
-			params: { action: "committee" },
-		}),
-});
-
-registerCommand({
 	id: "rooms.advisor",
-	label: "Ask Read-Only Advisor",
+	label: "Request review",
 	group: "Actions",
-	keywords: ["advisor", "second opinion", "critique", "rooms"],
+	keywords: [
+		"committee",
+		"panel",
+		"advisor",
+		"second opinion",
+		"critique",
+		"rooms",
+	],
 	when: offered,
 	run: () =>
 		navigate({

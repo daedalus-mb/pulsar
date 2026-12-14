@@ -214,7 +214,7 @@ export function registerMessagingTools(ctx: McpToolCtx) {
 		{
 			title: "Send a message",
 			description:
-				"Send to agent:<id>, operator, select:<terms>, or room:<slug>. Missing rooms auto-create (title, goal, kind, members, pinned). Supports choices/visual/secret HITL. await_reply=true waits.",
+				"Send one request to agent:<id> or operator. Use await_reply=true for an answer. select:<terms> sends separate messages. room:<slug> shares history and creates the group if missing.",
 			input: $.object(
 				{
 					to: $.str({

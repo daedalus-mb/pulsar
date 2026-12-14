@@ -734,6 +734,7 @@ export const api = {
 	room: (slug: string, opts?: { sinceSeq?: number; limit?: number }) =>
 		request<RoomDetail>(`${rp(slug)}${query(opts ?? {})}`),
 	createRoom: (body: {
+		createOnly?: boolean;
 		slug: string;
 		title?: string;
 		goal?: string | null;

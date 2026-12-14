@@ -90,7 +90,7 @@ Sessions start personal. Select **Share session** on a running session, or selec
 
 ## Control agents from your phone
 
-Open the mobile app to send instructions, review diffs, or approve a command with your passkey. **Needs You** shows which agents are waiting for an answer.
+Open the mobile app to send instructions, review diffs, or approve a command with your passkey. **Inbox** shows which agents are waiting for an answer.
 
 On Apple silicon Macs, run `pulsar setup --desktop` for [optional remote desktop control](docs/remote-desktop.md). **During a tailnet session, anyone on your Tailscale network who can reach the viewer can control your Mac without a Pulsar passkey.** Use **Stop desktop** to end access.
 

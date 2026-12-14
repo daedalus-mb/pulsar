@@ -1,6 +1,6 @@
 import {
 	HouseIcon,
-	MegaphoneIcon,
+	InboxIcon,
 	SearchIcon,
 	SettingsIcon,
 	SmartphoneIcon,
@@ -16,6 +16,7 @@ import { hrefFor, navigate, type Route, route } from "../lib/router.ts";
 import { observer } from "../lib/signals.ts";
 import { activePaneId, setPaneRoute, splitPanes } from "../lib/splits.ts";
 import {
+	attention,
 	filter,
 	hello,
 	resetTree,
@@ -249,17 +250,26 @@ function DesktopImpl() {
 						aria-current={r.view === "home" ? "page" : undefined}
 						onClick={() => navigate({ view: "home" })}
 					>
-						<HouseIcon /> Home
+						<HouseIcon /> Agents
+					</Btn>
+					<Btn
+						cls="d-nav-item"
+						aria-current={
+							r.view === "needs" || (r.view === "page" && r.name === "catch-up")
+								? "page"
+								: undefined
+						}
+						onClick={() => navigate({ view: "needs" })}
+					>
+						<InboxIcon /> Inbox{" "}
+						{attention.value.length > 0 && (
+							<span className="ds-needs-badge ml-auto">
+								{attention.value.length}
+							</span>
+						)}
 					</Btn>
 					<Btn cls="d-nav-item" onClick={() => (showPalette.value = true)}>
 						<SearchIcon /> Search <Kbd keys={["mod", "K"]} />
-					</Btn>
-					<Btn
-						cls="d-nav-item broadcast-btn"
-						aria-current={r.view === "broadcast" ? "page" : undefined}
-						onClick={() => navigate({ view: "broadcast", selector: "*" })}
-					>
-						<MegaphoneIcon /> Broadcast <Kbd keys={["mod", "shift", "B"]} />
 					</Btn>
 				</nav>
 				<div className="d-filter-wrap" ref={filterRef}>

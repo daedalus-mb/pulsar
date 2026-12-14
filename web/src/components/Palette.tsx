@@ -154,7 +154,7 @@ const Palette = observer(function Palette({
 		for (const i of attention.value.slice(0, 3))
 			items.push({
 				key: `att-${i.id}`,
-				group: "Needs you",
+				group: "Inbox",
 				label: needsLine(i),
 				sub: `${i.agent.name} · ${i.agent.machine}`,
 				icon: <AgentAvatar harness={i.agent.harness} size="sm" />,

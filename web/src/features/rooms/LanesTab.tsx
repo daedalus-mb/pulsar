@@ -13,7 +13,8 @@ import type {
 	LaneTaskStatus,
 } from "../../api/types.ts";
 import { sentence } from "../../lib/format.ts";
-import { showToast } from "../../lib/store.ts";
+import { navigate } from "../../lib/router.ts";
+import { can, showToast } from "../../lib/store.ts";
 import { useFlightDeckAction } from "./FlightDeckBody.tsx";
 
 export const TASK_GROUPS: { status: LaneTaskStatus; label: string }[] = [
@@ -70,9 +71,9 @@ export function FdForm({
 
 const LANE_FIELDS = [
 	["slug", "Slug", "auth-migration", true],
-	["title", "Title", "Auth Migration Lane", true],
+	["title", "Title", "Auth migration", true],
 	["goal", "Goal", "Coordinate token refresh and worktree merges", false],
-	["room", "Linked room (optional)", "swarm-auth-migration", false],
+	["room", "Linked group (optional)", "auth-migration", false],
 ] as const;
 
 const TASK_FIELDS = [
@@ -95,6 +96,7 @@ const TASK_FIELDS = [
 ] as const;
 
 export function LanesTab({
+	group,
 	lanes,
 	activeSlug,
 	detail,
@@ -105,6 +107,7 @@ export function LanesTab({
 	activeSlugRef,
 	loadAll,
 }: {
+	group?: string;
 	lanes: LaneSummary[];
 	activeSlug: string | null;
 	detail: LaneDetail | null;
@@ -115,12 +118,13 @@ export function LanesTab({
 	activeSlugRef: { current: string | null };
 	loadAll: () => Promise<void>;
 }) {
+	const [firstTask, setFirstTask] = useState("");
 	const [showNewLane, setShowNewLane] = useState(false);
 	const [laneForm, setLaneForm] = useState({
 		slug: "",
 		title: "",
 		goal: "",
-		room: "",
+		room: group ?? "",
 	});
 	const [showAddTask, setShowAddTask] = useState(false);
 	const [taskForm, setTaskForm] = useState({
@@ -137,7 +141,7 @@ export function LanesTab({
 			const d = await request<LaneDetail>(`/lanes/${encodeURIComponent(slug)}`);
 			if (activeSlugRef.current === slug) setDetail(d);
 		} catch (e) {
-			showToast(errorText(e, "Failed to load lane."), "warn");
+			showToast(errorText(e, "Failed to load list."), "warn");
 		}
 	}
 
@@ -150,9 +154,26 @@ export function LanesTab({
 		runAction(
 			() => api.actPost("lanes.manage", {}, path, payload),
 			okMsg,
-			"Lane action failed.",
+			"Task action failed.",
 		);
 
+	async function startTasks(e: FormEvent) {
+		e.preventDefault();
+		if (!group || !firstTask.trim() || busy) return;
+		const slug = `tasks-${group}`.slice(0, 64);
+		const result = await actLane(
+			{
+				action: "create",
+				slug,
+				title: group,
+				roomSlug: group,
+				tasks: [{ title: firstTask.trim() }],
+			},
+			"/lanes",
+			"Task added",
+		);
+		if (result) setFirstTask("");
+	}
 	async function createLane(e: FormEvent) {
 		e.preventDefault();
 		const cleanSlug = laneForm.slug
@@ -163,7 +184,7 @@ export function LanesTab({
 		if (!cleanSlug || !laneForm.title.trim()) return;
 		activeSlugRef.current = cleanSlug;
 		setActiveSlug(cleanSlug);
-		await actLane(
+		const created = await actLane(
 			{
 				action: "create",
 				slug: cleanSlug,
@@ -172,9 +193,10 @@ export function LanesTab({
 				...(laneForm.room.trim() ? { roomSlug: laneForm.room.trim() } : {}),
 			},
 			"/lanes",
-			`Created lane:${cleanSlug}`,
+			`Created list ${cleanSlug}`,
 		);
-		setLaneForm({ slug: "", title: "", goal: "", room: "" });
+		if (!created) return;
+		setLaneForm({ slug: "", title: "", goal: "", room: group ?? "" });
 		setShowNewLane(false);
 	}
 
@@ -188,7 +210,7 @@ export function LanesTab({
 				.filter(Boolean);
 		const deps = split(taskForm.deps);
 		const files = split(taskForm.files);
-		await actLane(
+		const added = await actLane(
 			{
 				action: "add_tasks",
 				slug: activeSlug,
@@ -202,8 +224,9 @@ export function LanesTab({
 				],
 			},
 			`/lanes/${encodeURIComponent(activeSlug)}/tasks`,
-			`Added task to lane:${activeSlug}`,
+			`Added task to ${activeSlug}`,
 		);
+		if (!added) return;
 		setTaskForm({ title: "", deps: "", files: "", priority: "10" });
 		setShowAddTask(false);
 	}
@@ -228,40 +251,62 @@ export function LanesTab({
 					onClick={() => setShowNewLane((v) => !v)}
 				>
 					<PlusIcon className="size-3.5" aria-hidden="true" />
-					<span>New lane</span>
+					<span>New list</span>
 				</button>
 			</div>
+			{group && !lanes.length && !showNewLane && (
+				<form className="fd-card ds-row flex-wrap gap-2" onSubmit={startTasks}>
+					<input
+						required
+						maxLength={200}
+						className="ds-input flex-1 min-w-0"
+						aria-label="First task"
+						placeholder="What needs to be done?"
+						value={firstTask}
+						onChange={(e) => setFirstTask(e.target.value)}
+					/>
+					<button
+						type="submit"
+						disabled={busy || !firstTask.trim()}
+						className="ds-btn is-primary"
+					>
+						Add task
+					</button>
+				</form>
+			)}
 			{showNewLane && (
 				<FdForm
 					onSubmit={(e) => void createLane(e)}
 					onCancel={() => setShowNewLane(false)}
-					submitLabel="Create lane"
+					submitLabel="Create list"
 					busy={busy}
 				>
 					<div className="fd-form-row">
-						{LANE_FIELDS.map(([key, label, placeholder, req]) => (
-							<label key={key} className="ds-field">
-								{label}
-								<input
-									type="text"
-									className="ds-input"
-									placeholder={placeholder}
-									value={laneForm[key]}
-									onChange={(e) =>
-										setLaneForm((f) => ({ ...f, [key]: e.target.value }))
-									}
-									required={req}
-								/>
-							</label>
-						))}
+						{LANE_FIELDS.filter(([key]) => !group || key !== "room").map(
+							([key, label, placeholder, req]) => (
+								<label key={key} className="ds-field">
+									{label}
+									<input
+										type="text"
+										className="ds-input"
+										placeholder={placeholder}
+										value={laneForm[key]}
+										onChange={(e) =>
+											setLaneForm((f) => ({ ...f, [key]: e.target.value }))
+										}
+										required={req}
+									/>
+								</label>
+							),
+						)}
 					</div>
 				</FdForm>
 			)}
 
 			<div className="fd-split">
-				<section className="ds-stack gap-2" aria-label="Task lanes">
+				<section className="ds-stack gap-2" aria-label="Task lists">
 					{lanes.length === 0 ? (
-						<div className="fd-card ds-muted">No task lanes yet.</div>
+						<div className="fd-card ds-muted">No task lists yet.</div>
 					) : (
 						lanes.map((l) => (
 							<button
@@ -277,7 +322,9 @@ export function LanesTab({
 										{l.counts.done}/{l.counts.total} done
 									</span>
 								</div>
-								<div className="fd-sub">lane:{l.slug}</div>
+								<div className="fd-sub">
+									{l.roomSlug ? `Group · ${l.roomSlug}` : l.slug}
+								</div>
 								<progress
 									className="fd-progress"
 									aria-label={`${l.title} tasks completed`}
@@ -304,16 +351,29 @@ export function LanesTab({
 					)}
 				</section>
 
-				<section className="ds-stack gap-2" aria-label="Selected lane tasks">
+				<section className="ds-stack gap-2" aria-label="Selected tasks">
 					{!detail || detail.lane.slug !== activeSlug ? (
-						<div className="fd-card ds-muted">
-							Pick a lane or create one to inspect tasks.
-						</div>
+						<div className="fd-card ds-muted">Choose a list to see tasks.</div>
 					) : (
 						<div className="fd-card">
 							<div className="fd-card-head">
 								<div>
 									<div className="fd-title">{detail.lane.title}</div>
+									{!group && detail.lane.roomSlug && can("rooms") && (
+										<button
+											type="button"
+											className="ds-btn is-sm"
+											onClick={() =>
+												navigate({
+													view: "page",
+													name: "rooms",
+													arg: detail.lane.roomSlug ?? undefined,
+												})
+											}
+										>
+											Open group
+										</button>
+									)}
 									{detail.lane.goal && (
 										<div className="fd-sub">{detail.lane.goal}</div>
 									)}
@@ -359,7 +419,7 @@ export function LanesTab({
 							)}
 
 							{detail.tasks.length === 0 ? (
-								<p className="ds-muted m-0">No tasks in this lane yet.</p>
+								<p className="ds-muted m-0">No tasks in this list yet.</p>
 							) : (
 								TASK_GROUPS.map(({ status, label }) => {
 									const group = detail.tasks.filter((t) => t.status === status);

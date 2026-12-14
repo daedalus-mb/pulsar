@@ -329,6 +329,7 @@ export const TerminalResizeBody = strictObj({
 	rows: int(5, 150),
 });
 export const RoomCreateBody = strictObj({
+	createOnly: z.boolean().optional(),
 	slug: ts(64, 1),
 	title: ts(200).optional(),
 	goal: s(4000).nullable().optional(),

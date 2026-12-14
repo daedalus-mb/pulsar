@@ -15,11 +15,13 @@ import { useFlightDeckAction } from "./FlightDeckBody.tsx";
 import { FdForm, pillTone, runLabel } from "./LanesTab.tsx";
 
 export function SchedulesTab({
+	workflow,
 	schedules,
 	busy,
 	setBusy,
 	loadAll,
 }: {
+	workflow?: string;
 	schedules: ScheduleInfo[];
 	busy: boolean;
 	setBusy: (b: boolean) => void;
@@ -29,15 +31,13 @@ export function SchedulesTab({
 		Record<string, ScheduleRunInfo[]>
 	>({});
 	const [expandedSched, setExpandedSched] = useState<string | null>(null);
-	const [showNew, setShowNew] = useState(false);
-	const [name, setName] = useState("");
+	const [showNew, setShowNew] = useState(Boolean(workflow));
+	const [name, setName] = useState(workflow ?? "");
 	const [kind, setKind] = useState<"cron" | "heartbeat">("heartbeat");
 	const [expr, setExpr] = useState("*/15 * * * *");
 	const [sec, setSec] = useState("120");
-	const [target, setTarget] = useState("select:role=worker");
-	const [prompt, setPrompt] = useState(
-		"Report blocked work or claim the next ready task.",
-	);
+	const [target, setTarget] = useState(workflow ? `workflow:${workflow}` : "");
+	const [prompt, setPrompt] = useState(workflow ? `Run ${workflow}` : "");
 
 	const runAction = useFlightDeckAction(busy, setBusy, loadAll);
 	const actSchedule = (
@@ -55,7 +55,7 @@ export function SchedulesTab({
 	async function createSchedule(e: FormEvent) {
 		e.preventDefault();
 		if (!name.trim() || !target.trim()) return;
-		await actSchedule(
+		const created = await actSchedule(
 			{
 				action: "create",
 				name: name.trim(),
@@ -72,7 +72,10 @@ export function SchedulesTab({
 			`Created schedule ${name.trim()}`,
 		);
 		setName("");
+		if (!created) return;
 		setShowNew(false);
+		setTarget("");
+		setPrompt("");
 	}
 
 	async function toggleRuns(id: string) {
@@ -129,7 +132,7 @@ export function SchedulesTab({
 									setKind(e.target.value === "cron" ? "cron" : "heartbeat")
 								}
 							>
-								<option value="heartbeat">Heartbeat</option>
+								<option value="heartbeat">Interval</option>
 								<option value="cron">Cron</option>
 							</select>
 						</label>
@@ -165,6 +168,7 @@ export function SchedulesTab({
 							<input
 								type="text"
 								className="ds-input"
+								placeholder="agent:name, room:group, workflow:name"
 								value={target}
 								onChange={(e) => setTarget(e.target.value)}
 								required

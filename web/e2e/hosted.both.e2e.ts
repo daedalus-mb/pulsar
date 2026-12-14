@@ -77,7 +77,7 @@ test("hosted tasks support pagination, details, passkey recovery, and phone offl
 	const fixture = await hostedFixture(page);
 	if (isPhone()) {
 		await ready(page);
-		await page.getByRole("button", { name: "Hosted agents" }).click();
+		await page.getByRole("button", { name: "Hosted", exact: true }).click();
 		const copilot = page.getByRole("region", { name: "GitHub Copilot" });
 		await copilot
 			.getByText("One hosted task")
@@ -137,7 +137,7 @@ test("hosted tasks support pagination, details, passkey recovery, and phone offl
 		});
 	});
 	await setupPasskey(page, request, context);
-	await page.getByRole("button", { name: "Hosted agents" }).click();
+	await page.getByRole("button", { name: "Hosted", exact: true }).click();
 	await expect(page).toHaveURL(/#\/hosted$/);
 	const cursor = page.getByRole("region", { name: "Cursor Cloud" });
 	await cursor

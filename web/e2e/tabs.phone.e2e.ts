@@ -71,7 +71,7 @@ test("platform styling, metrics, tab scroll/history, back button, pushed hide, a
 	);
 	await expect(tab(page, "needs")).toHaveAttribute(
 		"aria-label",
-		n > 0 ? `Needs You, ${n}` : "Needs You",
+		n > 0 ? `Inbox, ${n}` : "Inbox",
 	);
 	const top = page.locator("ion-nav > .ion-page:last-child");
 	await expect(top.locator("ion-title")).toHaveCount(0);

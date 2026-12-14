@@ -13,7 +13,7 @@ export function pageTitle(r: Route): string {
 		case "subagent":
 			return "Subagent";
 		case "needs":
-			return "Needs You";
+			return "Inbox";
 		case "settings":
 			return "Settings";
 		case "ids":
@@ -21,8 +21,11 @@ export function pageTitle(r: Route): string {
 		case "changes":
 			return r.file ? (r.file.split("/").pop() ?? "Diff") : "Changes";
 		case "page":
-			if (r.name === "rooms") return r.arg ? r.arg : "Rooms";
-			if (r.name === "flightdeck") return "Flight Deck";
+			if (r.name === "rooms") return r.arg ? r.arg : "Groups";
+			if (r.name === "flightdeck")
+				return r.params?.tab === "schedules" || r.params?.tab === "workflows"
+					? "Automations"
+					: "Tasks";
 			return TABS.find((t) => hrefFor(t.route) === hrefFor(r))?.label ?? "";
 		default:
 			return TABS.find((t) => hrefFor(t.route) === hrefFor(r))?.label ?? "";

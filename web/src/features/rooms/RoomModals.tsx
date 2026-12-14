@@ -1,47 +1,56 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { api, errorText } from "../../api/client.ts";
 import type { AgentRow, RoomKind } from "../../api/types.ts";
+import { newClientId } from "../../data/mutations.ts";
 import { AgentAvatar, harnessName } from "../../ds/index.ts";
 import { slugify } from "../../lib/format.ts";
+import { navigate } from "../../lib/router.ts";
 import { showToast } from "../../lib/store.ts";
 import type { ModalMode } from "./useRooms.ts";
 import "../control/control.css";
 import "./rooms.css";
 
 const TITLES: Record<ModalMode, string> = {
-	create: "New Room or Swarm Board",
-	committee: "Start Committee Debate",
-	advisor: "Ask Read-Only Advisor",
+	create: "New group",
+	committee: "Request review",
+	advisor: "Request review",
 };
 const SUBMIT_LABEL: Record<ModalMode, string> = {
-	create: "Create room",
-	committee: "Start committee",
-	advisor: "Ask advisor",
+	create: "Create group",
+	committee: "Start panel review",
+	advisor: "Request review",
 };
 export const modalTitle = (mode: ModalMode) => TITLES[mode];
 
 export function RoomModalBody({
-	mode,
+	mode: initialMode,
+	initialMembers,
+	subject,
 	agents,
 	onClose,
 	onCreated,
 	mobile = false,
 }: {
 	mode: ModalMode;
+	initialMembers?: string[];
+	subject?: string;
 	agents: AgentRow[];
 	onClose: () => void;
 	onCreated: (slug: string) => void;
 	mobile?: boolean;
 }) {
+	const [mode, setMode] = useState(initialMode);
 	const [title, setTitle] = useState("");
 	const [slug, setSlug] = useState("");
 	const [slugEdited, setSlugEdited] = useState(false);
-	const [kind, setKind] = useState<RoomKind>("swarm");
+	const [kind, setKind] = useState<RoomKind>("room");
 	const [goal, setGoal] = useState("");
-	const [selectedIds, setSelectedIds] = useState<string[]>([]);
-	const [topic, setTopic] = useState("");
+	const [selectedIds, setSelectedIds] = useState<string[]>(
+		initialMembers ?? [],
+	);
+	const attempt = useRef<{ key: string; id: string } | null>(null);
 	const [question, setQuestion] = useState("");
-	const [targetAgentId, setTargetAgentId] = useState("");
+	const [targetAgentId, setTargetAgentId] = useState(subject ?? "");
 	const [advisorId, setAdvisorId] = useState("");
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -62,39 +71,74 @@ export function RoomModalBody({
 				? selectedIds.map((id) => `agent:${id}`)
 				: undefined;
 			if (mode === "create") {
+				if (initialMembers && !members)
+					return setError("Select at least one participant.");
 				const finalSlug = (
 					slugEdited ? slug : slug || slugify(title, { allowUnderscore: true })
 				).trim();
 				if (!finalSlug) return setError("Room slug or title is required.");
 				const res = await api.createRoom({
+					createOnly: true,
 					slug: finalSlug,
 					...(t && { title: t }),
 					...(goal.trim() && { goal: goal.trim() }),
 					kind,
 					...(members && { members }),
 				});
-				showToast(`Created room:${res.room.slug}`);
+				showToast(`Created group ${res.room.slug}`);
 				return onCreated(res.room.slug);
 			}
 			if (mode === "committee") {
-				if (!topic.trim()) return setError("Debate topic is required.");
+				if (!question.trim()) return setError("Enter a review question.");
 				const res = await api.startCommittee({
-					topic: topic.trim(),
+					topic:
+						question.trim() +
+						(targetAgentId ? ` (subject: agent:${targetAgentId})` : ""),
 					...(t && { title: t }),
 					...(members && { agentIds: members }),
 				});
-				showToast(`Started committee room:${res.room.slug}`);
+				showToast(`Started panel review in ${res.room.slug}`);
 				return onCreated(res.room.slug);
 			}
-			if (!question.trim()) return setError("Advisor question is required.");
-			const res = await api.startAdvisor({
-				question: question.trim(),
-				...(targetAgentId && { targetAgentId: `agent:${targetAgentId}` }),
-				...(advisorId && { advisorId: `agent:${advisorId}` }),
-				...(t && { title: t }),
+			if (!question.trim()) return setError("Review question is required.");
+			if (
+				!advisorId ||
+				advisorId === targetAgentId ||
+				!agents.some((a) => a.id === advisorId)
+			)
+				return setError("Choose another available reviewer.");
+			const body = [
+				"Please review without editing files.",
+				question.trim(),
+				targetAgentId
+					? "Subject session: agent:" +
+						targetAgentId +
+						". Use inspect_agent if needed."
+					: "",
+				"Reply with risks and a recommendation.",
+			]
+				.filter(Boolean)
+				.join("\n");
+			const key = JSON.stringify([advisorId, body]);
+			if (attempt.current?.key !== key)
+				attempt.current = { key, id: newClientId() };
+			const result = await api.send({
+				ids: [advisorId],
+				body,
+				priority: "normal",
+				clientId: attempt.current.id,
 			});
-			showToast(`Opened advisor room:${res.room.slug}`);
-			onCreated(res.room.slug);
+			if (
+				!result.messageId ||
+				result.total !== 1 ||
+				result.drift ||
+				result.reconfirm
+			) {
+				attempt.current = null;
+				return setError("Check the reviewer and try again.");
+			}
+			onClose();
+			navigate({ view: "agent", id: advisorId });
 		} catch (err) {
 			setError(errorText(err, "Request failed."));
 		} finally {
@@ -107,6 +151,25 @@ export function RoomModalBody({
 			className={`ds-stack gap-3${mobile ? " ctrl-mobile" : ""}`}
 			onSubmit={(e) => void onSubmit(e)}
 		>
+			{mode !== "create" && (
+				<div className="ds-row gap-2" role="group" aria-label="Reviewers">
+					{(["advisor", "committee"] as const).map((key) => (
+						<button
+							key={key}
+							type="button"
+							disabled={submitting}
+							aria-pressed={mode === key}
+							className={`ds-btn${mode === key ? " is-primary" : ""}`}
+							onClick={() => {
+								setMode(key);
+								setError(null);
+							}}
+						>
+							{key === "advisor" ? "One reviewer" : "Panel"}
+						</button>
+					))}
+				</div>
+			)}
 			{mode === "create" && (
 				<>
 					<div className="ctrl-field-row">
@@ -115,7 +178,7 @@ export function RoomModalBody({
 							<input
 								type="text"
 								className="ds-input"
-								placeholder="Auth Migration Swarm"
+								placeholder="Auth migration"
 								value={title}
 								onChange={(e) => {
 									const v = e.currentTarget.value;
@@ -142,29 +205,32 @@ export function RoomModalBody({
 						</label>
 					</div>
 					<label className="ds-field">
-						Kind
+						Audience and notifications
 						<select
 							className="ds-input"
 							value={kind}
 							onChange={(e) => setKind(e.currentTarget.value as RoomKind)}
 						>
-							<option value="swarm">Swarm Board (mention-woken)</option>
-							<option value="committee">Committee (read-only debate)</option>
-							<option value="room">Bus Room (shared chat)</option>
+							<option value="room">All members · member discussion</option>
+							<option value="swarm">
+								Mentions only · visible to nonmembers
+							</option>
 						</select>
 					</label>
 					<label className="ds-field">
 						Shared goal (optional)
 						<textarea
 							className="ds-input min-h-[76px] resize-y"
-							placeholder="What outcome should this room coordinate?"
+							placeholder="What outcome should this group achieve?"
 							value={goal}
 							onChange={(e) => setGoal(e.currentTarget.value)}
 						/>
 					</label>
 					{agents.length > 0 && (
 						<AgentChipPicker
-							label="Initial members (optional)"
+							label={
+								initialMembers ? "Participants" : "Participants (optional)"
+							}
 							agents={agents}
 							selectedIds={selectedIds}
 							onToggle={toggleSelected}
@@ -173,27 +239,33 @@ export function RoomModalBody({
 				</>
 			)}
 
+			{mode === "committee" && targetAgentId && (
+				<p className="ds-muted">
+					Subject ·{" "}
+					{agents.find((a) => a.id === targetAgentId)?.name ?? targetAgentId}
+				</p>
+			)}
 			{mode === "committee" && (
 				<>
 					<p className="ds-muted m-0">
-						Compare tradeoffs across harnesses without editing files.
+						Start a shared discussion to compare options and recommend one.
 					</p>
 					<label className="ds-field">
-						Debate topic
+						Review question
 						<textarea
 							className="ds-input min-h-[76px] resize-y"
 							placeholder="Should we migrate session state to SQLite WAL or keep append-only logs?"
-							value={topic}
-							onChange={(e) => setTopic(e.currentTarget.value)}
+							value={question}
+							onChange={(e) => setQuestion(e.currentTarget.value)}
 							required
 						/>
 					</label>
 					<label className="ds-field">
-						Room title (optional)
+						Group title (optional)
 						<input
 							type="text"
 							className="ds-input"
-							placeholder="Committee: Storage Engine"
+							placeholder="Storage engine review"
 							value={title}
 							onChange={(e) => setTitle(e.currentTarget.value)}
 						/>
@@ -212,10 +284,7 @@ export function RoomModalBody({
 
 			{mode === "advisor" && (
 				<>
-					<p className="ds-muted m-0">
-						Ask a contrasting harness advisor for a fast, read-only second
-						opinion.
-					</p>
+					<p className="ds-muted m-0">Send a private request to one agent.</p>
 					<label className="ds-field">
 						Question
 						<textarea
@@ -235,12 +304,7 @@ export function RoomModalBody({
 									setTargetAgentId,
 									"None",
 								],
-								[
-									"Advisor agent (optional)",
-									advisorId,
-									setAdvisorId,
-									"Auto-pick contrasting harness",
-								],
+								["Reviewer", advisorId, setAdvisorId, "Select a reviewer"],
 							] as const
 						).map(([label, value, set, emptyLabel]) => (
 							<label key={label} className="ds-field">
@@ -248,12 +312,18 @@ export function RoomModalBody({
 								<select
 									className="ds-input"
 									value={value}
+									disabled={submitting}
+									required={set === setAdvisorId}
 									onChange={(e) => set(e.currentTarget.value)}
 								>
 									<option value="">{emptyLabel}</option>
 									{agents.map((a) => (
-										<option key={a.id} value={a.id}>
-											{a.name} ({harnessName(a.harness)})
+										<option
+											key={a.id}
+											value={a.id}
+											disabled={set === setAdvisorId && a.id === targetAgentId}
+										>
+											{a.name} ({harnessName(a.harness)}) · {a.machine}
 										</option>
 									))}
 								</select>
@@ -308,8 +378,8 @@ function AgentChipPicker({
 	return (
 		<div className="ds-field">
 			<span>{label}</span>
-			<div className="flex items-center gap-1.5 flex-wrap">
-				{agents.slice(0, 12).map((a) => {
+			<div className="flex items-center gap-1.5 flex-wrap max-h-44 overflow-y-auto">
+				{agents.map((a) => {
 					const on = selectedIds.includes(a.id);
 					return (
 						<button

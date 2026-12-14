@@ -303,6 +303,7 @@ export function mountRoomsRoutes(app: Hono) {
 
 	app.post("/rooms", async (c) => {
 		const b = (await jsonBody(c.req.raw)) as {
+			createOnly?: boolean;
 			slug?: string;
 			title?: string;
 			goal?: string | null;
@@ -313,6 +314,8 @@ export function mountRoomsRoutes(app: Hono) {
 		const slug = normalizeSlug(b.slug);
 		const now = Date.now();
 		const existing = mockRooms.get(slug);
+		if (existing && b.createOnly)
+			throw badRequest("Choose another group slug.");
 		const room =
 			existing ??
 			makeRoom(slug, { title: b.title, goal: b.goal, kind: b.kind, now });

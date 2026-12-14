@@ -260,6 +260,7 @@ export class RoomService {
 		sender: Agent,
 		params: {
 			slug: string;
+			createOnly?: boolean;
 			title?: string;
 			goal?: string | null;
 			kind?: RoomKind;
@@ -267,6 +268,11 @@ export class RoomService {
 		},
 	): Promise<RoomSummary> {
 		const slug = normalizeRoomSlug(params.slug);
+		if (params.createOnly && this.d.store.getRoom(slug))
+			fail(
+				"conflict",
+				"This group address is already in use. Choose another slug.",
+			);
 		const kind: RoomKind = params.kind ?? "room";
 		const { room, created } = this.d.store.upsertRoom({
 			slug,

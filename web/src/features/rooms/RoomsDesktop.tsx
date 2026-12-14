@@ -26,22 +26,19 @@ export const RoomsDesktop = observer(function RoomsDesktop({
 		navigate({ view: "page", name: "rooms", arg: slug });
 
 	return (
-		<main
-			className="rooms-page ds-page overflow-hidden"
-			aria-label="Rooms and Swarm Boards"
-		>
+		<main className="rooms-page ds-page overflow-hidden" aria-label="Groups">
 			<header className="flex-none flex flex-col gap-2 px-4 py-3 border-b border-[var(--ds-border)] bg-[var(--ds-surface)] min-w-0">
 				<div className="rooms-head-top flex items-center justify-between gap-3 flex-wrap">
 					<div className="flex items-center gap-2 min-w-0">
 						<h1 className="m-0 text-[length:var(--ds-text-title2)] leading-[1.25] font-semibold tracking-[var(--ds-tracking-title)] text-[var(--ds-text)]">
-							Rooms &amp; Swarm Boards
+							Groups
 						</h1>
 						<span className="ds-pill h-[22px] border border-[var(--ds-border)] bg-[var(--ds-surface-2)] text-[var(--ds-text-2)] font-medium">
-							{plural(data.filteredRooms.length, "room")}
+							{plural(data.filteredRooms.length, "group")}
 						</span>
 					</div>
 					<div className="rooms-head-actions flex items-center gap-2 flex-wrap">
-						<RoomActionButtons newLabel="New Room" onModal={data.setModal} />
+						<RoomActionButtons newLabel="New group" onModal={data.setModal} />
 					</div>
 				</div>
 				<RoomFilterBar
@@ -55,7 +52,7 @@ export const RoomsDesktop = observer(function RoomsDesktop({
 			<div className="rooms-split">
 				<section
 					className="rooms-list-pane overflow-y-auto p-3 border-r border-[var(--ds-border)] bg-[var(--ds-bg-sunken)] min-w-0 min-h-0"
-					aria-label="Rooms list"
+					aria-label="Groups list"
 				>
 					<RoomListPane
 						loading={data.loadingRooms}
@@ -69,18 +66,15 @@ export const RoomsDesktop = observer(function RoomsDesktop({
 
 				<section
 					className="ds-stack flex-1 min-h-0 bg-[var(--ds-bg)]"
-					aria-label="Selected room"
+					aria-label="Selected group"
 				>
 					{!data.activeSlug ? (
 						<div className="flex flex-col items-center justify-center gap-2 p-6 text-center text-[var(--ds-text-2)]">
 							<MessagesSquareIcon className="size-8" aria-hidden="true" />
 							<h2 className="m-0 text-[length:var(--ds-text-title3)] text-[var(--ds-text)]">
-								Select a room or start a swarm board
+								Select a group
 							</h2>
-							<p>
-								Coordinate multi-agent tasks with pinned briefs, live @mentions,
-								committees, and advisors.
-							</p>
+							<p>Share messages and tasks with several agents.</p>
 						</div>
 					) : data.loadingDetail && !data.detail ? (
 						<ContentSkeleton label="Loading room" layout="messages" />
@@ -107,6 +101,8 @@ export const RoomsDesktop = observer(function RoomsDesktop({
 				>
 					<div className="ctrl-scroll">
 						<RoomModalBody
+							key={data.modal + params.subject}
+							subject={params.subject}
 							mode={data.modal}
 							agents={data.agents}
 							onClose={data.closeModal}

@@ -1,4 +1,6 @@
+import { CloudIcon, MessagesSquareIcon } from "lucide-react";
 import type { AgentRow, TreeNode } from "../api/types.ts";
+import { useRecentWork } from "../components/recentWork.ts";
 import { AgentAvatar } from "../ds/index.ts";
 import { activityLine } from "../lib/format.ts";
 import { navigate, route } from "../lib/router.ts";
@@ -9,7 +11,6 @@ import {
 	filter,
 	loadMore,
 	nodes,
-	recent,
 	recentRead,
 	setExpanded,
 	treeVersion,
@@ -17,10 +18,6 @@ import {
 import { IonItem } from "./ionic.ts";
 import { splitTouch } from "./platform.ts";
 import { AgentRowView, RowShell } from "./rows.tsx";
-
-function latestSessions() {
-	return [...recent.value].sort((a, b) => b.lastSeen - a.lastSeen).slice(0, 6);
-}
 
 function revealRecent(agent: AgentRow, searchText: Signal<string>) {
 	const ancestors: string[] = [];
@@ -76,7 +73,7 @@ export default observer(function RecentSessions({
 	searchText: Signal<string>;
 	onReveal: (id: string) => void;
 }) {
-	const agents = latestSessions();
+	const agents = useRecentWork(6);
 	return (
 		<section aria-labelledby="p-home-recent">
 			<div className="p-section p-recent-heading">
@@ -102,24 +99,51 @@ export default observer(function RecentSessions({
 			) : agents.length ? (
 				<div className="p-vrow gf gl">
 					<div className="p-cell">
-						{agents.map((a, i) => (
-							<IonItem
-								key={a.id}
-								button
-								detail={false}
-								lines={i === agents.length - 1 ? "none" : "inset"}
-								data-agent={a.id}
-								onClick={() => {
-									const reveal =
-										!searchText.peek().trim() && !filter.peek().trim();
-									if (reveal) onReveal(a.id);
-									navigate({ view: "agent", id: a.id });
-									if (reveal) revealRecent(a, searchText);
-								}}
-							>
-								<AgentRowView a={a} withPlace />
-							</IonItem>
-						))}
+						{agents.map((item, i) => {
+							if (!("agent" in item))
+								return (
+									<IonItem
+										key={item.key}
+										button
+										detail={false}
+										lines={i === agents.length - 1 ? "none" : "inset"}
+										onClick={() => navigate(item.route)}
+									>
+										<span className="flex items-center gap-3 min-w-0 py-2">
+											{item.kind === "group" ? (
+												<MessagesSquareIcon size={20} />
+											) : (
+												<CloudIcon size={20} />
+											)}
+											<span className="min-w-0">
+												<strong className="block truncate">{item.title}</strong>
+												<span className="block truncate ds-muted">
+													{item.label}
+												</span>
+											</span>
+										</span>
+									</IonItem>
+								);
+							const a = item.agent;
+							return (
+								<IonItem
+									key={a.id}
+									button
+									detail={false}
+									lines={i === agents.length - 1 ? "none" : "inset"}
+									data-agent={a.id}
+									onClick={() => {
+										const reveal =
+											!searchText.peek().trim() && !filter.peek().trim();
+										if (reveal) onReveal(a.id);
+										navigate({ view: "agent", id: a.id });
+										if (reveal) revealRecent(a, searchText);
+									}}
+								>
+									<AgentRowView a={a} withPlace />
+								</IonItem>
+							);
+						})}
 					</div>
 				</div>
 			) : (
@@ -134,34 +158,57 @@ export default observer(function RecentSessions({
 });
 
 export const ActiveFleetRail = observer(function ActiveFleetRail() {
+	const items = useRecentWork(6);
 	if (filter.value.trim()) return null;
 	if (recentRead.value === "pending") return <div className="p-rail-wait" />;
-	const items = latestSessions();
+
 	if (!items.length) return null;
 	return (
-		<section className="p-fleet-deck" aria-label="Active now">
+		<section className="p-fleet-deck" aria-label="Recently active">
 			<div className="p-section is-first p-deck-head" role="presentation">
 				<h2>
 					<span className="p-deck-led" aria-hidden="true" />
-					Active now
+					Recently active
 				</h2>
 			</div>
 			<div className="p-active-rail">
-				{items.map((a) => (
-					<button
-						key={a.id}
-						type="button"
-						className="p-active-card"
-						onClick={() => navigate({ view: "agent", id: a.id })}
-					>
-						<span className="p-active-top">
-							<AgentAvatar harness={a.harness} status={a.state} size="sm" />
-							<span className="p-active-machine">{a.machine}</span>
-						</span>
-						<span className="p-active-name">{a.name}</span>
-						<span className="p-active-sub">{activityLine(a)}</span>
-					</button>
-				))}
+				{items.map((item) => {
+					if (!("agent" in item))
+						return (
+							<button
+								key={item.key}
+								type="button"
+								className="p-active-card"
+								onClick={() => navigate(item.route)}
+							>
+								<span className="p-active-top">
+									{item.kind === "group" ? (
+										<MessagesSquareIcon size={18} />
+									) : (
+										<CloudIcon size={18} />
+									)}
+								</span>
+								<span className="p-active-name">{item.title}</span>
+								<span className="p-active-sub">{item.label}</span>
+							</button>
+						);
+					const a = item.agent;
+					return (
+						<button
+							key={a.id}
+							type="button"
+							className="p-active-card"
+							onClick={() => navigate({ view: "agent", id: a.id })}
+						>
+							<span className="p-active-top">
+								<AgentAvatar harness={a.harness} status={a.state} size="sm" />
+								<span className="p-active-machine">{a.machine}</span>
+							</span>
+							<span className="p-active-name">{a.name}</span>
+							<span className="p-active-sub">{activityLine(a)}</span>
+						</button>
+					);
+				})}
 			</div>
 		</section>
 	);

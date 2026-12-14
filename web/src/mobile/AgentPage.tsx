@@ -173,7 +173,7 @@ const MoreMenu = observer(function MoreMenu({ a }: { a: AgentRow | null }) {
 				icon: menuIcon(TerminalIcon),
 				onSelect: () => setControlMode("scripts"),
 			});
-			groups.Session.push({
+			groups.Project.push({
 				label: "Checkpoints & rewind",
 				icon: menuIcon(BookmarkIcon),
 				onSelect: () => setControlMode("checkpoints"),
@@ -196,6 +196,17 @@ const MoreMenu = observer(function MoreMenu({ a }: { a: AgentRow | null }) {
 			label: "Hand off",
 			icon: menuIcon(ArrowUpRightIcon),
 			onSelect: () => openHandoff(a.id),
+		});
+	if (a && can("rooms") && !a.archived && !a.id.includes("/sub:"))
+		groups.Session.push({
+			label: "Request review",
+			icon: menuIcon(ArrowUpRightIcon),
+			onSelect: () =>
+				navigate({
+					view: "page",
+					name: "rooms",
+					params: { action: "advisor", subject: a.id },
+				}),
 		});
 	if (a && findInMore)
 		main.unshift({

@@ -51,6 +51,11 @@ test("wide Home opens a recent session beside the tree and explains empty recent
 	);
 	await page.setViewportSize({ width: 669, height: 951 });
 	await page.goto("/?empty=1#/");
+	await expect(recent).toContainText("Group ·");
+	await page.route("**/api/v1/rooms*", (r) =>
+		r.fulfill({ json: { items: [] } }),
+	);
+	await page.goto("/?empty=2#/");
 	await expect(recent).toHaveText(/No recent sessions/);
 	await expect(
 		page.getByRole("button", { name: "New agent", exact: true }),

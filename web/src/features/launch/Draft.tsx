@@ -41,6 +41,7 @@ import { HarnessGlyph } from "../../components/ui/agent-avatar.tsx";
 import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { Kbd } from "../../components/ui/kbd.tsx";
 import { AgentStatus } from "../../components/ui/status.tsx";
+import { addAgentDraftText } from "../../lib/composer-draft.ts";
 import { hrefFor, navigate } from "../../lib/router.ts";
 import { observer } from "../../lib/signals.ts";
 import {
@@ -48,7 +49,7 @@ import {
 	removeStorage,
 	writeJsonStorage,
 } from "../../lib/storage.ts";
-import { hello } from "../../lib/store.ts";
+import { can, hello, recent } from "../../lib/store.ts";
 import {
 	conversation,
 	loadHandoff,
@@ -613,6 +614,26 @@ function DraftImpl({
 		? (profiles.find((p) => p.id === profileId) ?? null)
 		: null;
 
+	const destinations =
+		hasText &&
+		!shared &&
+		!params.handoff &&
+		!sensitive &&
+		!busy &&
+		!run.attempt &&
+		can("send") &&
+		cwd &&
+		opts
+			? recent.value.filter(
+					(a) =>
+						!a.archived &&
+						a.state !== "offline" &&
+						a.sessionFrom !== "folder" &&
+						a.machineId === opts.machineId &&
+						a.cwd === cwd &&
+						!a.id.includes("/sub:"),
+				)
+			: [];
 	async function submit(text: string) {
 		if (
 			draftWhy ||
@@ -1135,6 +1156,42 @@ function DraftImpl({
 						</PromptInputFooter>
 					)}
 				</PromptInput>
+				{destinations.length > 0 && (
+					<label className="flex justify-center items-center mt-3 text-xs ds-muted gap-2">
+						Continue in
+						<select
+							value=""
+							className="ds-input max-w-[60%]"
+							onChange={(e) => {
+								const dest = destinations.find(
+									(a) => a.id === e.currentTarget.value,
+								);
+								const text = ta.current?.value;
+								if (!dest || !text?.trim()) return;
+								const failure = addAgentDraftText(dest.id, text);
+								if (failure) {
+									setError(failure);
+									return;
+								}
+								if (ta.current) ta.current.value = "";
+								promptRef.current = "";
+								setHasText(false);
+								persistDraft();
+								navigate({ view: "agent", id: dest.id });
+							}}
+						>
+							<option disabled value="">
+								Existing conversation…
+							</option>
+							{destinations.map((a) => (
+								<option key={a.id} value={a.id}>
+									{a.name}
+									{a.branch ? ` · ${a.branch}` : ""}
+								</option>
+							))}
+						</select>
+					</label>
+				)}
 				{draftWhy && !busy && !error && (
 					<p className="m-0 px-1 text-xs ds-muted" data-testid="launch-why">
 						{draftWhy}

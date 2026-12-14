@@ -56,12 +56,16 @@ export function parseFlightDeckTab(raw?: string): Tab | undefined {
 export const FlightDeckBody = observer(function FlightDeckBody({
 	initialTab,
 	mobile = false,
+	group,
 }: {
 	initialTab?: Tab;
 	mobile?: boolean;
+	group?: string;
 }) {
 	const rev = flightDeckVersion.value;
 	const [tab, setTab] = useState<Tab>(initialTab ?? "lanes");
+	const tasks = tab === "lanes";
+	const title = tasks ? "Tasks" : "Automations";
 	const [lanes, setLanes] = useState<LaneSummary[]>([]);
 	const [activeSlug, setActiveSlug] = useState<string | null>(null);
 	const activeSlugRef = useRef<string | null>(null);
@@ -71,41 +75,60 @@ export const FlightDeckBody = observer(function FlightDeckBody({
 	const [workflows, setWorkflows] = useState<WorkflowInfo[]>([]);
 	const [wfRuns, setWfRuns] = useState<WorkflowRunInfo[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [repeat, setRepeat] = useState<string>();
 	const [busy, setBusy] = useState(false);
+	const [failed, setFailed] = useState(false);
+	const generation = useRef(0);
 
 	const loadAll = useCallback(async () => {
+		const requestId = ++generation.current;
 		try {
-			const [lRes, sRes, wRes, wrRes] = await Promise.all([
-				request<{ items: LaneSummary[] }>("/lanes"),
-				request<{ items: ScheduleInfo[] }>("/schedules"),
-				request<{ items: WorkflowInfo[] }>("/workflows"),
-				request<{ items: WorkflowRunInfo[] }>("/workflows/runs"),
-			]);
-			setLanes(lRes.items);
-			setSchedules(sRes.items);
-			setWorkflows(wRes.items);
-			setWfRuns(wrRes.items);
+			if (!tasks) {
+				const [sRes, wRes, wrRes] = await Promise.all([
+					request<{ items: ScheduleInfo[] }>("/schedules"),
+					request<{ items: WorkflowInfo[] }>("/workflows"),
+					request<{ items: WorkflowRunInfo[] }>("/workflows/runs"),
+				]);
+				if (requestId !== generation.current) return;
+				setFailed(false);
+				setSchedules(sRes.items);
+				setWorkflows(wRes.items);
+				setWfRuns(wrRes.items);
+				return;
+			}
+			const { items } = await request<{ items: LaneSummary[] }>("/lanes");
+			if (requestId !== generation.current) return;
+			setFailed(false);
+			const lists = group ? items.filter((l) => l.roomSlug === group) : items;
+			setLanes(lists);
 			const cur = activeSlugRef.current;
 			const nextSlug =
-				cur && lRes.items.some((x) => x.slug === cur)
+				cur && lists.some((x) => x.slug === cur)
 					? cur
-					: (lRes.items[0]?.slug ?? null);
+					: (lists[0]?.slug ?? null);
 			activeSlugRef.current = nextSlug;
 			setActiveSlug(nextSlug);
 			if (nextSlug) {
 				const d = await request<LaneDetail>(
 					`/lanes/${encodeURIComponent(nextSlug)}`,
 				);
-				if (activeSlugRef.current === nextSlug) setDetail(d);
+				if (
+					requestId === generation.current &&
+					activeSlugRef.current === nextSlug
+				)
+					setDetail(d);
 			} else {
 				setDetail(null);
 			}
 		} catch (e) {
-			showToast(errorText(e, "Failed to load Flight Deck data."), "warn");
+			if (requestId === generation.current) {
+				setFailed(true);
+				showToast(errorText(e, "Could not load this view."), "warn");
+			}
 		} finally {
-			setLoading(false);
+			if (requestId === generation.current) setLoading(false);
 		}
-	}, []);
+	}, [group, tasks]);
 
 	useEffect(() => {
 		void rev;
@@ -121,42 +144,52 @@ export const FlightDeckBody = observer(function FlightDeckBody({
 			}
 		>
 			<div className="flex items-center justify-between gap-2 flex-wrap">
-				<div
-					className="fd-tabs flex items-center gap-1 flex-wrap"
-					role="tablist"
-					aria-label="Flight Deck sections"
-				>
-					{(
-						[
-							["lanes", "Lanes", lanes.length],
-							["schedules", "Schedules", schedules.length],
-							["workflows", "Workflows", workflows.length],
-						] as const
-					).map(([key, label, count]) => (
-						<button
-							key={key}
-							type="button"
-							role="tab"
-							aria-selected={tab === key}
-							className={`fd-tab${tab === key ? " is-active" : ""}`}
-							onClick={() => setTab(key)}
-						>
-							{label} <span>{count}</span>
-						</button>
-					))}
-				</div>
-				<div className="fd-actions">
-					<button
-						type="button"
-						className="ds-btn"
-						onClick={() => navigate({ view: "page", name: "rooms" })}
+				{tasks ? (
+					<strong>{group ? `Tasks for ${group}` : "Task lists"}</strong>
+				) : (
+					<div
+						className="fd-tabs flex items-center gap-1 flex-wrap"
+						role="tablist"
+						aria-label="Automation sections"
 					>
-						Swarm Rooms
-					</button>
+						{(
+							[
+								["schedules", "Schedules", schedules.length],
+								["workflows", "Workflows", workflows.length],
+							] as const
+						).map(([key, label, count]) => (
+							<button
+								key={key}
+								type="button"
+								role="tab"
+								aria-selected={tab === key}
+								className={`fd-tab${tab === key ? " is-active" : ""}`}
+								onClick={() => {
+									setRepeat(undefined);
+									setTab(key);
+								}}
+							>
+								{label} <span>{count}</span>
+							</button>
+						))}
+					</div>
+				)}
+				<div className="fd-actions">
+					{group && (
+						<button
+							type="button"
+							className="ds-btn"
+							onClick={() =>
+								navigate({ view: "page", name: "rooms", arg: group })
+							}
+						>
+							Open group
+						</button>
+					)}
 					<button
 						type="button"
 						className="ds-btn"
-						aria-label="Refresh Flight Deck"
+						aria-label={`Refresh ${title}`}
 						title="Refresh"
 						onClick={() => void loadAll()}
 					>
@@ -167,9 +200,14 @@ export const FlightDeckBody = observer(function FlightDeckBody({
 			</div>
 
 			{loading ? (
-				<ContentSkeleton label="Loading Flight Deck" rowClass="fd-card" />
+				<ContentSkeleton label={`Loading ${title}`} rowClass="fd-card" />
+			) : failed ? (
+				<p className="ds-alert" role="alert">
+					Could not load {title.toLowerCase()}. Use Refresh to retry.
+				</p>
 			) : tab === "lanes" ? (
 				<LanesTab
+					group={group}
 					lanes={lanes}
 					activeSlug={activeSlug}
 					detail={detail}
@@ -182,6 +220,7 @@ export const FlightDeckBody = observer(function FlightDeckBody({
 				/>
 			) : tab === "schedules" ? (
 				<SchedulesTab
+					workflow={repeat}
 					schedules={schedules}
 					busy={busy}
 					setBusy={setBusy}
@@ -189,6 +228,10 @@ export const FlightDeckBody = observer(function FlightDeckBody({
 				/>
 			) : (
 				<WorkflowsTab
+					onRepeat={(name) => {
+						setRepeat(name);
+						setTab("schedules");
+					}}
 					workflows={workflows}
 					wfRuns={wfRuns}
 					busy={busy}
@@ -203,16 +246,24 @@ export const FlightDeckBody = observer(function FlightDeckBody({
 export const FlightDeckDesktop = observer(function FlightDeckDesktop({
 	params,
 }: PageProps) {
+	const title =
+		params?.tab === "schedules" || params?.tab === "workflows"
+			? "Automations"
+			: "Tasks";
 	return (
-		<main className="ds-page fd-page overflow-hidden" aria-label="Flight Deck">
+		<main className="ds-page fd-page overflow-hidden" aria-label={title}>
 			<header className="flex-none ds-stack gap-2 px-4 py-3 border-b border-[var(--ds-border)] bg-[var(--ds-surface)]">
 				<div className="fd-head-top flex items-center justify-between gap-2 flex-wrap">
 					<h1 className="m-0 text-[length:var(--ds-text-title2)] leading-[1.25] font-semibold tracking-[var(--ds-tracking-title)]">
-						Flight Deck
+						{title}
 					</h1>
 				</div>
 			</header>
-			<FlightDeckBody initialTab={parseFlightDeckTab(params?.tab)} />
+			<FlightDeckBody
+				key={JSON.stringify(params)}
+				group={params?.group}
+				initialTab={parseFlightDeckTab(params?.tab)}
+			/>
 		</main>
 	);
 });

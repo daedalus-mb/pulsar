@@ -114,8 +114,8 @@ test.describe("readme screens", () => {
 		for (const scheme of ["light", "dark"] as const) {
 			await page.emulateMedia({ colorScheme: scheme });
 			await home(page);
-			await page.locator(".d-kpi-grid").waitFor();
-			await page.locator(".d-bento-grid .d-card-row").first().waitFor();
+			await page.getByRole("navigation", { name: "Agent actions" }).waitFor();
+			await page.locator(".d-home-deck .d-card-row").first().waitFor();
 			await page.waitForTimeout(500);
 			await shot(page, `desktop-home-${scheme}`);
 		}
@@ -150,16 +150,10 @@ test.describe("readme screens", () => {
 		for (const scheme of ["light", "dark"] as const) {
 			await page.emulateMedia({ colorScheme: scheme });
 			await home(page);
-			const activity = page.locator(".is-summary .p-cell");
-			await expect(activity.getByTestId("needs-summary")).toContainText(
-				/\d+ need you/,
+			await expect(page.getByTestId("tab-needs")).toHaveAttribute(
+				"aria-label",
+				/Inbox, \d+/,
 			);
-			await expect(activity.getByTestId("needs-summary")).toContainText(
-				"1 permission",
-			);
-			await expect(
-				activity.getByRole("button", { name: "Catch up" }),
-			).toBeVisible();
 			const studio = page.locator('[data-tree-node="m:studio"]');
 			await expect(studio).toHaveAttribute("data-expanded", "true");
 			for (const id of ["m:studio/p:apparish", "m:mbp-a"]) {

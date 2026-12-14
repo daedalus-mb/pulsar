@@ -16,6 +16,7 @@ import { observer } from "../lib/signals.ts";
 import { can, hello, showToast } from "../lib/store.ts";
 import { setShowInactive, showInactive } from "../lib/subagents.ts";
 import { APPEARANCES, appearance, setAppearance } from "../lib/theme.ts";
+import { settingsGroups } from "./groups.ts";
 import { PUSH_TEXT, useSettings } from "./useSettings.ts";
 
 const ControlSettings = lazy(() =>
@@ -134,15 +135,20 @@ function SettingsImpl({ onClose }: { onClose: () => void }) {
 				aria-label="Settings sections"
 			>
 				<p className="mt-0 mb-2 py-1 px-2.5 text-[15px] font-[650]">Settings</p>
-				{shown.map(([id, label]) => (
-					<Btn
-						key={id}
-						cls="d-nav-item"
-						aria-current={active === id ? "true" : undefined}
-						onClick={() => jump(id)}
-					>
-						{label}
-					</Btn>
+				{settingsGroups(shown, ([id]) => id.slice(4)).map((group) => (
+					<div key={group.label} className="flex flex-col gap-px">
+						<p className="d-kicker mt-3 mb-1 px-2.5">{group.label}</p>
+						{group.items.map(([id, label]) => (
+							<Btn
+								key={id}
+								cls="d-nav-item"
+								aria-current={active === id ? "true" : undefined}
+								onClick={() => jump(id)}
+							>
+								{label}
+							</Btn>
+						))}
+					</div>
 				))}
 			</nav>
 			<div className="flex-1 min-w-0 flex flex-col pt-11">
@@ -190,7 +196,7 @@ function SettingsImpl({ onClose }: { onClose: () => void }) {
 							</SetRow>
 							<SetRow
 								label="Welcome guide"
-								help="Show the onboarding card on the desktop Flight Deck again."
+								help="Show the onboarding card on the Agents page again."
 							>
 								<Btn
 									cls="d-btn sm"

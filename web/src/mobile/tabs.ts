@@ -1,12 +1,11 @@
 import { backBy, hrefFor, navigate, type Route, stack } from "../lib/router.ts";
 import { computed } from "../lib/signals.ts";
 
-export type TabId = "agents" | "needs" | "usage" | "settings";
+export type TabId = "agents" | "needs" | "settings";
 
 export const TABS: { id: TabId; route: Route; label: string }[] = [
 	{ id: "agents", route: { view: "home" }, label: "Agents" },
-	{ id: "needs", route: { view: "needs" }, label: "Needs You" },
-	{ id: "usage", route: { view: "page", name: "usage" }, label: "Usage" },
+	{ id: "needs", route: { view: "needs" }, label: "Inbox" },
 	{ id: "settings", route: { view: "settings" }, label: "Settings" },
 ];
 

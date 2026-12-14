@@ -31,7 +31,7 @@ registerSlot("sidebar.header", {
 	id: "usage",
 	component: observer(({ mobile }: SlotProps["sidebar.header"]) => {
 		if (!offered()) return null;
-		if (mobile) return null;
+		if (mobile) return <PhoneUsage />;
 		return (
 			<button
 				type="button"
@@ -82,3 +82,15 @@ if (typeof window !== "undefined")
 		e.preventDefault();
 		open();
 	});
+
+const PhoneUsage = lazy<object>(
+	() =>
+		import("../../mobile/ionic.ts").then(({ IonButton }) => ({
+			default: () => (
+				<IonButton data-testid="open-usage" aria-label="Usage" onClick={open}>
+					<ChartColumnIcon />
+				</IonButton>
+			),
+		})),
+	none,
+);

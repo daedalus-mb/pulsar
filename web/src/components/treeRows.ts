@@ -10,7 +10,6 @@ import { num, rollupOf } from "../lib/format.ts";
 import { navigate } from "../lib/router.ts";
 import { computed, signal } from "../lib/signals.ts";
 import {
-	attention,
 	branches,
 	expanded,
 	loadMore,
@@ -180,18 +179,6 @@ export function buildRows(mobile: boolean): Row[] {
 	mobileWalk = mobile;
 	if (treeVersion.value < 0 || subVersion.value < 0) return [];
 	const rows: Row[] = [];
-	const att = attention.value;
-	if (att.length) {
-		rows.push({
-			t: "section",
-			key: "s-needs",
-			label: "Needs you",
-			count: att.length,
-			more: () => navigate({ view: "needs" }),
-		});
-		for (const item of att.slice(0, mobile ? 2 : 3))
-			rows.push({ t: "attn", key: `att-${item.id}`, item });
-	}
 	if (pins.value.length) {
 		rows.push({ t: "section", key: "s-pinned", label: "Pinned" });
 		for (const p of pins.value)

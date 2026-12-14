@@ -14,21 +14,21 @@ import {
 const BASE = `http://127.0.0.1:${REAL_PORT}`;
 
 test.describe("real daemon platform features @real", () => {
-	test("Rooms + pinned brief and Flight Deck Task Lanes persist in SQLite across reload @real", async ({
+	test("Groups, pinned briefs and task lists persist in SQLite across reload @real", async ({
 		page,
 		request,
 		context,
 	}) => {
 		await realPasskey(page, request, context);
 		await page.goto(`${REAL_LOCAL}/#/rooms`);
-		const rooms = page.getByRole("main", { name: "Rooms and Swarm Boards" });
-		await rooms.getByRole("button", { name: "New Room" }).first().click();
+		const rooms = page.getByRole("main", { name: "Groups" });
+		await rooms.getByRole("button", { name: "New group" }).first().click();
 		const roomDlg = page.getByRole("dialog", {
-			name: "New Room or Swarm Board",
+			name: "New group",
 		});
 		await roomDlg.getByLabel("Title").fill("Real SQLite Swarm");
 		await roomDlg.getByLabel("Slug").fill("real-sqlite-swarm");
-		await roomDlg.getByRole("button", { name: "Create room" }).click();
+		await roomDlg.getByRole("button", { name: "Create group" }).click();
 		await expect(page).toHaveURL(/#\/rooms\/real-sqlite-swarm$/);
 		await rooms
 			.getByRole("textbox", { name: "Room message" })
@@ -46,12 +46,23 @@ test.describe("real daemon platform features @real", () => {
 			"Verify SQLite durability.",
 		);
 
+		await rooms.getByRole("button", { name: "Tasks", exact: true }).click();
+		await page.getByLabel("First task").fill("Verify linked group");
+		await page.getByRole("button", { name: "Add task", exact: true }).click();
+		await proveInSheet(page);
+		await expect(
+			page.locator(".fd-task").filter({ hasText: "Verify linked group" }),
+		).toBeVisible();
+		await page.reload();
+		await expect(
+			page.locator(".fd-task").filter({ hasText: "Verify linked group" }),
+		).toBeVisible();
 		await page.goto(`${REAL_LOCAL}/#/flightdeck`);
-		const fd = page.getByRole("main", { name: "Flight Deck" });
-		await fd.getByRole("button", { name: "New lane" }).click();
+		const fd = page.getByRole("main", { name: "Tasks" });
+		await fd.getByRole("button", { name: "New list" }).click();
 		await fd.getByLabel("Slug").fill("real-lane");
 		await fd.getByLabel("Title").fill("Real Verification Lane");
-		await fd.getByRole("button", { name: "Create lane" }).click();
+		await fd.getByRole("button", { name: "Create list" }).click();
 		await proveInSheet(page);
 		await expect(fd.locator('[data-lane-slug="real-lane"]')).toBeVisible();
 		await fd.getByRole("button", { name: "Add task" }).click();
@@ -61,14 +72,14 @@ test.describe("real daemon platform features @real", () => {
 			.locator(".fd-task")
 			.filter({ hasText: "Check SQLite WAL persistence" });
 		await task.getByRole("button", { name: "Done" }).click();
-		await expect(task).toContainText("done");
+		await expect(task).toHaveAttribute("data-state", "done");
 		await page.reload();
 		await fd.locator('[data-lane-slug="real-lane"]').click();
 		await expect(
 			fd
 				.locator(".fd-task")
 				.filter({ hasText: "Check SQLite WAL persistence" }),
-		).toContainText("done");
+		).toHaveAttribute("data-state", "done");
 	});
 
 	test("HITL choices and Command Guardrails round-trip against real SQLite @real", async ({

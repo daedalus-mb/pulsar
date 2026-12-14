@@ -1,4 +1,6 @@
-# Orchestrating Multi-Machine Agent Swarms with Pulsar
+# Coordinating dependent tasks across machines
+
+Start with the [Pulsar skill](../skills/pulsar/SKILL.md). One request needs only a direct message. The advanced example below uses a shared group, tracked tasks, and a recurring check. Each is optional. Only create a schedule if the operator requests recurring work.
 
 Pulsar turns every live coding agent—across harnesses and linked machines—into a shared message bus and peer control plane. Instead of running one isolated agent sequentially, a **Coordinator** agent can decompose large initiatives into parallel workstreams, isolate specialists in separate Git worktrees, coordinate interfaces and merge gates through shared Swarm Boards (`room:<slug>`) and SQLite task DAGs (`lane:<slug>`), run adversarial cross-harness verification before merge, and monitor progress with scheduled heartbeats (`schedule:<id>`).
 
@@ -128,7 +130,7 @@ When tackling a large multi-workstream project (for example: *"Implement subsyst
 
 ### Phase 3 — Monitor & Self-Heal Without Polling (`schedule` + `overlaps`)
 
-Attach a heartbeat schedule on the lane so stalled leases auto-reclaim (up to `max_attempts`) and the Swarm Board stays informed:
+For requested recurring monitoring, attach a heartbeat schedule on the lane so stalled leases auto-reclaim (up to `max_attempts`) and the Swarm Board stays informed:
 
 ```
 schedule(
