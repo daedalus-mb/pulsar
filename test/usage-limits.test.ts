@@ -7,7 +7,12 @@ import type { LimitState } from "../src/http/wire.ts";
 import { Store } from "../src/store.ts";
 import type { Agent } from "../src/types.ts";
 import { Usage } from "../src/usage/index.ts";
-import { Limits, limitsOf, saveLimits } from "../src/usage/limits.ts";
+import {
+	Limits,
+	limitMatchesModel,
+	limitsOf,
+	saveLimits,
+} from "../src/usage/limits.ts";
 import { parseLine } from "../src/usage/parse.ts";
 import { createServiceRig } from "./http-harness.ts";
 import { browser, decrypt } from "./push-crypto.ts";
@@ -266,5 +271,134 @@ describe("usage limits", () => {
 			rig.close();
 			sseStore.close();
 		}
+	});
+
+	test("model-aware quota filtering for Antigravity and Claude", async () => {
+		const limits: LimitState[] = [
+			{
+				harness: "antigravity",
+				account: "gemini",
+				window: "gemini-weekly",
+				label: "Weekly",
+				usedPercent: 1,
+				reached: false,
+				resetsAt: RESET,
+				at: NOW,
+				plan: "Gemini Models",
+			},
+			{
+				harness: "antigravity",
+				account: "claude-and-gpt-models",
+				window: "3p-weekly",
+				label: "Weekly",
+				usedPercent: 100,
+				reached: true,
+				resetsAt: RESET,
+				at: NOW,
+				plan: "Claude and GPT models",
+			},
+			{
+				harness: "claude",
+				account: "",
+				window: "seven_day",
+				label: "Weekly",
+				usedPercent: 50,
+				reached: false,
+				resetsAt: RESET,
+				at: NOW,
+				plan: "Ultra",
+			},
+			{
+				harness: "claude",
+				account: "",
+				window: "seven_day_opus",
+				label: "Weekly (opus)",
+				usedPercent: 100,
+				reached: true,
+				resetsAt: RESET,
+				at: NOW,
+				plan: "Ultra",
+			},
+			{
+				harness: "claude",
+				account: "",
+				window: "seven_day_sonnet",
+				label: "Weekly (sonnet)",
+				usedPercent: 20,
+				reached: false,
+				resetsAt: RESET,
+				at: NOW,
+				plan: "Ultra",
+			},
+		];
+		saveLimits(store, limits);
+		const l = new Limits(store);
+
+		expect(
+			l.forHarness("antigravity", NOW, "gemini-4-neon").map((x) => x.window),
+		).toEqual(["gemini-weekly"]);
+		expect(
+			l
+				.forHarness("antigravity", NOW, "Orchestrator (Neon)")
+				.map((x) => x.window),
+		).toEqual(["gemini-weekly"]);
+		expect(
+			l
+				.forHarness("antigravity", NOW, "claude-opus-5-5-high")
+				.map((x) => x.window),
+		).toEqual(["3p-weekly"]);
+		expect(
+			l
+				.forHarness("antigravity", NOW, "claude-sonnet-5-5-medium")
+				.map((x) => x.window),
+		).toEqual(["3p-weekly"]);
+		expect(l.forHarness("antigravity", NOW, null)).toHaveLength(2);
+
+		expect(
+			l
+				.forHarness("claude", NOW, "claude-sonnet-5-5")
+				.map((x) => x.window)
+				.sort(),
+		).toEqual(["seven_day", "seven_day_sonnet"]);
+		expect(
+			l
+				.forHarness("claude", NOW, "claude-opus-5-5")
+				.map((x) => x.window)
+				.sort(),
+		).toEqual(["seven_day", "seven_day_opus"]);
+
+		expect(
+			limitMatchesModel(
+				{
+					harness: "antigravity",
+					account: "claude-opus",
+					window: "opus-weekly",
+					label: "Weekly",
+					usedPercent: 100,
+					reached: true,
+					resetsAt: RESET,
+					at: NOW,
+					plan: "Claude Opus",
+				},
+				"claude-sonnet-5-5",
+			),
+		).toBe(false);
+
+		const agyAgent = {
+			id: "antigravity:s1",
+			harness: "antigravity",
+			sessionId: "s1",
+			cwd: "/w",
+			model: "gemini-4-neon",
+			meta: {},
+		} as unknown as Agent;
+		expect(
+			(await usage.localAgent(agyAgent)).limits?.map((x) => x.window),
+		).toEqual(["gemini-weekly"]);
+		expect(
+			(
+				await usage.localAgent({ ...agyAgent, model: "claude-opus-5-5-high" })
+			).limits?.map((x) => x.window),
+		).toEqual(["3p-weekly"]);
 	});
 });

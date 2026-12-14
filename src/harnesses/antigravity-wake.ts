@@ -273,6 +273,22 @@ function handleAntigravityWake(
 	});
 }
 
+export function sameProcessBirth(a: string, b: string): boolean {
+	if (a === b) return true;
+	const parse = (s: string) => {
+		const t = s.trim();
+		if (!t) return NaN;
+		const hasTz = /(?:Z|[+-]\d{2}:?\d{2}|\b(?:UTC|GMT)\b)$/i.test(t);
+		const d = Date.parse(hasTz ? t : `${t} UTC`);
+		return Number.isFinite(d) ? d : Date.parse(t);
+	};
+	const ta = parse(a);
+	const tb = parse(b);
+	return (
+		Number.isFinite(ta) && Number.isFinite(tb) && Math.abs(ta - tb) <= 5_000
+	);
+}
+
 export async function serveAntigravityWake(
 	b: NativeBinding,
 	onReady?: (ok: boolean, error?: string) => void,
@@ -288,6 +304,7 @@ export async function serveAntigravityWake(
 	}
 	let cached: { at: number; status: "active" | "unavailable" } | null = null;
 	let goneStreak = 0;
+	let unavailableStreak = 0;
 	let pendingState: Promise<"active" | "gone" | "unavailable"> | null = null;
 	const fail = (status: "gone" | "unavailable") => {
 		if (status === "gone") cached = null;
@@ -302,7 +319,7 @@ export async function serveAntigravityWake(
 		if (cached && Date.now() - cached.at < 5000) return cached.status;
 		const birth = await processStart(b.pid);
 		if (!birth) return fail("unavailable");
-		if (birth !== b.birth) return fail("gone");
+		if (!sameProcessBirth(birth, b.birth)) return fail("gone");
 		const primary = await antigravityProcess(b.pid, !!b.rootSessionId);
 		const { sessionId } =
 			primary.sessionId || b.rootSessionId
@@ -358,8 +375,12 @@ export async function serveAntigravityWake(
 		try {
 			const s = await state();
 			if (s === "gone") process.exit(0);
-			if (s === "unavailable") client.close();
-			else if (!client.connected) await connect();
+			if (s === "unavailable") {
+				if (++unavailableStreak >= 3) client.close();
+			} else {
+				unavailableStreak = 0;
+				if (!client.connected) await connect();
+			}
 		} catch (err) {
 			if ((err as { code?: string }).code === "native_wake_bound")
 				process.exit(0);

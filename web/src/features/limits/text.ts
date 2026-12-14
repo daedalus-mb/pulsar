@@ -107,3 +107,25 @@ export function blockingLimit(
 		) ?? null
 	);
 }
+
+export function sortLimits<T extends LimitState & { machine?: string }>(
+	limits: readonly T[],
+): T[] {
+	const score = (l: LimitState) => (l.reached ? 101 : (l.usedPercent ?? 0));
+	const groupKey = (l: T) => `${l.harness}\0${l.machine ?? ""}\0${l.account}`;
+	const groupMax = new Map<string, number>();
+	for (const l of limits) {
+		const k = groupKey(l);
+		const s = score(l);
+		const prev = groupMax.get(k);
+		if (prev === undefined || s > prev) groupMax.set(k, s);
+	}
+	return [...limits].sort(
+		(a, b) =>
+			a.harness.localeCompare(b.harness) ||
+			groupMax.get(groupKey(b))! - groupMax.get(groupKey(a))! ||
+			groupKey(a).localeCompare(groupKey(b)) ||
+			score(b) - score(a) ||
+			a.label.localeCompare(b.label),
+	);
+}

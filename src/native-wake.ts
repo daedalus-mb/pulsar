@@ -88,7 +88,7 @@ export async function startNativeWake(
 	}
 	let settled = false;
 	const connected = await new Promise<boolean>((resolve) => {
-		const timer = setTimeout(() => finish(false), 3_000);
+		const timer = setTimeout(() => finish(false), 8_000);
 		timer.unref();
 		const onErr = () => finish(false);
 		const onExit = () => finish(false);

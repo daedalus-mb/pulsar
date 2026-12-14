@@ -49,6 +49,7 @@ export class Router {
 	private readonly releasingNextTurn = new Set<string>();
 	private readonly nativeContinuations = new Map<string, Continuation>();
 	private readonly hookSubmissions = new Map<string, number>();
+	private readonly wakeHinted = new Map<string, number>();
 	private readonly pushing = new Map<string, Promise<Receipt>>();
 	private readonly waking = new Map<string, Promise<Receipt>>();
 	private readonly wakeRequests = new Map<
@@ -614,6 +615,24 @@ export class Router {
 			this.handedOff(m, target, receipt);
 			messages.push({ id: m.id, text, attempt });
 			if (messages.length === HOOK_BATCH) break;
+		}
+		if (
+			target.harness === "antigravity" &&
+			target.meta.acp !== "1" &&
+			!target.meta.subagentOf
+		) {
+			if (this.registry.wakeRelay(target) || pushFor(target))
+				this.wakeHinted.delete(target.id);
+			else if (
+				messages.length &&
+				this.wakeHinted.get(target.id) !== (target.pid ?? 0)
+			) {
+				this.wakeHinted.set(target.id, target.pid ?? 0);
+				if (this.wakeHinted.size > 256)
+					this.wakeHinted.delete(this.wakeHinted.keys().next().value!);
+				messages[0]!.text +=
+					"\n\n[Pulsar note: Antigravity wake is not active for this process, so this message waited for your next turn. Run `pulsar wake` outside the sandbox so future messages wake this session automatically.]";
+			}
 		}
 		if (messages.length) {
 			this.hookSubmissions.set(

@@ -151,6 +151,7 @@ export class UsageScanner {
 	private stored = 0;
 	private providers: Partial<Record<UsageHarness, Providers>> = {};
 	private claudeMtimes = new Map<string, number>();
+	private claudePlan: string | null = null;
 
 	private readonly chunk: number;
 	private readonly commitBytes: number;
@@ -386,7 +387,12 @@ ${USAGE_HOURLY_CONFLICT_UPDATE}`);
 			);
 			if (r) {
 				this.claudeMtimes.set(path, r.mtime);
-				for (const l of r.limits) batch.onLimit(l);
+				if (path === roots.claudeState) this.claudePlan = r.plan;
+				for (const l of r.limits) {
+					if (path === roots.claudeStatus && !l.plan && this.claudePlan)
+						l.plan = this.claudePlan;
+					batch.onLimit(l);
+				}
 			}
 		}
 		let cursor: number | null = null;

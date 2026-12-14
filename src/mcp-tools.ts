@@ -43,6 +43,7 @@ export function registerPulsarTools(
 	active: () => void = () => {},
 ) {
 	const told = new Map<string, number>();
+	const wakeTold = new Map<string, number>();
 	async function withInboxNote(s: PulsarToolSession, body: string) {
 		try {
 			let unread: number;
@@ -58,7 +59,7 @@ export function registerPulsarTools(
 					unread: number;
 				};
 				unread = r.unread;
-				if (r.agent && !s.me) s.me = r.agent;
+				if (r.agent) s.me = r.agent;
 				if (s.unread !== undefined) {
 					s.unread = unread;
 					s.unreadAt = Date.now();
@@ -67,10 +68,29 @@ export function registerPulsarTools(
 			const key = s.me?.id ?? "";
 			const last = told.get(key);
 			told.set(key, unread);
+			const notes: string[] = [];
 			if (unread > 0 && unread !== last)
-				return text(
-					`${body}\n\n📨 ${unread} unread Pulsar message${unread === 1 ? "" : "s"}: call inbox to read.`,
+				notes.push(
+					`📨 ${unread} unread Pulsar message${unread === 1 ? "" : "s"}: call inbox to read.`,
 				);
+			if (
+				s.me?.harness === "antigravity" &&
+				!s.me.id.includes("/sub:") &&
+				s.me.capabilities?.surface === "attached"
+			) {
+				if (s.me.capabilities.wake === true) wakeTold.delete(s.me.id);
+				else if (
+					s.me.reach !== "push" &&
+					s.me.capabilities.wake === false &&
+					wakeTold.get(s.me.id) !== (s.me.pid ?? 0)
+				) {
+					wakeTold.set(s.me.id, s.me.pid ?? 0);
+					notes.push(
+						"⚡ Antigravity wake is not active for this process: run `pulsar wake` outside the sandbox so replies from Pulsar wake this session.",
+					);
+				}
+			}
+			if (notes.length) return text(`${body}\n\n${notes.join("\n")}`);
 		} catch {}
 		return text(body);
 	}

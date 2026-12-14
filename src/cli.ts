@@ -889,14 +889,26 @@ async function main(argv: string[]) {
 		case "wake": {
 			if (!process.env.ANTIGRAVITY_LS_ADDRESS) return;
 			try {
-				await withOperatorClient(async () =>
-					console.log("Registered Antigravity wake."),
+				const ok = await withOperatorClient(async () =>
+					(await import("./native-wake.ts")).startNativeWake(
+						"antigravity",
+						process.env.ANTIGRAVITY_CONVERSATION_ID ?? null,
+						undefined,
+						true,
+					),
 				);
-			} catch (err) {
-				if (process.env.PULSAR_DEBUG)
+				if (ok) console.log("Registered Antigravity wake.");
+				else {
 					console.error(
-						`pulsar wake failed: ${err instanceof Error ? err.message : String(err)}`,
+						"Could not register Antigravity wake. Run outside the sandbox if sandboxing is enabled.",
 					);
+					process.exitCode = 1;
+				}
+			} catch (err) {
+				console.error(
+					`pulsar wake failed: ${err instanceof Error ? err.message : String(err)}`,
+				);
+				process.exitCode = 1;
 			}
 			return;
 		}

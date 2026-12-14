@@ -16,7 +16,10 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import { configureClaudeLimits } from "../src/setup/claude-limits.ts";
+import {
+	claudeLimitsAction,
+	configureClaudeLimits,
+} from "../src/setup/claude-limits.ts";
 import { harnessPath, which } from "../src/setup/files.ts";
 import { loadJsonc } from "../src/setup/jsonc.ts";
 import { Store } from "../src/store.ts";
@@ -389,4 +392,81 @@ test("service search path includes user-installed agy", () => {
 		.filter((p) => p.startsWith(dir))
 		.join(delimiter);
 	expect(which("agy", path)).toBe(file);
+});
+
+test("Claude status line parses ISO/float/ms resets, opus/sonnet windows, propagates plan, and claudeLimitsAction respects custom statusLine", async () => {
+	await loadJsonc();
+	const path = join(dir, "status-extra.json");
+	const isoReset = new Date(NOW + 14 * DAY).toISOString();
+	const input = {
+		rate_limits: {
+			five_hour: { utilization: 12.5, resets_at: (NOW + HOUR) / 1000 },
+			seven_day: { used_percentage: 44, resets_at: isoReset },
+			seven_day_opus: { used_percentage: 91, resets_at: NOW + 10 * DAY },
+			seven_day_sonnet: { used_percentage: 20, resets_at: null },
+		},
+	};
+	expect(await captureClaudeStatus(JSON.stringify(input), path, NOW)).toBe(
+		"5h 13% · 7d 44%",
+	);
+	const claudeJson = join(dir, ".claude.json");
+	writeFileSync(
+		claudeJson,
+		JSON.stringify({ oauthAccount: { planDisplayName: "Ultra" } }),
+	);
+	const store = new Store(join(dir, "plan.db"));
+	try {
+		const usage = new Usage(store, {
+			roots: () => ({
+				...rootsIn(dir),
+				claudeState: claudeJson,
+				claudeStatus: path,
+			}),
+		});
+		await usage.scanner.scan(NOW);
+		const rows = usage.limits.local(NOW);
+		expect(rows.map((r) => [r.window, r.usedPercent, r.plan])).toEqual(
+			expect.arrayContaining([
+				["five_hour", 12.5, "Ultra"],
+				["seven_day", 44, "Ultra"],
+				["seven_day_opus", 91, "Ultra"],
+				["seven_day_sonnet", 20, "Ultra"],
+			]),
+		);
+	} finally {
+		store.close();
+	}
+
+	const settingsFile = join(dir, "claude-action.json");
+	writeFileSync(settingsFile, '{"theme":"dark"}');
+	const bin = join(dir, "bin", "pulsar");
+	const act = claudeLimitsAction(settingsFile, bin);
+	expect(act).not.toBeNull();
+	expect(act!.check!()).toBe(false);
+	act!.apply();
+	expect(act!.check!()).toBe(true);
+	expect(JSON.parse(readFileSync(settingsFile, "utf8")).statusLine).toEqual({
+		type: "command",
+		command: `'${bin}' hook claude-limits`,
+	});
+	// Older Pulsar statusLine command is updated in-place.
+	writeFileSync(
+		settingsFile,
+		JSON.stringify({
+			statusLine: {
+				type: "command",
+				command: "'/old/bin/pulsar' hook claude-limits",
+			},
+		}),
+	);
+	const upgrade = claudeLimitsAction(settingsFile, bin);
+	expect(upgrade).not.toBeNull();
+	upgrade!.apply();
+	expect(upgrade!.check!()).toBe(true);
+	// Custom user statusLine is never overwritten.
+	writeFileSync(
+		settingsFile,
+		JSON.stringify({ statusLine: { type: "command", command: "my-bar" } }),
+	);
+	expect(claudeLimitsAction(settingsFile, bin)).toBeNull();
 });

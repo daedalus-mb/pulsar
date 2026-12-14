@@ -8,6 +8,7 @@ import {
 	planText,
 	reachedText,
 	resetText,
+	sortLimits,
 	usedText,
 } from "./model.ts";
 import "./limits.css";
@@ -32,11 +33,7 @@ export default function Limits({
 		report.limitSettings?.thresholds ?? DEFAULT_SETTINGS.thresholds;
 	const names = new Map(report.machines.map((m) => [m.id, m.name]));
 	const machines = new Set(limits.map((l) => l.machine));
-	const sorted = [...limits].sort(
-		(a, b) =>
-			a.harness.localeCompare(b.harness) ||
-			(b.usedPercent ?? 0) - (a.usedPercent ?? 0),
-	);
+	const sorted = sortLimits(limits);
 	return (
 		<section className="limits" aria-labelledby="limits-h">
 			<h2

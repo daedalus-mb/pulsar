@@ -339,6 +339,18 @@ async function doctorChecks(
 			);
 	}
 
+	if (detected.some((c) => c.id === "claude")) {
+		const { configDir } = await import("../harnesses/claude-ident.ts");
+		if (
+			getPath(readJsonc(join(configDir(), "settings.json")), ["statusLine"]) ===
+			undefined
+		)
+			note(
+				"Claude Code: statusLine not configured; subscription limits won't appear on Usage",
+				"run `pulsar setup --claude-limits` (or `pulsar setup --client claude`)",
+			);
+	}
+
 	if (detected.some((c) => c.id === "antigravity")) {
 		const {
 			ANTIGRAVITY_HOOK_EVENTS,

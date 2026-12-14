@@ -24,6 +24,7 @@ import {
 	antigravitySummaries,
 	savedAntigravitySummary,
 } from "../src/harnesses/antigravity-status.ts";
+import { sameProcessBirth } from "../src/harnesses/antigravity-wake.ts";
 import {
 	acpImageDirectory,
 	readAcpMedia,
@@ -403,4 +404,15 @@ describe("antigravity units", () => {
 				recovered[0].acpImages,
 			]);
 		}));
+
+	test("sameProcessBirth tolerates small macOS lstart drift and rejects larger diffs", () => {
+		expect([
+			sameProcessBirth("Sat Dec 12 09:58:49 2026", "Sat Dec 12 09:58:49 2026"),
+			sameProcessBirth("Sat Dec 12 09:58:49 2026", "Sat Dec 12 09:58:50 2026"),
+			sameProcessBirth("Sat Dec 12 09:58:49 2026", "Sat Dec 12 09:58:46 2026"),
+			sameProcessBirth("Sat Dec 12 09:58:49 2026", "Sat Dec 12 09:59:00 2026"),
+			sameProcessBirth("2026-12-12T09:58:49.100Z", "2026-12-12T09:58:51.000Z"),
+			sameProcessBirth("invalid", "also-invalid"),
+		]).toEqual([true, true, true, false, true, false]);
+	});
 });

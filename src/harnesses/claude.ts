@@ -16,6 +16,7 @@ import {
 	skillFor,
 	type Undo,
 } from "../setup/actions.ts";
+import { claudeLimitsAction } from "../setup/claude-limits.ts";
 import {
 	editJson,
 	exists,
@@ -742,6 +743,7 @@ export const claude: HarnessDriver = {
 					path: ["crossSessionInbound"],
 				},
 			} satisfies Action,
+			...(claudeLimitsAction() ? [claudeLimitsAction()!] : []),
 			...claudeHookActions(ctx),
 			...skillFor("claude", join(configDir(), "skills"), ctx),
 		],

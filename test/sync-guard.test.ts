@@ -33,6 +33,8 @@ const CLI_ONLY: Record<string, string> = {
 		"folder hashes for setup's read-only checks: `pulsar setup` only (via setup/actions.ts)",
 	"setup/shim.ts":
 		"the `pulsar` command shim: setup and `--uninstall` only (via setup/actions.ts)",
+	"setup/claude-limits.ts":
+		"Claude statusLine setup action and `--claude-limits`: `pulsar setup` only (via harnesses/claude.ts)",
 	"setup/service.ts":
 		"install, remove and status run from `pulsar setup` and doctor; the daemon calls only serviceInstalledAsync and startService, which are async",
 	"win-command-sync.ts":

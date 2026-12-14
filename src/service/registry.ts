@@ -615,7 +615,7 @@ export class Registry {
 		const at = Date.now();
 		this.nativeTurnStatus.set(agent, { status: signal, at });
 		if (changed || agent.status !== signal)
-			this.applyLiveStatus(agent, signal, at);
+			this.applyLiveStatus(agent, signal, at, signal === "idle");
 	}
 
 	nativeStopRoot(agent: Agent) {
@@ -2266,11 +2266,12 @@ export class Registry {
 		agent: Agent,
 		status: "busy" | "idle" | "unknown",
 		since: number,
+		immediate = false,
 	) {
 		if (this.agents.get(agent.id) !== agent || agent.status === "gone") return;
 		if ((this.nativeTurnStatus.get(agent)?.at ?? 0) > since) return;
 		const at = Math.min(since, Date.now());
-		if (status === "busy") this.cancelIdle(agent.id);
+		if (status === "busy" || immediate) this.cancelIdle(agent.id);
 		else if (this.holdIdle(agent, status, at)) return;
 		const was = agent.status;
 		if (was === status) {

@@ -482,6 +482,8 @@ WHERE harness = ? AND session = ? AND (context_used IS NOT NULL OR (harness = 'a
 ORDER BY (path LIKE '%' || ? || '.jsonl') DESC, last_at DESC LIMIT 1`,
 			)
 			.get(harness, sessionId, sessionId) as Row | undefined;
+		const sessionModel = this.sessionModel(harness, sessionId);
+		const activeModel = agent.model ?? sessionModel;
 		return {
 			...(rows.length && {
 				period: {
@@ -498,8 +500,8 @@ ORDER BY (path LIKE '%' || ? || '.jsonl') DESC, last_at DESC LIMIT 1`,
 							window: Number(file.context_window) || null,
 						}
 					: null,
-			model: this.sessionModel(harness, sessionId),
-			limits: this.limits.forHarness(agent.harness),
+			model: sessionModel,
+			limits: this.limits.forHarness(agent.harness, undefined, activeModel),
 			...acpFields,
 		};
 	}

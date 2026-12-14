@@ -28,14 +28,18 @@ const CLAUDE_WINDOWS = [
 	"seven_day_sonnet",
 ] as const;
 
+export function claudeAccountPlan(state: unknown): string | null {
+	const planName = str(obj(obj(state)?.oauthAccount)?.planDisplayName);
+	return planName ? planName.slice(0, 40) : null;
+}
+
 export function claudeCachedLimits(state: unknown): LimitState[] {
 	const s = obj(state);
 	const cache = obj(s?.cachedUsageUtilization);
 	const u = obj(cache?.utilization);
 	const at = fin(cache?.fetchedAtMs);
 	if (!u || at === null) return [];
-	const planName = str(obj(s?.oauthAccount)?.planDisplayName);
-	const plan = planName ? planName.slice(0, 40) : null;
+	const plan = claudeAccountPlan(s);
 	const out: LimitState[] = [];
 	for (const key of CLAUDE_WINDOWS) {
 		const w = obj(u[key]);
@@ -61,16 +65,24 @@ export function claudeCachedLimits(state: unknown): LimitState[] {
 export async function readClaudeCached(
 	path: string,
 	seen: number | null,
-): Promise<{ mtime: number; limits: LimitState[] } | null> {
+): Promise<{
+	mtime: number;
+	limits: LimitState[];
+	plan: string | null;
+} | null> {
 	try {
 		const st = await stat(path);
 		const mtime = st.mtimeMs;
 		if (!st.isFile() || mtime === seen) return null;
-		if (st.size > 32 << 20) return { mtime, limits: [] };
+		if (st.size > 32 << 20) return { mtime, limits: [], plan: null };
 		const text = await readFile(path, "utf8");
 		const parsed = parseJsonSafe(text);
 		if (parsed === null && text.trim() !== "null") return null;
-		return { mtime, limits: claudeCachedLimits(parsed) };
+		return {
+			mtime,
+			limits: claudeCachedLimits(parsed),
+			plan: claudeAccountPlan(parsed),
+		};
 	} catch {
 		return null;
 	}

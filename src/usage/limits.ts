@@ -265,6 +265,87 @@ function readAnswered(store: Store): Record<string, number> {
 const readStates = (store: Store) =>
 	cleanLimits(metaJson<unknown>(store, STATE_KEY, []));
 
+export function limitMatchesModel(
+	limit: LimitState,
+	model: string | null | undefined,
+): boolean {
+	if (!model) return true;
+	const m = model.toLowerCase();
+	if (limit.harness === "antigravity") {
+		const family =
+			m.includes("gemini") || m.includes("orchestrator")
+				? "gemini"
+				: m.includes("claude") ||
+						m.includes("opus") ||
+						m.includes("sonnet") ||
+						m.includes("haiku") ||
+						m.includes("fable")
+					? "claude"
+					: m.includes("gpt") ||
+							m.includes("openai") ||
+							m.includes("codex") ||
+							/(?:^|[-_/\s])o[134](?:$|[-_/\s.])/.test(m)
+						? "gpt"
+						: null;
+		if (!family) return true;
+		const acc = limit.account.toLowerCase();
+		const win = limit.window.toLowerCase();
+		const plan = (limit.plan ?? "").toLowerCase();
+		const hasGemini =
+			acc === "gemini" || win.startsWith("gemini-") || plan.includes("gemini");
+		const hasClaude =
+			acc.includes("claude") ||
+			plan.includes("claude") ||
+			acc.includes("opus") ||
+			plan.includes("opus") ||
+			acc.includes("sonnet") ||
+			plan.includes("sonnet");
+		const hasGpt =
+			acc.includes("gpt") ||
+			plan.includes("gpt") ||
+			acc.includes("openai") ||
+			plan.includes("openai");
+		const is3p = win.startsWith("3p-") || hasClaude || hasGpt;
+		if (hasGemini && !is3p) return family === "gemini";
+		if (is3p && !hasGemini) {
+			if (hasClaude && !hasGpt) {
+				if (
+					(plan.includes("opus") ||
+						acc.includes("opus") ||
+						win.includes("opus")) &&
+					!plan.includes("sonnet") &&
+					!acc.includes("sonnet") &&
+					!win.includes("sonnet")
+				)
+					return m.includes("opus");
+				return family === "claude";
+			}
+			if (hasGpt && !hasClaude) return family === "gpt";
+			return family === "claude" || family === "gpt";
+		}
+		return true;
+	}
+	if (limit.harness === "claude") {
+		const win = limit.window.toLowerCase();
+		if (win.endsWith("_opus"))
+			return (
+				m.includes("opus") ||
+				(!m.includes("sonnet") && !m.includes("haiku") && !m.includes("fable"))
+			);
+		if (win.endsWith("_sonnet"))
+			return (
+				m.includes("sonnet") ||
+				(!m.includes("opus") && !m.includes("haiku") && !m.includes("fable"))
+			);
+		if (win.endsWith("_haiku"))
+			return (
+				m.includes("haiku") ||
+				(!m.includes("opus") && !m.includes("sonnet") && !m.includes("fable"))
+			);
+	}
+	return true;
+}
+
 export class Limits {
 	private readonly store: Store;
 	constructor(store: Store) {
@@ -286,11 +367,16 @@ export class Limits {
 			.sort((a, b) => b.at - a.at);
 	}
 
-	forHarness(harness: string, now = Date.now()): LimitState[] {
+	forHarness(
+		harness: string,
+		now = Date.now(),
+		model?: string | null,
+	): LimitState[] {
 		return this.local(now).filter(
 			(s) =>
 				s.harness === harness &&
-				((s.reached && !s.cached) || now - s.at <= freshness(s)),
+				((s.reached && !s.cached) || now - s.at <= freshness(s)) &&
+				limitMatchesModel(s, model),
 		);
 	}
 

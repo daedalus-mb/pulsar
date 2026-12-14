@@ -8,6 +8,7 @@ import {
 	planText,
 	reachedText,
 	resetText,
+	sortLimits,
 	usedText,
 	warningText,
 	worst,
@@ -106,5 +107,56 @@ test("limits formatting, blocking, thresholds, and worst selection", () => {
 		"Pro",
 		"Test Plan",
 		null,
+	]);
+
+	const grouped = sortLimits([
+		l(1, {
+			harness: "antigravity",
+			account: "gemini",
+			window: "gemini-weekly",
+			label: "Weekly",
+			plan: "Gemini Models",
+		}),
+		l(100, {
+			harness: "antigravity",
+			account: "claude-and-gpt-models",
+			window: "3p-weekly",
+			label: "Weekly",
+			plan: "Claude and GPT models",
+		}),
+		l(1, {
+			harness: "antigravity",
+			account: "gemini",
+			window: "gemini-5h",
+			label: "5-hour",
+			plan: "Gemini Models",
+		}),
+		l(0, {
+			harness: "antigravity",
+			account: "claude-and-gpt-models",
+			window: "3p-5h",
+			label: "5-hour",
+			plan: "Claude and GPT models",
+		}),
+		l(40, {
+			harness: "codex",
+			account: "codex",
+			window: "m300",
+			label: "5-hour",
+		}),
+		l(80, {
+			harness: "codex",
+			account: "codex",
+			window: "m10080",
+			label: "Weekly",
+		}),
+	]);
+	expect(grouped.map((x) => `${x.harness}:${x.account}:${x.window}`)).toEqual([
+		"antigravity:claude-and-gpt-models:3p-weekly",
+		"antigravity:claude-and-gpt-models:3p-5h",
+		"antigravity:gemini:gemini-5h",
+		"antigravity:gemini:gemini-weekly",
+		"codex:codex:m10080",
+		"codex:codex:m300",
 	]);
 });

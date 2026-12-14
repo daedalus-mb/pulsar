@@ -1,8 +1,49 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { configDir } from "../harnesses/claude-ident.ts";
+import type { Action } from "./actions.ts";
 import { editJson, getPath, readJsonc } from "./files.ts";
+import { tilde } from "./shared.ts";
 import { shimPath } from "./shim.ts";
+
+export function claudeLimitsCommand(bin = shimPath()): string {
+	const quoted = `'${bin.replaceAll("'", "'\\''")}'`;
+	return `${quoted} hook claude-limits`;
+}
+
+export function isOurClaudeStatusLine(status: unknown): boolean {
+	const type = getPath(status, ["type"]);
+	const command = getPath(status, ["command"]);
+	return (
+		(type === undefined || type === "command") &&
+		typeof command === "string" &&
+		command.trimEnd().endsWith(" hook claude-limits")
+	);
+}
+
+export function claudeLimitsAction(
+	file = join(configDir(), "settings.json"),
+	bin = shimPath(),
+): Action | null {
+	const path = ["statusLine"];
+	const status = getPath(readJsonc(file, true), path);
+	if (status !== undefined && !isOurClaudeStatusLine(status)) return null;
+	const value = { type: "command", command: claudeLimitsCommand(bin) };
+	return {
+		client: "claude",
+		kind: "setting",
+		describe: `set statusLine in ${tilde(file)} for usage limits`,
+		apply: () => editJson(file, path, value),
+		check: () => {
+			const current = getPath(readJsonc(file, true), path);
+			return (
+				getPath(current, ["type"]) === value.type &&
+				getPath(current, ["command"]) === value.command
+			);
+		},
+		undo: { type: "json", file, path },
+	};
+}
 
 export function configureClaudeLimits(
 	remove: boolean,
@@ -12,15 +53,17 @@ export function configureClaudeLimits(
 ) {
 	const path = ["statusLine"];
 	const status = getPath(readJsonc(file, true), path);
-	const quoted = `'${bin.replaceAll("'", "'\\''")}'`;
-	const command = `${quoted} hook claude-limits`;
-	const ours = getPath(status, ["command"]) === command;
+	const command = claudeLimitsCommand(bin);
+	const ours = isOurClaudeStatusLine(status);
+	const current =
+		getPath(status, ["type"]) === "command" &&
+		getPath(status, ["command"]) === command;
 	if (remove) {
 		if (ours && !dry) editJson(file, path, undefined);
 		return 0;
 	}
-	if (ours) return 0;
-	if (status !== undefined) {
+	if (current) return 0;
+	if (status !== undefined && !ours) {
 		console.error(
 			"Claude Code already has a status line. Pipe a copy of its JSON to pulsar hook claude-limits.",
 		);

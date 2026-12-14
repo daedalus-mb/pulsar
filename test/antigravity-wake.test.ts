@@ -546,3 +546,100 @@ test.skipIf(process.platform === "win32")(
 	},
 	45_000,
 );
+
+test.skipIf(process.platform === "win32")(
+	"Stop hook bypasses idleSettleMs for active wake relay & hook hints once when wake is inactive",
+	async () => {
+		const { daemon, home, cleanup } = await startDaemon();
+		daemon.service.registry.idleSettleMs = 4000;
+		const origHome = process.env.HOME;
+		process.env.HOME = home;
+		const helper = writeFakeAgentapi(home);
+		const calls = join(home, "calls.jsonl");
+		const host = await spawnAgyLockHolder(home, agyLockPath(home, sessionId));
+		const env = {
+			...process.env,
+			ANTIGRAVITY_LS_ADDRESS: "fixture",
+			ANTIGRAVITY_CONVERSATION_ID: sessionId,
+			ANTIGRAVITY_AGENTAPI_EXE: helper,
+			WAKE_FIXTURE_CALLS: calls,
+		};
+		const unbound = { ANTIGRAVITY_LS_ADDRESS: "" };
+		const hook = (
+			event: string,
+			extraEnv: NodeJS.ProcessEnv = unbound,
+			inv = 0,
+			data: Record<string, unknown> = {},
+		) =>
+			runAgyHook({
+				env: { ...env, ...extraEnv },
+				payload: {
+					hookEventName: event,
+					conversationId: sessionId,
+					invocationNum: inv,
+					...data,
+				},
+			});
+		const op = await operator();
+		let mcp: DaemonClient | undefined;
+		try {
+			const native = await agentClient(
+				registration({
+					harness: "antigravity",
+					role: "mcp",
+					pid: host.pid,
+					sessionId,
+					cwd: home,
+				}),
+			);
+			mcp = native.client;
+			const id = native.agent.id;
+			const send = (body: string, priority = "normal") =>
+				op.call<{ message: { id: string }; receipts: Receipt[] }>("send", {
+					to: `agent:${id}`,
+					body,
+					priority,
+				});
+
+			await send("first without wake", "urgent");
+			const first = await hook("PreInvocation", unbound, 1);
+			expect(first.injectSteps[0].userMessage).toContain(
+				"Antigravity wake is not active for this process",
+			);
+
+			await send("second without wake", "urgent");
+			const second = await hook("PreInvocation", unbound, 2);
+			expect(second.injectSteps[0].userMessage).not.toContain(
+				"Antigravity wake is not active for this process",
+			);
+
+			await hook("SessionStart", {}, 3);
+			await until(() => daemon.service.registry.get(id)?.reach === "push");
+
+			await hook("PreInvocation", unbound, 4);
+			expect(daemon.service.registry.get(id)?.status).toBe("busy");
+
+			const next = await send("answer while busy");
+			expect(next.receipts[0]?.via).toBe("pulsar-next-turn");
+
+			await hook("Stop", unbound, 0, cleanStop);
+			expect(daemon.service.registry.get(id)?.status).toBe("idle");
+			await until(
+				() =>
+					daemon.service.store.receipt(next.message.id, id)?.state ===
+						"delivered" &&
+					daemon.service.store.receipt(next.message.id, id)?.via ===
+						"native-wake",
+				2000,
+			);
+		} finally {
+			host.close();
+			mcp?.close();
+			op.close();
+			await daemon.stop();
+			restoreEnv("HOME", origHome);
+			cleanup();
+		}
+	},
+	30_000,
+);

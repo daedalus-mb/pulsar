@@ -124,9 +124,7 @@ permission policy, then continue the user's task.
 
     if [ -n "$ANTIGRAVITY_LS_ADDRESS" ]; then pulsar ls >/dev/null; fi
 `,
-] as const;
-
-const wakeRule = `---
+	`---
 trigger: always_on
 ---
 
@@ -135,6 +133,21 @@ once per conversation on the first turn that loads this rule to register this
 session for Pulsar wake and mid-turn delivery. Run it outside the terminal
 sandbox (\`BypassSandbox: true\`) when sandboxing is enabled, then continue the
 user's task.
+
+    pulsar wake
+`,
+] as const;
+
+const wakeRule = `---
+trigger: always_on
+---
+
+When working in an interactive Antigravity CLI conversation, run \`pulsar wake\`
+once per Antigravity process — on the first turn of a new or resumed
+conversation, or whenever Pulsar reports that wake is not active — to register
+this session for wake and mid-turn delivery. Run it outside the terminal sandbox
+(\`BypassSandbox: true\`) when sandboxing is enabled, then continue the user's
+task.
 
     pulsar wake
 `;
