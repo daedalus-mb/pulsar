@@ -273,7 +273,11 @@ export function startBridge(firstHello?: Promise<Hello>) {
 	const recentMount = keyedMounts();
 	effect(() => {
 		const wanted = new Map<string, () => () => void>();
-		if (route.value.view === "home")
+		const current = route.value;
+		if (
+			current.view === "home" ||
+			(current.view === "page" && current.name === "search")
+		)
 			wanted.set("recent", () => mount(defs.recent()));
 		recentMount(wanted);
 	});

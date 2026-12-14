@@ -133,7 +133,13 @@ function Overview({
 				aria-label={REVIEW_TAB_LABEL[tab]}
 				className="grid gap-3 min-w-0"
 			>
-				{tab === "summary" && <Summary r={r} onFiles={() => setTab("files")} />}
+				{tab === "summary" && (
+					<Summary
+						r={r}
+						onFiles={() => setTab("files")}
+						onChecks={() => setTab("checks")}
+					/>
+				)}
 				{tab === "files" &&
 					(!r.files.length ? (
 						<p className="prv-empty m-0 px-5 py-4 text-muted-foreground text-[13px]">

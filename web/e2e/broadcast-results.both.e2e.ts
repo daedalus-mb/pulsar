@@ -87,14 +87,15 @@ test("saved broadcast pages recipients, persists selection across reload, and op
 			: {
 					agentId: target,
 					agentName: "Auth",
+					reply: "Verified the migration",
 					machine: "studio",
-					state: "read",
+					state: "replied",
 				};
 		return route.fulfill({
 			json: {
 				message: { id: "report-one", body: "Review the migration" },
 				total: 2,
-				totals: { read: 1, held: 1 },
+				totals: { replied: 1, held: 1 },
 				items: [row],
 				replies: [],
 				nextCursor: cursor ? null : "page-two",
@@ -107,6 +108,11 @@ test("saved broadcast pages recipients, persists selection across reload, and op
 	).toBeVisible();
 	await page.getByRole("button", { name: "Load more recipients" }).click();
 	const billing = page.getByRole("checkbox", { name: /Billing/ });
+	const replies = page.getByRole("button", { name: "Replies only" });
+	await replies.click();
+	await expect(billing).toHaveCount(0);
+	await expect(page.getByText("Verified the migration")).toBeVisible();
+	await replies.click();
 	await billing.check();
 	expect(cursors).toContain("page-two");
 	await page.reload();

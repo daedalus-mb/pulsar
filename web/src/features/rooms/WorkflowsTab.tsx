@@ -1,7 +1,7 @@
 import { WorkflowIcon } from "lucide-react";
 import { api } from "../../api/client.ts";
 import type { WorkflowInfo, WorkflowRunInfo } from "../../api/types.ts";
-import { ago, plural } from "../../ds/index.ts";
+import { ago } from "../../ds/index.ts";
 import { useFlightDeckAction } from "./FlightDeckBody.tsx";
 import { pillTone, runLabel } from "./LanesTab.tsx";
 
@@ -36,8 +36,7 @@ export function WorkflowsTab({
 	return (
 		<>
 			<div className="ds-muted">
-				Durable TypeScript/JS workflow scripts stored in{" "}
-				<code>~/.local/state/pulsar/workflows/</code> (outside project repos).
+				Run a script from <code>~/.local/state/pulsar/workflows/</code>.
 			</div>
 			<div className="ds-stack gap-2">
 				{workflows.length === 0 ? (
@@ -47,11 +46,11 @@ export function WorkflowsTab({
 						<div key={w.name} className="fd-card" data-workflow-name={w.name}>
 							<div className="fd-card-head">
 								<div>
-									<div className="fd-title">workflow:{w.name}</div>
+									<div className="fd-title">{w.name}</div>
 									{w.description && (
 										<div className="fd-sub">{w.description}</div>
 									)}
-									<div className="ds-muted">{w.path}</div>
+									<code className="fd-path">{w.path}</code>
 								</div>
 								<button
 									type="button"
@@ -69,15 +68,13 @@ export function WorkflowsTab({
 			</div>
 			{wfRuns.length > 0 && (
 				<section className="ds-stack gap-2" aria-label="Workflow runs">
-					<h2 className="ds-label-cap m-0">
-						Recent runs ({plural(wfRuns.length, "run")})
-					</h2>
+					<h2 className="ds-label-cap m-0">Recent runs ({wfRuns.length})</h2>
 					{wfRuns.map((r) => (
 						<div key={r.id} className="fd-card">
 							<div className="fd-card-head">
 								<div>
-									<span className="fd-title">workflow:{r.name}</span>{" "}
-									<span className="ds-muted">({r.id})</span>
+									<span className="fd-title">{r.name}</span>{" "}
+									<code className="fd-path">{r.id}</code>
 								</div>
 								<span className={pillTone(r.status)}>
 									{runLabel(r.status)}{" "}
@@ -85,10 +82,18 @@ export function WorkflowsTab({
 								</span>
 							</div>
 							<div className="ds-muted">Started {ago(r.startedAt)}</div>
-							{(r.stdout || r.stderr) && (
-								<pre className="m-0 p-2 rounded-[var(--ds-radius-md)] bg-[var(--ds-bg-sunken)] font-mono text-[length:var(--ds-text-caption)] overflow-x-auto whitespace-pre-wrap break-words">
-									{(r.stdout || r.stderr).trim()}
-								</pre>
+							{[r.stdout, r.stderr].map(
+								(output, i) =>
+									output && (
+										<pre
+											key={i}
+											role="group"
+											aria-label={i ? "Standard error" : "Standard output"}
+											className="m-0 p-2 rounded-[var(--ds-radius-md)] bg-[var(--ds-bg-sunken)] font-mono text-[length:var(--ds-text-caption)] overflow-x-auto whitespace-pre-wrap break-words"
+										>
+											{output.trim()}
+										</pre>
+									),
 							)}
 						</div>
 					))}

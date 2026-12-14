@@ -2,7 +2,10 @@ import { Searchbar } from "konsta/react";
 import { MessageSquareTextIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { PageProps } from "../../lib/registry.tsx";
-import { can } from "../../lib/store.ts";
+import { navigate } from "../../lib/router.ts";
+import { observer } from "../../lib/signals.ts";
+import { can, recent } from "../../lib/store.ts";
+import { AgentRowView } from "../../mobile/rows.tsx";
 import { GroupedList, ListItem } from "../../mobile/ui/GroupedList.tsx";
 import { PageShell } from "../../mobile/ui/PageShell.tsx";
 import { searchable } from "./api.ts";
@@ -17,7 +20,27 @@ import {
 import { SavedCoverage } from "./SavedCoverage.tsx";
 import "../../mobile/home.css";
 
-export default function SearchPage({ params }: PageProps) {
+function RecentConversations() {
+	const rows = [...recent.value]
+		.sort((a, b) => b.lastSeen - a.lastSeen)
+		.slice(0, 5);
+	if (!rows.length) return null;
+	return (
+		<GroupedList title="Recent conversations" className="msr-recent">
+			{rows.map((a) => (
+				<ListItem
+					key={a.id}
+					link
+					linkComponent="button"
+					title={<AgentRowView a={a} withPlace />}
+					onClick={() => navigate({ view: "agent", id: a.id })}
+				/>
+			))}
+		</GroupedList>
+	);
+}
+
+export default observer(function SearchPage({ params }: PageProps) {
 	const [q, setQ] = useState(params.q ?? "");
 	const [query, setQuery] = useState(q.trim());
 	useEffect(() => {
@@ -46,7 +69,7 @@ export default function SearchPage({ params }: PageProps) {
 					</label>
 					<Searchbar
 						inputId="p-search-q"
-						placeholder="Search conversations and messages"
+						placeholder="Search conversations"
 						value={q}
 						onInput={(e: React.FormEvent<HTMLInputElement>) =>
 							changeQuery(e.currentTarget.value)
@@ -62,17 +85,19 @@ export default function SearchPage({ params }: PageProps) {
 					<SavedSessions query={query} />
 				</>
 			)}
-			{result.kind === "idle" && (
-				<div className="p-empty msr-empty">
-					<MessageSquareTextIcon />
-					<h3>Search Messages</h3>
-					<p>
-						{off
-							? "Message search is off on this machine."
-							: "Search your messages and agent replies with at least three letters."}
-					</p>
-				</div>
-			)}
+			{!q.trim() && !off && <RecentConversations />}
+			{result.kind === "idle" &&
+				(off || !!q.trim() || !recent.value.length) && (
+					<div className="p-empty msr-empty">
+						<MessageSquareTextIcon />
+						<h3>Search Messages</h3>
+						<p>
+							{off
+								? "Message search is off on this machine."
+								: "Enter at least three characters to search messages."}
+						</p>
+					</div>
+				)}
 			{result.kind === "done" && result.res.hits.length > 0 && (
 				<GroupedList title="Messages">
 					{result.res.hits.map((hit) => (
@@ -155,4 +180,4 @@ export default function SearchPage({ params }: PageProps) {
 			)}
 		</PageShell>
 	);
-}
+});

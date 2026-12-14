@@ -794,9 +794,11 @@ function DraftImpl({
 			data-testid="launch-draft"
 		>
 			<div className="ld-body flex-1 min-h-0 flex flex-col items-center justify-center gap-[18px] px-4 py-6">
-				<div className="max-w-[760px] text-center">
+				<div className="ld-target max-w-[760px] text-center">
 					<h1 className="ld-headline m-0 text-2xl sm:text-[30px] leading-[1.35] font-normal tracking-(--ds-tracking-title) text-foreground">
-						<span className="text-(--ds-text-2)">Start an agent in</span>{" "}
+						<span className="text-(--ds-text-2)">
+							{mobile ? "Project" : "Start an agent in"}
+						</span>{" "}
 						<Picker
 							label="Project"
 							variant="hero"
@@ -824,7 +826,9 @@ function DraftImpl({
 								</button>
 							)}
 						/>{" "}
-						<span className="text-(--ds-text-2)">on</span>{" "}
+						<span className="text-(--ds-text-2)">
+							{mobile ? "Machine" : "on"}
+						</span>{" "}
 						<Picker
 							label="Machine"
 							variant="hero"
@@ -844,7 +848,7 @@ function DraftImpl({
 				</div>
 				{profiles.length > 0 && (
 					<div
-						className="ld-chips flex max-w-[760px] flex-wrap items-center justify-center gap-1.5"
+						className="ld-profiles"
 						role="group"
 						aria-label="Launch profiles"
 					>
@@ -854,7 +858,7 @@ function DraftImpl({
 								className="lp-chip"
 								onClick={() => dispatch({ type: "profile", profile: null })}
 							>
-								Custom / None
+								Clear profile
 							</button>
 						)}
 						{profiles.map((p) => {
@@ -863,7 +867,7 @@ function DraftImpl({
 								<button
 									key={p.id}
 									type="button"
-									className={`lp-chip${active ? " border-primary! bg-(--ds-primary-soft)! text-primary!" : ""}`}
+									className="ld-profile"
 									aria-pressed={active}
 									title={
 										[
@@ -876,7 +880,23 @@ function DraftImpl({
 									}
 									onClick={() => dispatch({ type: "profile", profile: p })}
 								>
-									<span className="ds-ellipsis">{p.name}</span>
+									{p.harness ? (
+										<HarnessGlyph harness={p.harness} size={20} />
+									) : (
+										<TerminalIcon aria-hidden="true" />
+									)}
+									<span>
+										<strong>{p.name}</strong>
+										<small>
+											{[
+												p.harness,
+												p.model,
+												p.worktree ? "New worktree" : "Current checkout",
+											]
+												.filter(Boolean)
+												.join(" · ")}
+										</small>
+									</span>
 								</button>
 							);
 						})}

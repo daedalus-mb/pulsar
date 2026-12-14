@@ -387,3 +387,31 @@ Critique:
   by default; `messageActions` lets each platform surface actions (phone:
   long-press action sheet with Copy for every turn; desktop: its own
   hover/focus button). Turns carry `data-msg-id`.
+
+## Workflow review after 2.6.0
+
+This pass used the built app with the local mock fleet. The review covered
+the phone and desktop routes, including direct links, light and dark
+appearance, and the small phone layouts. Machine names, requests, counts
+and costs in these fixtures are synthetic.
+
+| View | Problem | Design decision |
+| --- | --- | --- |
+| New agent | Profiles hid their effects in hover text. The desktop prompt sat far from the setup controls. | Show the harness, model when specified, and checkout policy on each profile. Group the prompt with its options. Label project and machine separately on phones. |
+| Needs You | Finding a request meant scanning many similar rows. | Filter by agent, machine, request title, tool or type. Keep the matching count visible and preserve groups. |
+| Search | A cold phone link opened on an instruction screen. | Fetch recent conversations on entry and show them until the user types. |
+| Files | The desktop directory repeated the navigation tree. | Make the current directory filterable and keep tree navigation intact. Reserve the field's height while loading. |
+| Rooms | A duplicate create button and two wrapping toolbars competed with the room list. | Keep creation in the phone header. Separate shortcuts from filters and use a single preview per room. |
+| Room conversation | Long rosters pushed messages below the fold. | Fold the roster on phones. Give the latest message a direct jump and preserve access to the goal and pins. |
+| Flight Deck | Lanes emphasized slugs. Schedules buried the next run. Workflow errors could disappear behind normal output. | Lead with lane titles and completion, show the next run date and time, and preserve both output streams. |
+| PR review | Files, threads and checks looked like incidental metadata. | Group the counts, link files and checks, and show revision-specific review progress. |
+| Hand off | The destination sat below the editor even in a wide pane. | Keep both steps in view when the pane has room. Show the character count when editing. |
+| Diagnostics | Readers had to count problems and missing reports by hand. | Separate reporting coverage from check outcomes. Missing reports never count as passes. |
+| Broadcast results | It was difficult to distinguish replies from delivery states. | Show loaded coverage and a replies-only filter. Keep selection independent of the filter. |
+| Voice | Small pills and a bare checkbox were difficult to tap. | Use a grouped switch, a segmented speed control and a preview action. |
+
+The agent pool, chat, Catch up, changes, usage, broadcast composer,
+hosted task browser and settings index already separate primary actions
+from details. Keep their overall layouts. Test both narrow and wide panes
+whenever a shared style changes. Check light and dark appearance, long
+labels, the empty state, loading geometry, and the route back.

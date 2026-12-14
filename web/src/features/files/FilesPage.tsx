@@ -11,6 +11,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { api } from "../../api/client.ts";
 import type { FileContent, FileEntry, FileTree } from "../../api/types.ts";
 import { useChangesPeek } from "../../changes/data.ts";
+import { FilterSkeleton, useListFilter } from "../../components/ListFilter.tsx";
 import { ContentSkeleton } from "../../components/ui/ContentSkeleton.tsx";
 import { Btn, Msg } from "../../components/ui/kit.tsx";
 import { queryClient, useLiveEvent } from "../../data/hooks.ts";
@@ -269,7 +270,14 @@ export function FolderPlaceholder({
 	if (isError) return <Msg role="alert" text="Couldn't read this folder." />;
 	if (!tree)
 		return (
-			<ContentSkeleton layout="rows" rowClass="fv-row" label="Loading folder" />
+			<>
+				<FilterSkeleton />
+				<ContentSkeleton
+					layout="rows"
+					rowClass="fv-row"
+					label="Loading folder"
+				/>
+			</>
 		);
 	if (!tree.available)
 		return (
@@ -288,16 +296,25 @@ export function FolderPlaceholder({
 function FolderList({ agentId, path, replace }: NavP) {
 	const q = useTree(agentId, path);
 	const t = q.data;
+	const { field, matches } = useListFilter(
+		t?.entries ?? [],
+		"Filter this folder",
+		(e) => e.name,
+	);
 	const empty = FolderPlaceholder({ isError: q.isError, tree: t });
 	if (empty || !t) return empty;
 	return (
 		<>
+			{field}
+			{!matches.length && (
+				<p className="ds-muted text-center">No matching files</p>
+			)}
 			<ul
 				className="list-none m-0 p-0"
 				aria-label="Files"
 				onKeyDown={(e) => moveFileFocus(e, ".fv-row")}
 			>
-				{t.entries.map((e) => (
+				{matches.map((e) => (
 					<li key={e.path}>
 						<Btn
 							cls="fv-row"
@@ -595,7 +612,7 @@ export function FilesDesktop(props: PageProps) {
 					aria-label={isDir ? "Folder" : "File"}
 				>
 					{isDir ? (
-						<FolderList agentId={agentId} path={path} replace />
+						<FolderList key={path} agentId={agentId} path={path} replace />
 					) : (
 						<FileBody
 							agentId={agentId}

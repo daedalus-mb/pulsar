@@ -116,8 +116,8 @@ export const RoomsPhone = observer(function RoomsPhone({
 				}
 			>
 				<div className="flex flex-col gap-3 p-3 min-w-0">
-					<div className="flex items-center gap-2 flex-wrap">
-						<RoomActionButtons newLabel="New" onModal={data.setModal} />
+					<div className="rooms-shortcuts">
+						<RoomActionButtons onModal={data.setModal} />
 					</div>
 
 					<RoomFilterBar

@@ -69,7 +69,17 @@ test.describe("PR review", () => {
 			await contrastFailures(page, phone ? ".prv-phone *" : ".prv-page *"),
 		).toEqual([]);
 		const tabs = view.getByRole("tablist", { name: "Review" });
-		await tabs.getByRole("tab", { name: /^Checks/ }).click();
+		await expect(
+			view.getByRole("progressbar", { name: "Files reviewed" }),
+		).toHaveAttribute("value", "0");
+		await view
+			.locator(".prv-stats")
+			.getByRole("button", { name: /failing/ })
+			.click();
+		await expect(tabs.getByRole("tab", { name: /^Checks/ })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
 		await expect(view.locator(".g-check")).toHaveCount(3);
 		await tabs.getByRole("tab", { name: /^Files/ }).click();
 

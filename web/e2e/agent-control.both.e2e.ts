@@ -90,10 +90,11 @@ test.describe("Agent control, checkpoints & attribution", () => {
 			await route.fulfill({
 				response: res,
 				json: {
-					items: [codex, ...body.items.filter((x) => x.id !== codexId)].slice(
-						0,
-						10,
-					),
+					// The phone rail ranks by activity even when the server returns a different order.
+					items: [
+						{ ...codex, lastSeen: Date.now() },
+						...body.items.filter((x) => x.id !== codexId),
+					].slice(0, 10),
 				},
 			});
 		});

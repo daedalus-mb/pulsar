@@ -307,3 +307,25 @@ export function DiagnosticsSkew({
 		</div>
 	);
 }
+
+export function FleetSummary({ machines }: { machines: MachineRow[] }) {
+	if (!machines.length) return null;
+	const reported = machines.filter((m) => m.report);
+	const checks = reported.flatMap((m) => m.report?.checks ?? []);
+	return (
+		<div className="diag-overview">
+			<div>
+				<strong>
+					{reported.length} / {machines.length}
+				</strong>
+				Reporting
+			</div>
+			{(["bad", "note", "ok"] as const).map((level) => (
+				<div key={level} className={`is-${level}`}>
+					<strong>{checks.filter((c) => c.level === level).length}</strong>
+					{{ bad: "Problems", note: "Notes", ok: "Passed" }[level]}
+				</div>
+			))}
+		</div>
+	);
+}

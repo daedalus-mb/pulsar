@@ -206,14 +206,18 @@ export function ThreadsTruncated({ r }: { r: GitPrReview }) {
 export function Summary({
 	r,
 	onFiles,
+	onChecks,
 }: {
 	r: GitPrReview;
 	onFiles: () => void;
+	onChecks: () => void;
 }) {
+	const progress = useReviewProgress(r);
+	const reviewed = r.files.filter((f) => progress.has(f.path)).length;
 	const open = r.threads.filter((t) => !t.resolved).length;
 	const sum = checksSummary(r.checks);
 	return (
-		<div className="grid gap-4">
+		<div className="prv-overview grid gap-4">
 			<ul
 				className="prv-stats flex flex-wrap gap-x-4 gap-y-1.5 m-0 p-0 list-none text-[13px] text-[var(--ds-text-2)]"
 				aria-label="At a glance"
@@ -229,8 +233,25 @@ export function Summary({
 					{r.threadsTruncated ? "+" : ""} open{" "}
 					{open === 1 && !r.threadsTruncated ? "thread" : "threads"}
 				</li>
-				<li className={`g-sum ${sum.tone}`}>{sum.text}</li>
+				<li className={`g-sum ${sum.tone}`}>
+					<Btn cls="prv-check-link" onClick={onChecks}>
+						{sum.text}
+					</Btn>
+				</li>
 			</ul>
+			{r.files.length > 0 && r.head && (
+				<div className="prv-progress">
+					<span>
+						{reviewed} of {r.files.length} {r.truncated ? "shown " : ""}files
+						reviewed
+					</span>
+					<progress
+						aria-label="Files reviewed"
+						value={reviewed}
+						max={r.files.length}
+					/>
+				</div>
+			)}
 			<ThreadsTruncated r={r} />
 			<section aria-label="Description" className="prv-sec">
 				<h3 className="ds-label-cap mb-1.5">Description</h3>
@@ -816,7 +837,7 @@ export function ReviewForm({
 		<div className={`prv-form grid gap-3${mobile ? " mobile" : ""}`}>
 			{stale && (
 				<StaleBanner
-					text="Review the updated code before submitting."
+					text="The pull request changed — review the new code before submitting."
 					action="Use draft on this revision"
 					disabled={!r.head || busy}
 					onUse={() => {

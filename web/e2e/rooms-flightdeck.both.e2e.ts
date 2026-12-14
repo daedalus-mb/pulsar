@@ -48,8 +48,15 @@ test.describe("Rooms, Swarm Boards & Flight Deck", () => {
 		// WebKit rounds fractional button edges in IntersectionObserver.
 		await expect(send).toBeInViewport({ ratio: 0.999 });
 		const last = scope.locator(".rooms-msg").last();
-		if (phone) await last.scrollIntoViewIfNeeded();
-		else {
+		if (phone) {
+			const members = scope.locator(".rooms-tools summary");
+			await members.click();
+			await expect(
+				scope.getByRole("group", { name: "Room roster" }),
+			).toBeVisible();
+			await members.click();
+			await scope.getByRole("button", { name: "Latest", exact: true }).click();
+		} else {
 			await scope.locator(".rooms-scroll").hover();
 			await page.mouse.wheel(0, 5000);
 		}

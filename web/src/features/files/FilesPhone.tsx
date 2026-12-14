@@ -1,6 +1,7 @@
 import { Block, Button, List, ListItem } from "konsta/react";
 import { CopyIcon, FileDiffIcon } from "lucide-react";
 import type { FileContent } from "../../api/types.ts";
+import { FilterSkeleton, useListFilter } from "../../components/ListFilter.tsx";
 import { Skeleton, SkeletonText } from "../../components/ui/skeleton.tsx";
 import { fileRoute } from "../../lib/file-links.ts";
 import type { PageProps } from "../../lib/registry.tsx";
@@ -74,29 +75,41 @@ function Actions({
 function FolderList({ agentId, path }: { agentId: string; path: string }) {
 	const q = useTree(agentId, path);
 	const t = q.data;
+	const { field, matches } = useListFilter(
+		t?.entries ?? [],
+		"Filter this folder",
+		(e) => e.name,
+	);
 	if (q.isPending)
 		return (
-			<List
-				strong
-				inset
-				className="fv-klist ds-sk-group"
-				role="status"
-				aria-busy="true"
-				aria-label="Loading folder"
-			>
-				{([4, 6, 3, 7, 5, 8] as const).map((w) => (
-					<ListItem
-						key={w}
-						media={<Skeleton className="fv-icon" />}
-						title={<SkeletonText w={w} />}
-					/>
-				))}
-			</List>
+			<>
+				<FilterSkeleton />
+				<List
+					strong
+					inset
+					className="fv-klist ds-sk-group"
+					role="status"
+					aria-busy="true"
+					aria-label="Loading folder"
+				>
+					{([4, 6, 3, 7, 5, 8] as const).map((w) => (
+						<ListItem
+							key={w}
+							media={<Skeleton className="fv-icon" />}
+							title={<SkeletonText w={w} />}
+						/>
+					))}
+				</List>
+			</>
 		);
 	const empty = FolderPlaceholder({ isError: q.isError, tree: t });
 	if (empty) return empty;
 	return (
 		<>
+			{field}
+			{!matches.length && (
+				<p className="ds-muted text-center">No matching files</p>
+			)}
 			<List
 				strong
 				inset
@@ -105,7 +118,7 @@ function FolderList({ agentId, path }: { agentId: string; path: string }) {
 				aria-label="Files"
 				onKeyDown={(e) => moveFileFocus(e, "button")}
 			>
-				{t!.entries.map((e) => (
+				{matches.map((e) => (
 					<ListItem
 						key={e.path}
 						link
@@ -169,7 +182,7 @@ export default function FilesPhone(props: PageProps) {
 					/>
 				</div>
 				{isDir ? (
-					<FolderList agentId={agentId} path={path} />
+					<FolderList key={path} agentId={agentId} path={path} />
 				) : (
 					<FileBody
 						agentId={agentId}

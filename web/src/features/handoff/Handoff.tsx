@@ -263,7 +263,8 @@ function HandoffReview({
 					onChange={(e) => setBody(e.currentTarget.value)}
 				/>
 				<p className="handoff-hint">
-					Add instructions for the next agent, who can read this conversation.
+					<span>{body.length.toLocaleString()} / 16,000</span>
+					The next agent can read this conversation.
 				</p>
 				<div className="flex flex-wrap gap-x-4 gap-y-2">
 					<Btn
@@ -447,8 +448,8 @@ export const HandoffReviewView = observer(({ params }: PageProps) => {
 
 export default function HandoffDesktop(props: PageProps) {
 	return (
-		<section className="d-page">
-			<h1>Hand off</h1>
+		<section className="d-page handoff-page">
+			<h1 className="d-title">Hand off</h1>
 			<HandoffReviewView {...props} />
 		</section>
 	);

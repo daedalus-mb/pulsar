@@ -146,3 +146,6 @@ html[data-platform="phone"] .msr-find.is-phone {
 		@apply text-[13px];
 	}
 }
+.p-search-page section:has(.msr-recent) .k-block-title {
+	margin: 20px 16px 10px;
+}

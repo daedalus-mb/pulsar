@@ -149,3 +149,76 @@
 .prv-pop {
 	width: min(420px, calc(100vw - 32px));
 }
+.prv-overview {
+	width: min(100%, 850px);
+	margin-inline: auto;
+	.prv-stats {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 6px;
+	}
+	.prv-stats li {
+		border-radius: var(--ds-radius-lg);
+		border: 1px solid var(--ds-border);
+		background: var(--ds-surface);
+		text-align: center;
+		display: grid;
+		align-items: center;
+		line-height: 1.3;
+		font-size: var(--ds-text-secondary);
+		font-weight: 550;
+		overflow-wrap: anywhere;
+		min-height: 52px;
+	}
+	.prv-stats button {
+		text-align: center;
+		justify-content: center;
+		width: 100%;
+		height: 100%;
+		cursor: pointer;
+		background: none;
+		border: 0;
+		color: inherit;
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+	.prv-stats li:first-child {
+		color: var(--ds-link);
+	}
+	.prv-sec {
+		border-radius: var(--ds-radius-lg);
+		background: var(--ds-surface);
+		border: 1px solid var(--ds-border);
+		padding: clamp(14px, 2vw, 24px);
+	}
+	.prv-sec h3 {
+		margin-bottom: 12px;
+	}
+	.prv-sec p {
+		line-height: 1.6;
+	}
+}
+.prv-progress {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	font-size: var(--ds-text-secondary);
+	color: var(--ds-text-2);
+}
+.prv-progress progress {
+	flex: 1;
+	min-width: 44px;
+	accent-color: var(--ds-success);
+	appearance: none;
+	height: 6px;
+	border: none;
+	border-radius: 6px;
+	background: var(--ds-surface-3);
+	overflow: hidden;
+}
+.prv-progress progress::-webkit-progress-bar {
+	background: transparent;
+}
+.prv-progress progress::-webkit-progress-value {
+	background: var(--ds-success);
+}

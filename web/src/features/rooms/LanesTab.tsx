@@ -221,10 +221,7 @@ export function LanesTab({
 	return (
 		<>
 			<div className="flex items-center justify-between gap-2 flex-wrap">
-				<span className="ds-muted">
-					Atomic task DAGs (<code>lane:&lt;slug&gt;</code>) with lease recovery
-					and owned files.
-				</span>
+				<span className="ds-muted">Track assignments and dependencies.</span>
 				<button
 					type="button"
 					className="ds-btn is-primary"
@@ -275,12 +272,18 @@ export function LanesTab({
 								onClick={() => void selectLane(l.slug)}
 							>
 								<div className="fd-card-head">
-									<span className="fd-title">lane:{l.slug}</span>
+									<span className="fd-title">{l.title}</span>
 									<span className="ds-pill ds-tone-ok">
 										{l.counts.done}/{l.counts.total} done
 									</span>
 								</div>
-								<div className="fd-sub">{l.title}</div>
+								<div className="fd-sub">lane:{l.slug}</div>
+								<progress
+									className="fd-progress"
+									aria-label={`${l.title} tasks completed`}
+									value={l.counts.done}
+									max={l.counts.total || 1}
+								/>
 								<div className="fd-pills">
 									{l.counts.claimed > 0 && (
 										<span className="ds-pill ds-tone-busy">
@@ -302,7 +305,7 @@ export function LanesTab({
 				</section>
 
 				<section className="ds-stack gap-2" aria-label="Selected lane tasks">
-					{!detail ? (
+					{!detail || detail.lane.slug !== activeSlug ? (
 						<div className="fd-card ds-muted">
 							Pick a lane or create one to inspect tasks.
 						</div>
@@ -367,11 +370,16 @@ export function LanesTab({
 												{label} ({group.length})
 											</h2>
 											{group.map((t) => (
-												<div key={t.id} className="fd-task" data-task-id={t.id}>
+												<div
+													key={t.id}
+													className="fd-task"
+													data-state={t.status}
+													data-task-id={t.id}
+												>
 													<div className="fd-card-head">
 														<div>
 															<span className="fd-title">{t.title}</span>{" "}
-															<span className="ds-muted">({t.id})</span>
+															<span className="fd-sub">{t.id}</span>
 														</div>
 														<span className={pillTone(t.status)}>{label}</span>
 													</div>

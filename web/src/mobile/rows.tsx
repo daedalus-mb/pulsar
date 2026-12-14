@@ -1,19 +1,12 @@
 import {
 	ChevronRightIcon,
-	ClipboardListIcon,
 	FolderIcon,
-	MessageCircleQuestionIcon,
 	MonitorIcon,
 	PinIcon,
-	ShieldCheckIcon,
-	SquareTerminalIcon,
 	WifiOffIcon,
 } from "lucide-react";
 import { memo, type ReactNode } from "react";
-import type { AgentRow, AttentionItem, Link, TreeNode } from "../api/types.ts";
-import { attentionAction, attentionType } from "../approval/attention.ts";
-import { terminalTitle, terminalWhy } from "../approval/terminal.ts";
-import { visible } from "../approval/visible.ts";
+import type { AgentRow, Link, TreeNode } from "../api/types.ts";
 import {
 	AgentAvatar,
 	AgentStatus as DsAgentStatus,
@@ -21,7 +14,7 @@ import {
 	harnessName,
 } from "../ds/index.ts";
 import { issueOf } from "../features/issues/open.ts";
-import { activityLine, age, heldFor, num, rollupOf } from "../lib/format.ts";
+import { activityLine, heldFor, num, rollupOf } from "../lib/format.ts";
 import { observer } from "../lib/signals.ts";
 import { now } from "./clock.ts";
 
@@ -236,103 +229,6 @@ export const GroupRowView = memo(function GroupRowView({
 					</span>
 				</>
 			}
-		/>
-	);
-});
-
-export function requestLine(item: AttentionItem): ReactNode {
-	const ap = item.approval;
-	if (!ap) return item.title;
-	const input = ap.input as Record<string, unknown>;
-	const pick =
-		(typeof input.command === "string" && input.command) ||
-		(typeof input.file_path === "string" && input.file_path) ||
-		(typeof input.path === "string" && input.path) ||
-		(typeof input.url === "string" && input.url) ||
-		null;
-	if (!pick) return item.title;
-	const pieces = visible(pick.length > 160 ? pick.slice(0, 160) : pick);
-	return (
-		<code>
-			{pieces.map((p, i) =>
-				p.mark === "ctl" ? (
-					<span key={i} className="p-mark">
-						{p.text}
-					</span>
-				) : p.mark === "space" ? (
-					" "
-				) : p.mark === "tab" || p.mark === "nl" ? (
-					<span key={i} className="p-mark">
-						{p.text}
-					</span>
-				) : (
-					p.text
-				),
-			)}
-		</code>
-	);
-}
-
-const NeedsAge = observer(function NeedsAge({
-	createdAt,
-}: {
-	createdAt: number;
-}) {
-	return <span className="p-quiet">{age(createdAt, now.value)}</span>;
-});
-
-export const NeedsRowView = memo(function NeedsRowView({
-	item,
-}: {
-	item: AttentionItem;
-}) {
-	const type = attentionType(item);
-	const permission = type === "permission";
-	const terminal = type === "terminal";
-	const why = terminal ? terminalWhy(item) : null;
-	return (
-		<RowShell
-			kind="needs"
-			lead={
-				<span
-					className={`p-icon is-needs${permission ? "" : " is-asked"}`}
-					aria-hidden="true"
-				>
-					{permission ? (
-						<ShieldCheckIcon />
-					) : terminal ? (
-						<SquareTerminalIcon />
-					) : type === "plan" ? (
-						<ClipboardListIcon />
-					) : (
-						<MessageCircleQuestionIcon />
-					)}
-				</span>
-			}
-			title={item.agent.name}
-			sub={
-				<>
-					{!permission && (
-						<span className="p-tool">{attentionAction(item)} · </span>
-					)}
-					{terminal ? (
-						`${terminalTitle(item.agent.machine)}${why ? `. ${why}` : ""}`
-					) : permission ? (
-						<>
-							<span className="p-request-meta">
-								<span className="p-tool">
-									{item.approval?.tool ?? "Permission"}
-								</span>{" "}
-								· {item.agent.machine}
-							</span>
-							<span className="p-request-detail">{requestLine(item)}</span>
-						</>
-					) : (
-						item.title
-					)}
-				</>
-			}
-			trail={<NeedsAge createdAt={item.createdAt} />}
 		/>
 	);
 });

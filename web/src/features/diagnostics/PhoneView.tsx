@@ -18,6 +18,7 @@ import {
 	CheckStatus,
 	DiagnosticsListStatus,
 	DiagnosticsSkew,
+	FleetSummary,
 	factRows,
 	LevelIcon,
 	machineAnchor,
@@ -217,6 +218,7 @@ export function DiagnosticsPhoneView({ d }: { d: Diagnostics }) {
 	return (
 		<div className="diag diag-phone ds-stack pb-8 text-[var(--ds-text)]">
 			<DiagnosticsListStatus list={list} inset />
+			<FleetSummary machines={machines} />
 			<Summary d={d} />
 			<DiagnosticsSkew d={d} inset />
 			{machines.map((m) => (

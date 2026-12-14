@@ -104,7 +104,11 @@ test.describe("Polish, shortcuts, deep links & voice", () => {
 			expect(await contrastFailures(page, "[data-deeplink-banner] *")).toEqual(
 				[],
 			);
-		const reply = cur.locator(".ds-turn--assistant[data-msg-id]").last();
+		// The latest turn can contain only a thinking indicator, with no speech action.
+		const reply = cur
+			.locator(".ds-turn--assistant[data-msg-id]")
+			.filter({ hasText: "Switching it to fake timers" })
+			.last();
 		if (phone) {
 			await reply.dispatchEvent("contextmenu");
 			await page.getByRole("button", { name: "Read this reply aloud" }).click();

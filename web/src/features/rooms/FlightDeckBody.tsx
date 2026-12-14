@@ -96,7 +96,7 @@ export const FlightDeckBody = observer(function FlightDeckBody({
 				const d = await request<LaneDetail>(
 					`/lanes/${encodeURIComponent(nextSlug)}`,
 				);
-				setDetail(d);
+				if (activeSlugRef.current === nextSlug) setDetail(d);
 			} else {
 				setDetail(null);
 			}
@@ -128,11 +128,11 @@ export const FlightDeckBody = observer(function FlightDeckBody({
 				>
 					{(
 						[
-							["lanes", `Lanes (${lanes.length})`],
-							["schedules", `Schedules (${schedules.length})`],
-							["workflows", `Workflows (${workflows.length})`],
+							["lanes", "Lanes", lanes.length],
+							["schedules", "Schedules", schedules.length],
+							["workflows", "Workflows", workflows.length],
 						] as const
-					).map(([key, label]) => (
+					).map(([key, label, count]) => (
 						<button
 							key={key}
 							type="button"
@@ -141,7 +141,7 @@ export const FlightDeckBody = observer(function FlightDeckBody({
 							className={`fd-tab${tab === key ? " is-active" : ""}`}
 							onClick={() => setTab(key)}
 						>
-							{label}
+							{label} <span>{count}</span>
 						</button>
 					))}
 				</div>
@@ -210,9 +210,6 @@ export const FlightDeckDesktop = observer(function FlightDeckDesktop({
 					<h1 className="m-0 text-[length:var(--ds-text-title2)] leading-[1.25] font-semibold tracking-[var(--ds-tracking-title)]">
 						Flight Deck
 					</h1>
-					<span className="ds-muted">
-						Task lanes, durable workflows &amp; scheduled heartbeats
-					</span>
 				</div>
 			</header>
 			<FlightDeckBody initialTab={parseFlightDeckTab(params?.tab)} />

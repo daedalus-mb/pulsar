@@ -91,10 +91,7 @@ export function SchedulesTab({
 	return (
 		<>
 			<div className="flex items-center justify-between gap-2 flex-wrap">
-				<span className="ds-muted">
-					Cron triggers &amp; agent heartbeats (skips busy targets
-					automatically).
-				</span>
+				<span className="ds-muted">Schedules skip busy agents.</span>
 				<button
 					type="button"
 					className="ds-btn is-primary"
@@ -215,13 +212,11 @@ export function SchedulesTab({
 										)}
 									</div>
 								</div>
-								<div className="fd-sub">{s.prompt}</div>
+								<div className="fd-prompt">{s.prompt}</div>
 								<div className="fd-sub">
-									{s.lastRunAt
-										? `Last run ${ago(s.lastRunAt)}`
-										: "Never run yet"}
+									{s.lastRunAt ? `Last run ${ago(s.lastRunAt)}` : "No runs yet"}
 									{s.nextRunAt
-										? ` · Next ${new Date(s.nextRunAt).toLocaleTimeString()}`
+										? ` · Next ${new Date(s.nextRunAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`
 										: ""}
 								</div>
 								<div className="fd-actions">
@@ -262,6 +257,7 @@ export function SchedulesTab({
 									<button
 										type="button"
 										className="ds-btn"
+										aria-expanded={expandedSched === s.id}
 										onClick={() => void toggleRuns(s.id)}
 									>
 										Runs

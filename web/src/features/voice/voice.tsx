@@ -293,7 +293,7 @@ function VoiceSettingsImpl({ mobile }: { mobile: boolean }) {
 				<input
 					type="checkbox"
 					role="switch"
-					className={mobile ? undefined : "d-switch"}
+					className={mobile ? "voice-toggle" : "d-switch"}
 					aria-label="Read new replies aloud automatically"
 					aria-checked={prefs.autoSpeak}
 					checked={prefs.autoSpeak}
@@ -364,7 +364,7 @@ function VoiceSettingsImpl({ mobile }: { mobile: boolean }) {
 	);
 
 	return mobile ? (
-		<div className="flex flex-col gap-3">{rows}</div>
+		<div className="voice-options">{rows}</div>
 	) : (
 		<ul className="d-card d-set-card">{rows}</ul>
 	);

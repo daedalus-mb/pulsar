@@ -280,7 +280,13 @@ function ReviewDesktopImpl({ arg, params }: PageProps) {
 				aria-labelledby={`prv-tab-${tab}`}
 				className={`prv-panel ${tab} min-w-0${tab === "summary" || tab === "checks" ? " px-5 py-4 max-w-[860px]" : ""}`}
 			>
-				{tab === "summary" && <Summary r={r} onFiles={() => setTab("files")} />}
+				{tab === "summary" && (
+					<Summary
+						r={r}
+						onFiles={() => setTab("files")}
+						onChecks={() => setTab("checks")}
+					/>
+				)}
 				{tab === "files" && <Files key={r.pr.url} agent={agent} r={r} />}
 				{tab === "checks" && <Checks checks={r.checks} />}
 			</section>

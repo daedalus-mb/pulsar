@@ -150,3 +150,38 @@ html.k-material
 	:is(.diag-sum-state, .diag-chev, .diag-fact-wrap > :last-child) {
 	margin-inline-end: 8px;
 }
+.diag-overview {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 4px;
+	text-align: center;
+	background: var(--ds-surface);
+	padding: 15px 0;
+	border-radius: var(--ds-radius-lg);
+	border: 1px solid var(--ds-border);
+	font-size: var(--ds-text-caption);
+	color: var(--ds-text-2);
+	> div + div {
+		border-left: 1px solid var(--ds-border);
+	}
+	strong {
+		display: block;
+		font-variant-numeric: tabular-nums;
+		font-size: var(--ds-text-title2);
+		letter-spacing: -0.04em;
+		color: var(--ds-text);
+		margin-bottom: 3px;
+	}
+	.is-bad strong {
+		color: var(--ds-danger-text);
+	}
+	.is-note strong {
+		color: var(--ds-accent-text);
+	}
+	.is-ok strong {
+		color: var(--ds-success-text);
+	}
+}
+.diag-phone .diag-overview {
+	margin: 16px 16px 0;
+}

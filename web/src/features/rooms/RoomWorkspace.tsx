@@ -66,7 +66,7 @@ export function RoomActionButtons({
 	newLabel,
 	onModal,
 }: {
-	newLabel: string;
+	newLabel?: string;
 	onModal: (m: "create" | "committee" | "advisor") => void;
 }) {
 	const items = [
@@ -88,24 +88,27 @@ export function RoomActionButtons({
 	] as const;
 	return (
 		<>
-			{items.map(([mode, Icon, label, title, extra]) => (
-				<button
-					key={mode}
-					type="button"
-					className={`ds-btn is-sm ${extra}`.trim()}
-					title={title}
-					onClick={() => onModal(mode)}
-				>
-					<Icon className="size-3.5" aria-hidden="true" />
-					<span>{label}</span>
-				</button>
-			))}
+			{items
+				.filter(([mode]) => mode !== "create" || newLabel)
+				.map(([mode, Icon, label, title, extra]) => (
+					<button
+						key={mode}
+						type="button"
+						className={`ds-btn is-sm ${extra}`.trim()}
+						title={title}
+						onClick={() => onModal(mode)}
+					>
+						<Icon className="size-3.5" aria-hidden="true" />
+						<span>{label}</span>
+					</button>
+				))}
 			<button
 				type="button"
 				className="ds-btn is-sm"
 				title="Open Flight Deck (Lanes, Schedules & Workflows)"
 				onClick={() => navigate({ view: "page", name: "flightdeck" })}
 			>
+				<ArrowUpRightIcon aria-hidden="true" />
 				<span>Flight Deck</span>
 			</button>
 		</>
@@ -243,7 +246,7 @@ export function RoomFilterBar({
 }) {
 	return (
 		<div
-			className={`flex items-center justify-between flex-wrap min-w-0 ${compact ? "gap-2" : "gap-3"}`}
+			className={`rooms-filters flex items-center justify-between flex-wrap min-w-0 ${compact ? "gap-2" : "gap-3"}`}
 		>
 			<div
 				className="inline-flex items-center flex-wrap gap-1 min-w-0"
@@ -259,10 +262,11 @@ export function RoomFilterBar({
 							role="tab"
 							aria-selected={active}
 							className={`rooms-tab${active ? " is-active" : ""}`}
+							aria-label={t.label}
 							title={`Filter: ${t.label}`}
 							onClick={() => setKindFilter(t.key)}
 						>
-							{t.label}
+							{compact && t.key === "swarm" ? "Boards" : t.label}
 						</button>
 					);
 				})}
@@ -302,30 +306,25 @@ export function RoomListItem({
 				<RoomKindBadges kind={room.kind} archived={room.archived} />
 				<Timestamp ts={room.updatedAt} className="ml-auto" />
 			</div>
-			<div className="ds-ellipsis text-[length:var(--ds-text-body)] font-semibold text-[var(--ds-text)]">
-				{room.title}
-			</div>
-			<div className="font-mono text-[length:var(--ds-text-caption)] text-[var(--ds-text-3)]">
-				room:{room.slug}
-			</div>
-			{room.goal && (
-				<div className="rooms-item-clamp text-[length:var(--ds-text-secondary)] text-[var(--ds-text-2)]">
-					{room.goal}
-				</div>
-			)}
-			{room.latestMessage && (
+			<div className="rooms-name">{room.title}</div>
+			{room.latestMessage ? (
 				<div className="rooms-item-clamp text-[length:var(--ds-text-secondary)] text-[var(--ds-text-2)]">
 					<strong>{room.latestMessage.fromName}:</strong>{" "}
 					{room.latestMessage.body}
 				</div>
+			) : (
+				<div className="rooms-item-clamp ds-muted">
+					{room.goal || "No messages yet"}
+				</div>
 			)}
-			<div className="flex items-center gap-[5px] flex-wrap text-[length:var(--ds-text-caption)] text-[var(--ds-text-3)]">
+			<div className="rooms-counts flex items-center gap-[5px] flex-wrap text-[length:var(--ds-text-caption)] text-[var(--ds-text-3)]">
+				<UsersIcon aria-hidden="true" />
 				<span>{plural(room.memberCount, "member")}</span>
-				<span>·</span>
+				<MessagesSquareIcon aria-hidden="true" />
 				<span>{plural(room.messageCount, "message")}</span>
 				{room.pinnedCount > 0 && (
 					<>
-						<span>·</span>
+						<PinIcon aria-hidden="true" />
 						<span>{room.pinnedCount} pinned</span>
 					</>
 				)}
@@ -669,6 +668,14 @@ export function RoomWorkspace({
 		}
 	}
 
+	const roster = (
+		<MemberRoster
+			room={room}
+			agents={agents}
+			onRefresh={onRefresh}
+			mobile={mobile}
+		/>
+	);
 	const mentionBtnCls =
 		"inline-flex items-center min-h-[26px] px-[9px] rounded-full border border-[var(--ds-control-border)] bg-[var(--ds-control)] text-[var(--ds-link)] font-mono text-[length:var(--ds-text-caption)] font-medium cursor-pointer hover:bg-[var(--ds-primary-soft)]";
 
@@ -791,12 +798,40 @@ export function RoomWorkspace({
 						)}
 					</div>
 
-					<MemberRoster
-						room={room}
-						agents={agents}
-						onRefresh={onRefresh}
-						mobile={mobile}
-					/>
+					{mobile ? (
+						<div className="rooms-tools">
+							<details key={room.slug}>
+								<summary>
+									<span className="rooms-faces" aria-hidden="true">
+										{room.members.slice(0, 4).map((m) => (
+											<AgentAvatar
+												key={m.memberId}
+												harness={m.harness ?? "cli"}
+												size="xs"
+											/>
+										))}
+									</span>
+									{plural(room.members.length, "member")}
+									<ChevronDownIcon aria-hidden="true" />
+								</summary>
+								{roster}
+							</details>
+							{latest && (
+								<button
+									type="button"
+									className="ds-btn-reset"
+									onClick={() => {
+										const el = scrollRef.current;
+										if (el) el.scrollTop = el.scrollHeight;
+									}}
+								>
+									Latest <ChevronDownIcon aria-hidden="true" />
+								</button>
+							)}
+						</div>
+					) : (
+						roster
+					)}
 				</header>
 
 				{pinned.length > 0 && (
@@ -993,7 +1028,11 @@ export function RoomWorkspace({
 					ref={inputRef}
 					className="ds-focus-ring w-full min-h-[68px] max-h-[180px] px-2.5 py-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-control-border)] bg-[var(--ds-bg)] text-[var(--ds-text)] text-[length:var(--ds-text-body)] leading-[var(--ds-text-body-lh)] resize-y"
 					aria-label="Room message"
-					placeholder={`Message room:${room.slug} (use @name or @all to wake live members)…`}
+					placeholder={
+						mobile
+							? "Message or @mention an agent…"
+							: `Message room:${room.slug} (use @name or @all to wake live members)…`
+					}
 					value={body}
 					onChange={(e) => setBody(e.currentTarget.value)}
 					onKeyDown={(e) => {
@@ -1022,9 +1061,11 @@ export function RoomWorkspace({
 						/>
 						<span>Pin as brief</span>
 					</label>
-					<span className="ml-auto text-[length:var(--ds-text-caption)] text-[var(--ds-text-3)]">
-						⌘↵ to send
-					</span>
+					{!mobile && (
+						<span className="ml-auto text-[length:var(--ds-text-caption)] text-[var(--ds-text-3)]">
+							⌘↵ to send
+						</span>
+					)}
 					<button
 						type="submit"
 						className="ds-btn is-primary"

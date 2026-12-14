@@ -2,6 +2,7 @@ import { CheckIcon, SmartphoneIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { FailureKind } from "../api/client.ts";
 import { groupAttention } from "../approval/attention.ts";
+import { useRequestFilter } from "../components/ListFilter.tsx";
 import { Kbd } from "../ds/index.ts";
 import { copyText } from "../lib/clipboard.ts";
 import { age, plural, rollupOf } from "../lib/format.ts";
@@ -180,6 +181,7 @@ function FirstRunImpl({ onQr }: { onQr: () => void }) {
 
 function NeedsListImpl(_: { mobile: boolean }) {
 	const items = attention.value;
+	const { field, matches } = useRequestFilter(items);
 	if (attentionRead.value === "pending")
 		return <ContentSkeleton label="Loading requests" layout="messages" />;
 	if (attentionRead.value === "error")
@@ -197,6 +199,10 @@ function NeedsListImpl(_: { mobile: boolean }) {
 							: "Nothing is waiting on you."}
 					</p>
 				</header>
+				{field}
+				{items.length > 0 && !matches.length && (
+					<p className="ds-muted text-center">No matching requests</p>
+				)}
 				{items.length === 0 ? (
 					<div className="d-card d-allclear" role="status">
 						<span className="d-allclear-icon" aria-hidden="true">
@@ -208,7 +214,7 @@ function NeedsListImpl(_: { mobile: boolean }) {
 						</div>
 					</div>
 				) : (
-					groupAttention(items).map(({ label, items: group }) => (
+					groupAttention(matches).map(({ label, items: group }) => (
 						<section key={label} className="d-block">
 							<div className="d-block-head">
 								<h2>

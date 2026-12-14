@@ -15,6 +15,7 @@ import {
 	CheckStatus,
 	DiagnosticsListStatus,
 	DiagnosticsSkew,
+	FleetSummary,
 	factRows,
 	LevelIcon,
 	machineAnchor,
@@ -209,6 +210,7 @@ export function DiagnosticsView({ d }: { d: Diagnostics }) {
 			</header>
 			<div className="mx-auto flex w-full max-w-[880px] flex-col gap-4 px-4 pt-5 pb-6 box-border">
 				<DiagnosticsListStatus list={list} />
+				<FleetSummary machines={machines} />
 				<Summary machines={machines} />
 				<DiagnosticsSkew d={d} />
 				{machines.map((m) => (
