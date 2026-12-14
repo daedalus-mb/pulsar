@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.1 - 2026-12-14
+
+- Centered the desktop and phone UI on Agents and Inbox, simplified room and lane orchestration, and refined agent setup, triage, collaboration, and review layouts.
+- Configure Claude Code status-line limits automatically during `pulsar setup` (when no custom `statusLine` is set), propagate the account plan from `~/.claude.json`, and parse `five_hour`, `seven_day`, `seven_day_opus`, and `seven_day_sonnet` usage payloads.
+- Match Antigravity and Claude quota windows to the agent's active model instead of marking Gemini sessions out of quota when only the Opus/3P pool is exhausted, and group quota rows by account on the Usage page.
+- Improved Antigravity wake reliability: tolerate macOS sleep/wake process start drift, require consecutive probe failures before closing, wait longer for wake worker startup, fail explicitly when `pulsar wake` cannot start, bypass the 4s idle hold on authoritative `Stop` hooks so queued answers wake immediately, and surface wake-inactive recovery hints for resumed sessions.
+
 ## 2.6.0 - 2026-12-13
 
 ### Sessions and controls
